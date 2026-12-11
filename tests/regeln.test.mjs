@@ -227,4 +227,14 @@ await T('Push-Gerät mit Zusatzfeldern abgelehnt', setDoc(doc(max, 'push/g3'), {
 await T('Fremdes Push-Gerät nicht löschbar', deleteDoc(doc(tom, 'push/g1')), false);
 await T('Eigenes Push-Gerät löschen', deleteDoc(doc(max, 'push/g1')), true);
 await T('Versandprotokoll für niemanden lesbar', getDoc(doc(boss, 'intern/pushlog-1')), false);
+// Profil: Position, Geburtstag (nur Tag/Monat), eigener Banner
+await T('Profil mit Position/Geburtstag/Banner', setDoc(doc(max, 'teams/1/namen/a'), { name: 'Maxi', nr: '7', pos: 'PG', geb: '03-15', bannerAbz: 'mvp' }), true);
+await T('Unbekannte Position abgelehnt', setDoc(doc(max, 'teams/1/namen/a'), { name: 'Maxi', nr: '7', pos: 'Torwart' }), false);
+await T('Geburtsjahr wird nicht gespeichert', setDoc(doc(max, 'teams/1/namen/a'), { name: 'Maxi', nr: '7', geb: '1990-03-15' }), false);
+// Konto löschen: nur eigene Einträge
+await T('Fremden Zugang nicht löschen', deleteDoc(doc(max, 'teams/1/zugang/tom@x.de')), false);
+await T('Fremdes Meine-Teams nicht löschen', deleteDoc(doc(max, 'users/tom@x.de/teams/1')), false);
+await T('Eigenes Meine-Teams löschen', deleteDoc(doc(max, 'users/max@x.de/teams/1')), true);
+await T('Eigenen Zugang löschen (Team verlassen)', deleteDoc(doc(max, 'teams/1/zugang/max@x.de')), true);
+await T('Danach kein Zugriff mehr', getDoc(doc(max, 'teams/1')), false);
 await env.cleanup();

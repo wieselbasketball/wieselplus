@@ -11,8 +11,8 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=45';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=9';
+import { firebaseConfig } from './firebase-config.js?v=46';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=10';
 starteSprache();
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
@@ -109,7 +109,9 @@ const passtArt = (e, art) => !art || art === 'alle' || e.typ === art;
 const alleTermine = (c = S) => [...spielTermine(c), ...trainingTermine(c), ...extraTermine(c)].sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
 // Kader = vom Trainer gepflegte Liste + per Einladungslink Beigetretene (bis der Trainer sie bearbeitet)
 // Selbst geänderte Namen/Nummern (teams/{t}/namen/{mid}) haben Vorrang
-const mitNamen = m => { const n = S.namen[m.id]; return n ? { ...m, name: n.name || m.name, nr: n.nr ?? m.nr } : m; };
+const mitNamen = m => { const n = S.namen[m.id]; return n ? { ...m, name: n.name || m.name, nr: n.nr ?? m.nr, ...(n.pos ? { pos: n.pos } : {}), ...(n.geb ? { geb: n.geb } : {}), ...(n.bannerAbz !== undefined ? { bannerAbz: n.bannerAbz || '' } : {}) } : m; };
+const POSITIONEN = { PG: 'Point Guard', SG: 'Shooting Guard', SF: 'Small Forward', PF: 'Power Forward', C: 'Center' };
+const gebText = g => g ? `${g.slice(3, 5)}.${g.slice(0, 2)}.` : '';
 const alleMitglieder = () => {
   const ids = new Set(S.doc.mitglieder.map(m => m.id));
   return [...S.doc.mitglieder, ...Object.entries(S.beitritte).filter(([id]) => !ids.has(id))
@@ -198,6 +200,8 @@ function rTermine() {
     return `<a class="banner balken" href="#erfolge"><span>${esc(x.icon)} ${esc(x.name)}${istTeamAbz(x) ? ' · Team' : ''}</span><span class="bw">${x.ok ? 'geschafft! ✓' : x.ist == null ? 'noch nicht' : `${x.ist} / ${x.wert}${['quote', 'teamQuote'].includes(x.art) ? ' %' : ''}`}</span><div class="bm"><i style="width:${pct}%"></i></div></a>`; };
   const bannerH = ((ich?.banner ? `<div class="banner">${esc(ich.banner)}</div>` : '') + (ich?.bannerAbz ? balken(abzListe().find(a => a.id === ich.bannerAbz), ich) : '')) || (S.doc.teamBanner ? balken(abzListe().find(a => a.id === S.doc.teamBanner), ich) : '');
   if (bannerH) h = bannerH + h;
+  const gebHeute = aktive().filter(m => m.geb && m.geb === heute.slice(5));
+  if (gebHeute.length) h = `<div class="note ok">🎂 Heute hat ${gebHeute.map(m => esc(m.name)).join(' und ')} Geburtstag!</div>` + h;
   h = `<a class="zurueck" href="./?wahl">‹ Meine Teams</a>` + h;
   if (S.me && !S.vergangen) {
     const meine = alleTermine().filter(e => e.datum >= heute).flatMap(e => aufgabenVon(e).filter(a => a.mid === S.me && !a.erledigt).map(a => ({ a, e }))).slice(0, 5);
@@ -246,7 +250,7 @@ function rKader() {
   const ms = alleMitglieder().sort((a, b) => !!a.inaktiv - !!b.inaktiv || ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || a.name.localeCompare(b.name));
   return `<div class="bar"><b>${aktive().length} aktiv</b><span class="sp"></span>${S.admin ? '<button class="btn alt" data-act="einladen">Einladungslink</button> <button class="btn" data-act="neu">+ Mitglied</button>' : ''}</div>
   ${S.admin ? '<div class="note">Wer eine E-Mail-Adresse eingetragen hat, kann sich mit genau dieser Adresse anmelden (Google oder Passwort) und sieht dann dieses Team. Ohne E-Mail (z. B. Kinder) sagst du als Trainer für die Person zu oder ab.</div>' : ''}
-  ${ms.length ? `<table><tr><th>#</th><th>Name</th><th>Rolle</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id); return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td class="mit">${pb(m.id, m.name)}${esc(m.name)}${(() => { const sr = m.rolle === 'Spieler' && !m.inaktiv ? erfolge(m.id).serie : 0; return sr >= 3 ? ` <span class="flamme" title="${sr} Trainings in Folge">🔥${sr}</span>` : ''; })()}${m.inaktiv ? ' (inaktiv)' : ''}${m.perLink && S.admin ? ' <span class="hint">· per Link</span>' : ''}</td><td>${esc(m.rolle)}</td>${S.admin ? `<td class="hint">${z ? esc(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
+  ${ms.length ? `<table><tr><th>#</th><th>Name</th><th>Rolle</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id); return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td class="mit">${pb(m.id, m.name)}${esc(m.name)}${(() => { const sr = m.rolle === 'Spieler' && !m.inaktiv ? erfolge(m.id).serie : 0; return sr >= 3 ? ` <span class="flamme" title="${sr} Trainings in Folge">🔥${sr}</span>` : ''; })()}${m.inaktiv ? ' (inaktiv)' : ''}${m.perLink && S.admin ? ' <span class="hint">· per Link</span>' : ''}${m.pos || m.geb ? `<br><span class="hint">${[m.pos ? POSITIONEN[m.pos] || esc(m.pos) : '', m.geb ? '🎂 ' + gebText(m.geb) : ''].filter(Boolean).join(' · ')}</span>` : ''}</td><td>${esc(m.rolle)}</td>${S.admin ? `<td class="hint">${z ? esc(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
 }
 
 // Statistik aus den Zu-/Absagen, filterbar nach Zeitraum (auch in die Zukunft), Termin-Art und Person.
@@ -827,6 +831,13 @@ async function buche(liste) {
 
 // ---------- Dialoge ----------
 const dlg = $('#dlg');
+// Scroll-Sperre für den Hintergrund, solange ein Dialog offen ist (auch iOS Safari)
+let sperrY = null;
+new MutationObserver(() => {
+  const offen = !!document.querySelector('dialog[open]');
+  if (offen && sperrY == null) { sperrY = scrollY; document.body.style.top = `-${sperrY}px`; document.body.classList.add('dlg-offen'); }
+  else if (!offen && sperrY != null) { document.body.classList.remove('dlg-offen'); document.body.style.top = ''; scrollTo(0, sperrY); sperrY = null; }
+}).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
 const zeige = (titel, body) => { dlg.innerHTML = `<div class="dh"><h2>${esc(titel)}</h2><button class="x" data-act="zu">✕</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); };
 
 function dTermin(id) {
@@ -1108,6 +1119,7 @@ document.addEventListener('click', async ev => {
     if (a === 'pb-weg') return bildSpeichern(null);
     if (a === 'verwalten') return dVerwalten();
     if (a === 'abmelden') { dlg.close(); return fb.auth.signOut(fb.authObj); }
+    if (a === 'konto-weg') return kontoLoeschen();
     if (a === 'quoten') return dQuoten();
     if (t.dataset.delQuote) { S.doc.quotenRegeln = (S.doc.quotenRegeln || []).filter(x => x.id !== t.dataset.delQuote); await saveDoc({ quotenRegeln: S.doc.quotenRegeln }); render(); return dQuoten(); }
     if (t.dataset.aufg) { await aufgabeSetzen(t.dataset.aufg, { mid: t.dataset.tun === 'nehmen' ? S.me : null, erledigt: false }); render(); return dTermin(S.offenId); }
@@ -1200,7 +1212,7 @@ document.addEventListener('submit', async ev => {
     if (ev.target.id === 'mf') {
       const m = { id: f.mid || uid(), name: f.name.trim(), nr: f.nr.trim(), rolle: f.rolle, ...(f.inaktiv ? { inaktiv: true } : {}), ...(f.banner?.trim() ? { banner: f.banner.trim() } : {}), ...(f.bannerAbz ? { bannerAbz: f.bannerAbz } : {}) };
       S.doc.mitglieder = [...alleMitglieder().filter(x => x.id !== m.id).map(({ perLink, ...x }) => x), m];
-      if (S.namen[m.id]) { fb.fs.deleteDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'namen', m.id)).catch(() => {}); delete S.namen[m.id]; }
+      if (S.namen[m.id]) { fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'namen', m.id), { name: m.name, nr: m.nr }, { merge: true }).catch(() => {}); S.namen[m.id] = { ...S.namen[m.id], name: m.name, nr: m.nr }; }
       // Kader, Teamzugang und „Meine Teams“ der Person in einem Schritt speichern
       const { doc, writeBatch } = fb.fs, b = writeBatch(fb.db);
       const alt = zugVon(m.id), email = m.inaktiv ? '' : (f.email || '').trim().toLowerCase();
@@ -1253,11 +1265,13 @@ document.addEventListener('submit', async ev => {
     }
     if (ev.target.id === 'prof') {
       const name = f.name.trim().slice(0, 60), nr = f.nr.trim().slice(0, 3); if (!name) return;
+      const daten = { name, nr, pos: POSITIONEN[f.pos] ? f.pos : '', geb: /^\d{4}-\d{2}-\d{2}$/.test(f.geb || '') ? f.geb.slice(5) : '' };
       const ts = await fb.fs.getDocs(fb.fs.collection(fb.db, 'users', S.email, 'teams')), b = fb.fs.writeBatch(fb.db);
-      ts.forEach(d => { if (d.data().mitglied) b.set(fb.fs.doc(fb.db, 'teams', d.id, 'namen', d.data().mitglied), { name, nr }); });
-      if (S.team && S.me && !ts.docs.some(d => d.id === TEAM)) b.set(fb.fs.doc(fb.db, 'teams', TEAM, 'namen', S.me), { name, nr });
+      const hier = S.team && S.me && f.bannerAbz !== undefined ? { ...daten, bannerAbz: f.bannerAbz } : daten;
+      ts.forEach(d => { if (d.data().mitglied) b.set(fb.fs.doc(fb.db, 'teams', d.id, 'namen', d.data().mitglied), d.id === TEAM ? hier : daten, { merge: true }); });
+      if (S.team && S.me && !ts.docs.some(d => d.id === TEAM)) b.set(fb.fs.doc(fb.db, 'teams', TEAM, 'namen', S.me), hier, { merge: true });
       if (!ts.size && !S.me) { alert('Du bist noch in keinem Team im Kader eingetragen.'); return; }
-      await b.commit(); if (S.me) S.namen[S.me] = { name, nr }; dlg.close(); return S.team ? render() : showUebersicht();
+      await b.commit(); if (S.me) S.namen[S.me] = { ...(S.namen[S.me] || {}), ...hier }; dlg.close(); return S.team ? render() : showUebersicht();
     }
     if (ev.target.id === 'adf') {
       const em = f.email.trim().toLowerCase(); if (!em.includes('@')) return;
@@ -1498,16 +1512,36 @@ function dProfil() {
   zeige('Mein Profil', `${ich.id ? `<div class="wer">${pb(ich.id, ich.name, 'gross')}<div><button class="btn alt small" data-act="profilbild">Profilbild ändern</button></div></div>` : '<p class="hint">Das Profilbild stellst du innerhalb eines Teams ein (Menü → Mein Profil).</p>'}
     <form id="prof" class="f"><label class="w">Name<input name="name" required maxlength="60" value="${esc(ich.name)}" autocomplete="name"></label>
       <label>Trikotnummer<input name="nr" maxlength="3" inputmode="numeric" value="${esc(ich.nr || '')}"></label>
+      <label>Position<select name="pos"><option value="">–</option>${Object.entries(POSITIONEN).map(([k, t]) => `<option value="${k}"${ich.pos === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>Geburtstag<input name="geb" type="date" value="${ich.geb ? '2000-' + esc(ich.geb) : ''}"></label>
+      ${ich.id && S.team ? `<label class="w">Dein Banner oben bei den Terminen<select name="bannerAbz"><option value="">${S.doc.teamBanner ? 'wie das Team' : 'keiner'}</option>${abzListe().filter(a => !a.aus).map(a => `<option value="${esc(a.id)}"${ich.bannerAbz === a.id ? ' selected' : ''}>${esc(a.icon)} ${esc(a.name)}</option>`).join('')}</select></label>` : ''}
       <div class="w"><button class="btn">Speichern</button></div></form>
-    <p class="hint">Gilt in allen deinen Teams. Trainer sehen die Änderung sofort im Kader.</p>
+    <p class="hint">Name, Nummer, Position und Geburtstag gelten in allen deinen Teams. Vom Geburtstag speichern wir nur Tag und Monat. Den Banner wählst du pro Team.</p>
+    ${ich.id && S.team && ich.rolle === 'Spieler' ? (() => { const e = erfolge(ich.id), ok = e.abz.filter(a => a.ok); return `<h3 class="sub">Deine Erfolge</h3><a class="profErf" href="#erfolge" data-act="zu">${ok.length ? `<span class="abzmini">${ok.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</span>` : '<span>noch keine Abzeichen</span>'}<span class="hint">${ok.length} von ${e.abz.length}${e.serie ? ` · 🔥 ${e.serie} in Folge` : ''} ›</span></a>`; })() : ''}
     <h3 class="sub">Einstellungen</h3>
     <div class="menu">
       ${menuPunkt('push', 'glocke', 'Benachrichtigungen')}
       ${S.team ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
       <button class="mp" data-act="sprache">${ICON.app}<span>${SPRACHE() === 'en' ? 'Deutsch' : 'English'}</span></button>
       ${menuPunkt('abmelden', 'raus', 'Abmelden')}
+      <button class="mp gefahr" data-act="konto-weg">${ICON.raus}<span>Konto löschen</span></button>
     </div>
     <p class="hint">Angemeldet als ${esc(S.email || '')}</p>`);
+}
+// Konto löschen: eigene Profildaten, Teamzugänge, Push auf diesem Gerät und das Login. Der Kadereintrag bleibt beim Team (Trainer kann ihn entfernen).
+async function kontoLoeschen() {
+  if (!confirm('Konto wirklich löschen? Du verlässt damit alle deine Teams und kannst dich mit diesem Login nicht mehr anmelden. Deine bisherigen Zu- und Absagen bleiben in der Team-Statistik.')) return;
+  const { doc, getDocs, collection, deleteDoc } = fb.fs, ts = await getDocs(collection(fb.db, 'users', S.email, 'teams'));
+  try { await pushAus?.(); } catch (e) {}
+  for (const d of ts.docs) {
+    const mid = d.data().mitglied;
+    if (mid) for (const c of ['namen', 'bilder']) await deleteDoc(doc(fb.db, 'teams', d.id, c, mid)).catch(() => {});
+    await deleteDoc(doc(fb.db, 'teams', d.id, 'zugang', S.email)).catch(() => {});
+    await deleteDoc(d.ref).catch(() => {});
+  }
+  try { await fb.auth.deleteUser(fb.authObj.currentUser); }
+  catch (e) { alert(e.code === 'auth/requires-recent-login' ? 'Deine Team-Daten sind gelöscht. Zum Löschen des Logins melde dich bitte einmal neu an und tippe dann nochmal auf „Konto löschen“.' : 'Das Login konnte nicht gelöscht werden: ' + (e.code || e.message)); return fb.auth.signOut(fb.authObj); }
+  dlg.close(); alert('Dein Konto ist gelöscht.'); location.href = './';
 }
 // Admins (alle Teams) verwalten – nur für Admins; sich selbst kann man nicht entfernen
 async function dAdmins() {
