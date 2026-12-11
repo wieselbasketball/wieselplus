@@ -1,7 +1,8 @@
 // Erzeugt docs/data/teams.json: alle Vereinsteams mit Kürzel (Adresse ?team=…) und Trainingszeiten.
 // - Teams: aus dem DBB-Abruf im Repo wiesel-spielplan (teams-cache.json, spiele.json)
 // - Kürzel: herren-2, damen-1, mu12-1, wu14-2 … – so heißen auch die Teamseiten auf weddinger-wiesel.de
-//   (abweichende Zuordnung in config.json → slugs: { "<DBB-Team-ID>": "<kürzel>" })
+//   (anderes Kürzel: config.json → slugs; andere Teamseite für die Trainingszeiten: config.json → seiten,
+//    jeweils { "<DBB-Team-ID>": "<kürzel>" })
 // - Trainings: Block „Training“ der jeweiligen Teamseite (WordPress-REST, Unterseiten von config.teamsSeite)
 // Läuft täglich per GitHub Action. Schlägt ein Teil fehl, bleiben die alten Daten stehen.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -64,15 +65,16 @@ try {
 for (const t of teams) {
   const a = altById[t.teamId];
   if (!seiten) { if (a?.trainings) { t.trainings = a.trainings; t.quelle = a.quelle; } continue; }
-  const p = seiten[t.slug];
+  const p = seiten[cfg.seiten?.[t.teamId] ?? t.slug];
   if (!p) continue;
   t.quelle = p.link;
   const tr = parseTrainings(p.content?.rendered ?? '');
   if (tr?.length) t.trainings = tr;
 }
 if (seiten) {
-  const frei = Object.keys(seiten).filter(s => !teams.some(t => t.slug === s));
-  if (frei.length) console.log(`Teamseiten ohne DBB-Team (ggf. in config.json → slugs eintragen): ${frei.join(', ')}`);
+  const belegt = new Set(teams.map(t => cfg.seiten?.[t.teamId] ?? t.slug));
+  const frei = Object.keys(seiten).filter(s => !belegt.has(s));
+  if (frei.length) console.log(`Teamseiten ohne DBB-Team (ggf. in config.json → seiten eintragen): ${frei.join(', ')}`);
 }
 
 teams.sort((a, b) => sortKey(a.name).localeCompare(sortKey(b.name)));
