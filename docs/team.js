@@ -8,7 +8,7 @@
 //   teams/{teamId}                                   { mitglieder:[{id,name,nr,rolle,inaktiv?}], trainings:[…], ausfall:{eventId:true} }
 //   teams/{teamId}/zugang/{email}                    { email, rolle:'trainer'|'mitglied', mitglied:<mitgliedId> }
 //   teams/{teamId}/antworten/{eventId__mitgliedId}   { status:'y'|'n'|'m', grund, anwesend }
-import { firebaseConfig } from './firebase-config.js?v=5';
+import { firebaseConfig } from './firebase-config.js?v=6';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -28,7 +28,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString('de-DE'
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, me: '', admin: false, vergangen: false, offenId: null };
+const S = { beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, me: '', admin: false, vergangen: false, offenId: null };
 let fb = null;
 
 // ---------- Termine ----------
@@ -54,7 +54,13 @@ function trainingTermine(c = S) {
   return out;
 }
 const alleTermine = (c = S) => [...spielTermine(c), ...trainingTermine(c)].sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
-const aktive = () => S.doc.mitglieder.filter(m => !m.inaktiv);
+// Kader = vom Trainer gepflegte Liste + per Einladungslink Beigetretene (bis der Trainer sie bearbeitet)
+const alleMitglieder = () => {
+  const ids = new Set(S.doc.mitglieder.map(m => m.id));
+  return [...S.doc.mitglieder, ...Object.entries(S.beitritte).filter(([id]) => !ids.has(id))
+    .map(([id, b]) => ({ id, name: b.name, nr: b.nr || '', rolle: 'Spieler', perLink: true }))];
+};
+const aktive = () => alleMitglieder().filter(m => !m.inaktiv);
 const ant = (e, m) => S.ant[`${e}__${m}`];
 
 function zaehle(e) {
@@ -69,8 +75,8 @@ function render() {
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view()));
   const z = S.zug[S.email];
   S.admin = S.istAdmin || z?.rolle === 'trainer';
-  S.me = z?.mitglied && S.doc.mitglieder.some(m => m.id === z.mitglied) ? z.mitglied : '';
-  $('#wer').textContent = S.me ? S.doc.mitglieder.find(m => m.id === S.me).name : S.istAdmin ? 'Admin' : S.admin ? 'Trainer' : '';
+  S.me = z?.mitglied && alleMitglieder().some(m => m.id === z.mitglied) ? z.mitglied : '';
+  $('#wer').textContent = S.me ? alleMitglieder().find(m => m.id === S.me).name : S.istAdmin ? 'Admin' : S.admin ? 'Trainer' : '';
   $('#app').innerHTML = { termine: rTermine, kader: rKader, statistik: rStatistik }[view()]();
 }
 
@@ -102,10 +108,10 @@ function rTermine() {
 }
 
 function rKader() {
-  const ms = [...S.doc.mitglieder].sort((a, b) => !!a.inaktiv - !!b.inaktiv || ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || a.name.localeCompare(b.name));
-  return `<div class="bar"><b>${aktive().length} aktiv</b><span class="sp"></span>${S.admin ? '<button class="btn" data-act="neu">+ Mitglied</button>' : ''}</div>
+  const ms = alleMitglieder().sort((a, b) => !!a.inaktiv - !!b.inaktiv || ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || a.name.localeCompare(b.name));
+  return `<div class="bar"><b>${aktive().length} aktiv</b><span class="sp"></span>${S.admin ? '<button class="btn alt" data-act="einladen">Einladungslink</button> <button class="btn" data-act="neu">+ Mitglied</button>' : ''}</div>
   ${S.admin ? '<div class="note">Wer eine E-Mail-Adresse eingetragen hat, kann sich mit genau dieser Adresse anmelden (Google oder Passwort) und sieht dann dieses Team. Ohne E-Mail (z. B. Kinder) sagst du als Trainer für die Person zu oder ab.</div>' : ''}
-  ${ms.length ? `<table><tr><th>#</th><th>Name</th><th>Rolle</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id); return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td>${esc(m.name)}${m.inaktiv ? ' (inaktiv)' : ''}</td><td>${esc(m.rolle)}</td>${S.admin ? `<td class="hint">${z ? esc(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
+  ${ms.length ? `<table><tr><th>#</th><th>Name</th><th>Rolle</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id); return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td>${esc(m.name)}${m.inaktiv ? ' (inaktiv)' : ''}${m.perLink && S.admin ? ' <span class="hint">· per Link</span>' : ''}</td><td>${esc(m.rolle)}</td>${S.admin ? `<td class="hint">${z ? esc(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
 }
 
 function rStatistik() {
@@ -157,7 +163,7 @@ function dTermin(id) {
 
 const zugVon = mId => Object.values(S.zug).find(z => z.mitglied === mId);
 function dMitglied(id) {
-  const m = S.doc.mitglieder.find(x => x.id === id) || { id: '', name: '', nr: '', rolle: 'Spieler' };
+  const m = alleMitglieder().find(x => x.id === id) || { id: '', name: '', nr: '', rolle: 'Spieler' };
   const z = zugVon(m.id);
   zeige(m.id ? 'Mitglied bearbeiten' : 'Neues Mitglied', `<form id="mf" class="f">
     <label class="w">Name<input name="name" required value="${esc(m.name)}"></label>
@@ -211,6 +217,10 @@ document.addEventListener('click', async ev => {
     if (a === 'zu') return dlg.close();
     if (a === 'trainings') return dTrainings();
     if (a === 'neu') return dMitglied('');
+    if (a === 'einladen') return dEinladung();
+    if (a === 'link-neu') return neueEinladung(Number(t.dataset.tage));
+    if (a === 'link-aus') { await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'einladungen', t.dataset.code), { aktiv: false }); return; }
+    if (a === 'link-kopieren') { await navigator.clipboard.writeText(t.dataset.url); t.textContent = 'Kopiert ✓'; return; }
     if (a === 'ausfall') {
       const weg = !!S.doc.ausfall?.[S.offenId];
       S.doc.ausfall = { ...(S.doc.ausfall || {}) }; if (weg) delete S.doc.ausfall[S.offenId]; else S.doc.ausfall[S.offenId] = true;
@@ -236,7 +246,7 @@ document.addEventListener('submit', async ev => {
   try {
     if (ev.target.id === 'mf') {
       const m = { id: f.mid || uid(), name: f.name.trim(), nr: f.nr.trim(), rolle: f.rolle, ...(f.inaktiv ? { inaktiv: true } : {}) };
-      S.doc.mitglieder = [...S.doc.mitglieder.filter(x => x.id !== m.id), m];
+      S.doc.mitglieder = [...alleMitglieder().filter(x => x.id !== m.id).map(({ perLink, ...x }) => x), m];
       // Kader, Teamzugang und „Meine Teams“ der Person in einem Schritt speichern
       const { doc, writeBatch } = fb.fs, b = writeBatch(fb.db);
       const alt = zugVon(m.id), email = m.inaktiv ? '' : (f.email || '').trim().toLowerCase();
@@ -278,7 +288,8 @@ function zeigeBereich(was) {
 }
 function showLogin(msg = '', ok = '') {
   zeigeBereich('login');
-  $('#login').innerHTML = `<h2>Anmelden</h2>
+  const einl = QS.get('einladung') && S.team ? `<p class="note">Du wurdest zu <b>${esc(S.team.name)}</b> eingeladen. Melde dich an oder erstelle ein Konto – dann funktioniert es auf all deinen Geräten.</p>` : '';
+  $('#login').innerHTML = `<h2>Anmelden</h2>${einl}
     <button class="google" data-login="google">Mit Google anmelden</button>
     <div class="oder">oder mit E-Mail</div>
     <form id="lf"><input type="email" id="em" placeholder="E-Mail" autocomplete="email" required>
@@ -286,7 +297,7 @@ function showLogin(msg = '', ok = '') {
     <div class="err">${esc(msg)}</div><div class="ok">${esc(ok)}</div>
     <button>Anmelden</button></form>
     <p class="links"><a href="#" data-login="neu">Konto erstellen</a> · <a href="#" data-login="reset">Passwort vergessen</a></p>
-    <p class="hint">Nimm die E-Mail-Adresse, die dein Trainer im Kader eingetragen hat.</p>`;
+    ${einl ? '' : '<p class="hint">Nimm die E-Mail-Adresse, die dein Trainer im Kader eingetragen hat.</p>'}`;
   $('#lf').addEventListener('submit', async e => {
     e.preventDefault(); e.stopPropagation();
     try { await fb.auth.signInWithEmailAndPassword(fb.authObj, $('#em').value.trim(), $('#pw').value); }
@@ -398,8 +409,63 @@ document.addEventListener('click', async ev => {
   catch (e) { fehler(e); }
 }, true);
 
+// ---------- Einladungslinks ----------
+// Der Trainer erzeugt teams/{team}/einladungen/{code} (zufälliger, langer Code, Ablaufdatum, aktiv).
+// Wer den Link öffnet und sich anmeldet, trägt sich selbst als Spieler ein – die Regeln prüfen den Code,
+// das Ablaufdatum, dass es nur dieses Team betrifft und dass niemals Trainerrechte entstehen.
+const linkVon = code => `${location.origin}${location.pathname}?team=${encodeURIComponent(S.team.slug)}&einladung=${code}`;
+const gueltig = e => e.aktiv && e.ablauf?.toMillis?.() > Date.now();
+function dEinladung() {
+  const akt = S.einladungen.filter(gueltig).sort((a, b) => b.ablauf.toMillis() - a.ablauf.toMillis());
+  const fmt = e => e.ablauf.toDate().toLocaleDateString('de-DE');
+  zeige('Einladungslink', `<div id="einl">
+    <p class="hint">Wer den Link öffnet, meldet sich an (Google oder E-Mail), gibt seinen Namen ein und steht dann als Spieler im Kader von <b>${esc(S.team.name)}</b>.
+    Der Link gibt keine Trainerrechte und gilt nur für dieses Team.</p>
+    ${akt.map(e => `<div class="grp"><h3>Gültig bis ${fmt(e)}</h3>
+      <input class="linkfeld" readonly value="${esc(linkVon(e.code))}" onclick="this.select()">
+      <p class="mine" style="margin:6px 0 0">
+        <button data-act="link-kopieren" data-url="${esc(linkVon(e.code))}">Link kopieren</button>
+        <a class="btn alt small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Melde dich bei WieselPlus für ${S.team.name} an: ${linkVon(e.code)}`)}">Per WhatsApp teilen</a>
+        <button data-act="link-aus" data-code="${esc(e.code)}">Deaktivieren</button></p></div>`).join('') || '<p>Gerade gibt es keinen gültigen Link.</p>'}
+    <div class="grp"><h3>Neuen Link erzeugen</h3>
+      <p class="mine" style="margin:0"><button data-act="link-neu" data-tage="7">7 Tage gültig</button><button data-act="link-neu" data-tage="30">30 Tage gültig</button></p>
+      <p class="hint">Ein neuer Link ersetzt die alten. Wer schon beigetreten ist, bleibt im Team.</p></div></div>`);
+}
+async function neueEinladung(tage) {
+  const { doc, writeBatch, Timestamp, serverTimestamp } = fb.fs, b = writeBatch(fb.db);
+  const code = [...crypto.getRandomValues(new Uint8Array(18))].map(x => x.toString(16).padStart(2, '0')).join('');
+  for (const e of S.einladungen.filter(gueltig)) b.update(doc(fb.db, 'teams', TEAM, 'einladungen', e.code), { aktiv: false });
+  b.set(doc(fb.db, 'teams', TEAM, 'einladungen', code), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + tage * 864e5), erstellt: serverTimestamp(), von: S.email });
+  await b.commit();
+}
+function showBeitritt(user, msg = '') {
+  zeigeBereich('app'); $('#nav').hidden = true;
+  $('#app').innerHTML = `<div class="login"><h2>${esc(S.team.name)} beitreten</h2>
+    <p>Du wurdest zu <b>${esc(S.team.name)}</b> eingeladen. Angemeldet als <b>${esc(S.email)}</b>.</p>
+    <form id="bf" class="f"><label class="w">Dein Name<input name="name" required value="${esc(user.displayName || '')}" autocomplete="name"></label>
+    <label class="w">Trikotnummer (optional)<input name="nr" inputmode="numeric"></label>
+    <div class="w err">${esc(msg)}</div>
+    <div class="w"><button>Beitreten</button></div></form></div>`;
+  $('#bf').addEventListener('submit', async e => {
+    e.preventDefault(); e.stopPropagation();
+    const f = Object.fromEntries(new FormData(e.target)), name = f.name.trim().slice(0, 60), nr = f.nr.trim().slice(0, 3);
+    const { doc, writeBatch } = fb.fs, b = writeBatch(fb.db), mid = 'link-' + user.uid, code = QS.get('einladung');
+    b.set(doc(fb.db, 'teams', TEAM, 'zugang', S.email), { email: S.email, rolle: 'mitglied', mitglied: mid, einladung: code });
+    b.set(doc(fb.db, 'teams', TEAM, 'beitritte', mid), { name, nr });
+    b.set(doc(fb.db, 'users', S.email, 'teams', TEAM), { rolle: 'mitglied', mitglied: mid });
+    try {
+      await b.commit();
+      QS.delete('einladung'); history.replaceState(null, '', '?' + QS.toString());
+      angemeldet(user);
+    } catch (err) {
+      console.error(err);
+      showBeitritt(user, err.code === 'permission-denied' ? 'Dieser Einladungslink ist abgelaufen oder wurde deaktiviert. Bitte den Trainer um einen neuen.' : `Fehler (${err.code || err.message}).`);
+    }
+  }, true);
+}
+
 // ---------- Daten ----------
-function angemeldet(user) {
+async function angemeldet(user) {
   fb.unsubs.forEach(u => u()); fb.unsubs = [];
   S.email = (user.email || '').toLowerCase();
   $('#stand').innerHTML = `<span id="wer"></span> <a href="./?wahl" title="Meine Teams">Meine Teams</a><button id="logout">Abmelden</button>`;
@@ -407,6 +473,12 @@ function angemeldet(user) {
   const { fs } = fb;
   const adminCheck = fs.getDoc(fs.doc(fb.db, 'admins', S.email)).then(d => { S.istAdmin = d.exists(); }).catch(() => { });
   if (!S.team) return adminCheck.then(uebersichtAbo);
+  // Einladungslink: wer noch nicht im Team ist, sieht zuerst „Beitreten“
+  if (QS.get('einladung')) {
+    const z = await fs.getDoc(fs.doc(fb.db, 'teams', TEAM, 'zugang', S.email)).catch(() => null);
+    if (!z?.exists()) return showBeitritt(user);
+    QS.delete('einladung'); history.replaceState(null, '', '?' + QS.toString() + location.hash);
+  }
   adminCheck.then(() => { if (!$('#nav').hidden) render(); });
   zeigeBereich('app');
   const keinZugang = e => {
@@ -435,6 +507,14 @@ function angemeldet(user) {
     S.ant = {}; snap.forEach(d => { S.ant[d.id] = d.data(); });
     if (!dlg.open) render();
   }, keinZugang));
+  fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'beitritte'), snap => {
+    S.beitritte = {}; snap.forEach(d => { S.beitritte[d.id] = d.data(); });
+    if (!dlg.open) render();
+  }, keinZugang));
+  fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'einladungen'), snap => {
+    S.einladungen = []; snap.forEach(d => S.einladungen.push({ code: d.id, ...d.data() }));
+    if (dlg.open && $('#einl')) dEinladung();
+  }, () => { /* nur Trainer */ }));
 }
 
 const offizielleTrainings = team => (team.trainings || []).map(t => ({ ...t, id: `o${t.tag}-${t.von.replace(':', '')}-${t.halle.toLowerCase().replace(/[^a-z0-9]+/g, '')}` }));

@@ -18,10 +18,13 @@ Eine Person kann in beliebig vielen Teams sein (z. B. Spieler bei Herren 2 und T
 
 **Trennung pro Person (in den Firestore-Regeln, nicht nur in der Oberfläche):** Man sieht nur Teams, in deren Kader die eigene E-Mail steht,
 liest nur das eigene Verzeichnis „Meine Teams“ (`users/<e-mail>/teams`), sagt nur für sich selbst zu oder ab und kann sich keine Rechte selbst geben.
-Trainer können nur ihr eigenes Team ändern. Geprüft mit `tests/regeln.test.mjs` (29 Fälle).
+Trainer können nur ihr eigenes Team ändern. Geprüft mit `tests/regeln.test.mjs` (49 Fälle, inkl. Einladungslinks).
 - **Admin** (alle Teams): in Firestore gibt es ein Dokument `admins/<e-mail>`.
 - **Trainer** (ein Team): im Kader mit E-Mail eingetragen und Haken „darf das Team bearbeiten“.
 - **Mitglied**: im Kader mit E-Mail eingetragen → sieht sein Team und sagt für sich zu oder ab.
+**Einladungslink:** Trainer → Kader → „Einladungslink“ → Link (7 oder 30 Tage gültig) kopieren oder per WhatsApp teilen.
+Wer ihn öffnet, meldet sich mit Google oder E-Mail an (geht dadurch auf allen Geräten), gibt seinen Namen ein und steht als Spieler im Kader.
+Der Link gilt nur für dieses Team, gibt nie Trainerrechte und kann jederzeit deaktiviert oder durch einen neuen ersetzt werden.
 Personen ohne E-Mail (z. B. Kinder) stehen trotzdem im Kader; für sie sagt der Trainer zu oder ab.
 E-Mail-Adressen sehen nur Trainer und Admins.
 

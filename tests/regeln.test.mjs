@@ -3,7 +3,7 @@
 //   npx firebase emulators:exec --only firestore --project demo-wp "node tests/regeln.test.mjs"
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'fs';
-import { doc, getDoc, setDoc, deleteField, collection, getDocs, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, setDoc, deleteField, collection, getDocs, writeBatch, Timestamp } from 'firebase/firestore';
 const env = await initializeTestEnvironment({ projectId: 'demo-wp', firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 } });
 await env.withSecurityRulesDisabled(async c => {
   const db = c.firestore();
@@ -15,6 +15,9 @@ await env.withSecurityRulesDisabled(async c => {
   await setDoc(doc(db, 'users/max@x.de/teams/1'), { rolle: 'mitglied', mitglied: 'a' });
   await setDoc(doc(db, 'users/tom@x.de/teams/1'), { rolle: 'trainer', mitglied: 'c' });
   await setDoc(doc(db, 'teams/1/antworten/g5__c'), { status: 'y' });
+  await setDoc(doc(db, 'teams/1/einladungen/gut'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + 864e5) });
+  await setDoc(doc(db, 'teams/1/einladungen/alt'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() - 864e5) });
+  await setDoc(doc(db, 'teams/1/einladungen/aus'), { aktiv: false, ablauf: Timestamp.fromMillis(Date.now() + 864e5) });
 });
 const as = (e, v = true) => env.authenticatedContext(e, { email: e, email_verified: v }).firestore();
 const max = as('max@x.de'), tom = as('tom@x.de'), boss = as('boss@x.de'), fremd = as('fremd@x.de'), unv = as('max@x.de', false), anon = env.unauthenticatedContext().firestore();
@@ -52,4 +55,34 @@ await T('Admin liest alles', getDoc(doc(boss, 'teams/2')), true);
 await T('Admin ändert jedes Team', setDoc(doc(boss, 'teams/2'), { mitglieder: [{ id: 'z' }] }, { merge: true }), true);
 await T('Admin-Liste nicht lesbar', getDocs(collection(max, 'admins')), false);
 await T('Niemand macht sich zum Admin', setDoc(doc(max, 'admins/max@x.de'), { x: 1 }), false);
+// --- Einladungslinks ---
+const beitritt = (db, mail, code, { rolle = 'mitglied', team = '1', mid = 'link-' + mail, extra = {} } = {}) => {
+  const b = writeBatch(db);
+  b.set(doc(db, `teams/${team}/zugang/${mail}`), { email: mail, rolle, mitglied: mid, einladung: code });
+  b.set(doc(db, `teams/${team}/beitritte/${mid}`), { name: 'Neu', nr: '9', ...extra });
+  b.set(doc(db, `users/${mail}/teams/${team}`), { rolle, mitglied: mid });
+  return b.commit();
+};
+await T('Beitritt mit gültigem Link', beitritt(as('a1@x.de'), 'a1@x.de', 'gut'), true);
+await T('Beigetretener sieht Team', getDoc(doc(as('a1@x.de'), 'teams/1')), true);
+await T('Beigetretener sieht Zugangsliste nicht', getDocs(collection(as('a1@x.de'), 'teams/1/zugang')), false);
+await T('Beigetretener sieht Einladungen nicht', getDocs(collection(as('a1@x.de'), 'teams/1/einladungen')), false);
+await T('Beitritt mit abgelaufenem Link', beitritt(as('a2@x.de'), 'a2@x.de', 'alt'), false);
+await T('Beitritt mit deaktiviertem Link', beitritt(as('a3@x.de'), 'a3@x.de', 'aus'), false);
+await T('Beitritt mit erfundenem Code', beitritt(as('a4@x.de'), 'a4@x.de', 'raten'), false);
+await T('Beitritt nur mit bestätigter E-Mail', beitritt(as('a5@x.de', false), 'a5@x.de', 'gut'), false);
+await T('Beitritt als Trainer per Link', beitritt(as('a6@x.de'), 'a6@x.de', 'gut', { rolle: 'trainer' }), false);
+await T('Link gilt nicht für anderes Team', beitritt(as('a7@x.de'), 'a7@x.de', 'gut', { team: '2' }), false);
+await T('Beitritt für fremde E-Mail', beitritt(as('a8@x.de'), 'opfer@x.de', 'gut'), false);
+await T('Beitritt mit fremder Mitglieds-ID', (() => { const db = as('a9@x.de'), b = writeBatch(db);
+  b.set(doc(db, 'teams/1/zugang/a9@x.de'), { email: 'a9@x.de', rolle: 'mitglied', mitglied: 'a', einladung: 'gut' });
+  b.set(doc(db, 'teams/1/beitritte/a'), { name: 'Max übernommen', nr: '' }); return b.commit(); })(), false);
+await T('Beitritt mit beliebiger ID', beitritt(as('b2@x.de'), 'b2@x.de', 'gut', { mid: 'xyz' }), false);
+await T('Beitritt mit Zusatzfeldern', beitritt(as('b1@x.de'), 'b1@x.de', 'gut', { extra: { rolle: 'Trainer' } }), false);
+await T('Zweiter Beitritt desselben Nutzers', beitritt(as('a1@x.de'), 'a1@x.de', 'gut'), false);
+await T('Trainer entzieht Zugang', (async () => { const { deleteDoc } = await import('firebase/firestore'); return deleteDoc(doc(tom, 'teams/1/zugang/a1@x.de')); })(), true);
+await T('Wieder-Beitritt nach Entzug mit gültigem Link', beitritt(as('a1@x.de'), 'a1@x.de', 'gut'), true);
+await T('Fremder liest Beitritte nicht', getDocs(collection(fremd, 'teams/1/beitritte')), false);
+await T('Trainer erzeugt Einladung', setDoc(doc(tom, 'teams/1/einladungen/neu'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + 864e5) }), true);
+await T('Mitglied erzeugt keine Einladung', setDoc(doc(max, 'teams/1/einladungen/frech'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + 864e5) }), false);
 await env.cleanup();
