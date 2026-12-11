@@ -8,7 +8,7 @@
 //   teams/{teamId}                                   { mitglieder:[{id,name,nr,rolle,inaktiv?}], trainings:[…], ausfall:{eventId:true} }
 //   teams/{teamId}/zugang/{email}                    { email, rolle:'trainer'|'mitglied', mitglied:<mitgliedId> }
 //   teams/{teamId}/antworten/{eventId__mitgliedId}   { status:'y'|'n'|'m', grund, anwesend }
-import { firebaseConfig } from './firebase-config.js?v=7';
+import { firebaseConfig } from './firebase-config.js?v=8';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -28,7 +28,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString('de-DE'
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, me: '', admin: false, vergangen: false, offenId: null };
+const S = { stat: { preset: 'saison', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, me: '', admin: false, vergangen: false, offenId: null };
 let fb = null;
 
 // ---------- Termine ----------
@@ -70,7 +70,7 @@ function zaehle(e) {
 }
 
 // ---------- Anzeige ----------
-const view = () => location.hash.startsWith('#termin=') ? 'termine' : ['termine', 'kader', 'statistik'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'statistik';
+const view = () => location.hash.startsWith('#termin=') ? 'termine' : ['termine', 'kader', 'statistik'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'termine';
 function render() {
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view()));
   const z = S.zug[S.email];
@@ -120,43 +120,56 @@ function rKader() {
   ${ms.length ? `<table><tr><th>#</th><th>Name</th><th>Rolle</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id); return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td>${esc(m.name)}${m.inaktiv ? ' (inaktiv)' : ''}${m.perLink && S.admin ? ' <span class="hint">· per Link</span>' : ''}</td><td>${esc(m.rolle)}</td>${S.admin ? `<td class="hint">${z ? esc(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
 }
 
-// Statistik aus den Zu-/Absagen vergangener Termine (ausgefallene zählen nicht).
-// Je Person zählen nur Termine ab ihrer ersten Antwort – wer später dazukommt, wird nicht schlechtgerechnet.
+// Statistik aus den Zu-/Absagen, filterbar nach Zeitraum (auch in die Zukunft), Termin-Art und Person.
+// Gezählt werden alle nicht ausgefallenen Termine im Zeitraum; künftige mit ihren bisherigen Antworten.
+const plusTage = n => ds(new Date(Date.now() + n * 864e5));
+const STAT_PRESETS = { saison: 'ganze Saison', 'v30': 'letzte 30 Tage', 'z30': 'nächste 30 Tage', 'vz30': '± 30 Tage', frei: 'frei wählen' };
+function statZeitraum() {
+  const f = S.stat, alle = alleTermine();
+  if (f.preset === 'v30') return [plusTage(-30), plusTage(-1)];
+  if (f.preset === 'z30') return [heute, plusTage(30)];
+  if (f.preset === 'vz30') return [plusTage(-30), plusTage(30)];
+  if (f.preset === 'frei') return [f.von || heute, f.bis || f.von || heute];
+  return [alle[0]?.datum ?? heute, alle.at(-1)?.datum ?? heute];
+}
 function rStatistik() {
-  const verg = alleTermine().filter(e => e.datum < heute && !e.abgesagt);
-  const kommend = alleTermine().filter(e => e.datum >= heute && !e.abgesagt).slice(0, 10);
-  const erste = {};
-  for (const [k, a] of Object.entries(S.ant)) {
-    if (!a.status) continue;
-    const [evId, mId] = k.split('__'), e = verg.find(x => x.id === evId) || kommend.find(x => x.id === evId);
-    if (e && (!erste[mId] || e.datum < erste[mId])) erste[mId] = e.datum;
-  }
-  const rows = aktive().map(m => {
-    const r = { m, tr: { n: 0, y: 0 }, sp: { n: 0, y: 0 }, abs: 0, ohne: 0, offen: 0 };
-    for (const e of verg) {
-      if (!erste[m.id] || e.datum < erste[m.id]) continue;
-      const st = ant(e.id, m.id)?.status, k = e.typ === 'training' ? 'tr' : 'sp';
-      r[k].n++; if (st === 'y') r[k].y++; if (st === 'n') r.abs++; if (!st) r.ohne++;
-    }
-    for (const e of kommend) if (!ant(e.id, m.id)?.status) r.offen++;
+  const f = S.stat, [von, bis] = statZeitraum();
+  const ev = alleTermine().filter(e => !e.abgesagt && e.datum >= von && e.datum <= bis && (f.art === 'alle' || (f.art === 'training') === (e.typ === 'training')));
+  const personen = f.person ? aktive().filter(m => m.id === f.person) : aktive();
+  const rows = personen.map(m => {
+    const r = { m, y: 0, m_: 0, n: 0, o: 0 };
+    for (const e of ev) { const st = ant(e.id, m.id)?.status; if (st === 'y') r.y++; else if (st === 'm') r.m_++; else if (st === 'n') r.n++; else r.o++; }
     return r;
   });
-  const pct = x => x.n ? Math.round(100 * x.y / x.n) : null;
+  const pct = (a, b) => b ? Math.round(100 * a / b) : null;
   const bar = v => v == null ? '<span class="hint">–</span>' : `<div style="display:flex;gap:6px;align-items:center"><div class="meter" style="flex:1"><i style="width:${v}%"></i></div>${v} %</div>`;
-  const schnitt = typ => { const ev = verg.filter(e => e.typ === typ); return ev.length ? (ev.reduce((s, e) => s + aktive().filter(m => ant(e.id, m.id)?.status === 'y').length, 0) / ev.length).toFixed(1) : '–'; };
-  const naechstes = kommend[0];
-  const ich = rows.find(r => r.m.id === S.me);
-  rows.sort((a, b) => (pct(b.tr) ?? -1) - (pct(a.tr) ?? -1) || (pct(b.sp) ?? -1) - (pct(a.sp) ?? -1));
-  return `<div class="kpis">
-    ${ich ? `<div class="kpi mein"><b>${pct(ich.tr) ?? '–'}${pct(ich.tr) != null ? ' %' : ''}</b><span>meine Trainings-Zusagen</span></div>` : ''}
-    <div class="kpi"><b>${schnitt('training')}</b><span>Ø Zusagen pro Training</span></div>
-    <div class="kpi"><b>${schnitt('spiel')}</b><span>Ø Zusagen pro Spiel</span></div>
-    ${naechstes ? (() => { const c = zaehle(naechstes); return `<div class="kpi click" data-ev="${naechstes.id}"><b>${c.y}<small>/${aktive().length}</small></b><span>Zusagen ${naechstes.typ === 'training' ? 'nächstes Training' : 'nächstes Spiel'} (${fmtDay(naechstes.datum).slice(0, 10)})</span></div>`; })() : ''}
+  const sum = k => rows.reduce((s, r) => s + r[k], 0), gesamt = rows.length * ev.length;
+  const zukunft = ev.filter(e => e.datum >= heute).length;
+  rows.sort((a, b) => b.y - a.y || a.n - b.n || a.m.name.localeCompare(b.m.name));
+  const sel = (id, opts, v) => `<select id="${id}">${Object.entries(opts).map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  let h = `<div class="filters statf">
+    ${sel('st-preset', STAT_PRESETS, f.preset)}
+    ${f.preset === 'frei' ? `<input type="date" id="st-von" value="${esc(von)}"><input type="date" id="st-bis" value="${esc(bis)}">` : ''}
+    ${sel('st-art', { alle: 'alle Termine', training: 'nur Trainings', spiel: 'nur Spiele' }, f.art)}
+    ${sel('st-person', { '': 'alle Personen', ...Object.fromEntries(aktive().map(m => [m.id, m.name])) }, f.person)}
   </div>
-  ${verg.length ? '' : '<div class="note">Die Quoten füllen sich, sobald die ersten Termine vorbei sind.</div>'}
-  <table><tr><th>Name</th><th>Training</th><th class="hide-s">Spiele</th><th class="r" title="Absagen bei vergangenen Terminen">Abs.</th><th class="r" title="Noch nicht beantwortet von den nächsten ${kommend.length} Terminen">offen</th></tr>
-  ${rows.map(r => `<tr${r.m.id === S.me ? ' class="ich"' : ''}><td>${esc(r.m.name)}</td><td>${bar(pct(r.tr))}</td><td class="hide-s">${bar(pct(r.sp))}</td><td class="r">${r.abs}</td><td class="r">${r.offen ? `<b style="color:var(--red)">${r.offen}</b>` : '0'}</td></tr>`).join('')}</table>
-  <p class="hint">Quote = Zusagen geteilt durch vergangene Termine seit der ersten eigenen Antwort. Ausgefallene Termine zählen nicht.</p>`;
+  <div class="count">${fmtDay(von)} bis ${fmtDay(bis)} · ${ev.length} Termine${zukunft ? `, davon ${zukunft} in der Zukunft (zählen mit den bisherigen Antworten)` : ''}</div>
+  <div class="kpis">
+    <div class="kpi"><b>${ev.length ? (sum('y') / ev.length).toFixed(1) : '–'}</b><span>Ø Zusagen pro Termin</span></div>
+    <div class="kpi"><b>${pct(sum('y'), gesamt) ?? '–'}${gesamt ? ' %' : ''}</b><span>Zusagequote</span></div>
+    <div class="kpi"><b>${pct(gesamt - sum('o'), gesamt) ?? '–'}${gesamt ? ' %' : ''}</b><span>beantwortet</span></div>
+    <div class="kpi"><b>${sum('n')}</b><span>Absagen</span></div>
+  </div>
+  <table><tr><th>Name</th><th>Zusagen</th><th class="r">✓</th><th class="r hide-s">?</th><th class="r">✗</th><th class="r">offen</th></tr>
+  ${rows.map(r => `<tr${r.m.id === S.me ? ' class="ich"' : ''}><td>${esc(r.m.name)}</td><td>${bar(pct(r.y, ev.length))}</td><td class="r">${r.y}</td><td class="r hide-s">${r.m_}</td><td class="r">${r.n}</td><td class="r">${r.o ? `<b style="color:var(--red)">${r.o}</b>` : '0'}</td></tr>`).join('')}</table>`;
+  if (f.person && ev.length) {
+    const m = personen[0];
+    h += `<h2 class="day">Antworten von ${esc(m?.name ?? '')}</h2>` + ev.map(e => {
+      const a = ant(e.id, m.id) || {}, st = a.status || 'o';
+      return `<div class="row click" data-ev="${e.id}"><span class="nm">${fmtDay(e.datum)} · ${e.typ === 'training' ? 'Training' : esc(e.titel)}${a.grund ? ` <span class="hint">– ${esc(a.grund)}</span>` : ''}</span><span class="cnt"><span class="${st}">${st === 'o' ? 'offen' : ST[st]}</span></span></div>`;
+    }).join('');
+  }
+  return h;
 }
 
 // ---------- Dialoge ----------
@@ -291,13 +304,18 @@ document.addEventListener('click', async ev => {
     }
     if (t.dataset.delTr) { S.doc.trainings = S.doc.trainings.filter(x => x.id !== t.dataset.delTr); await saveDoc({ trainings: S.doc.trainings }); render(); return dTrainings(); }
     if (t.dataset.m && S.admin) return dMitglied(t.dataset.m);
-    if (t.dataset.ev && (t.classList.contains('ev') || t.classList.contains('kpi'))) return dTermin(t.dataset.ev);
+    if (t.dataset.ev && (t.classList.contains('ev') || t.classList.contains('row'))) return dTermin(t.dataset.ev);
   } catch (e) { fehler(e); }
 });
 document.addEventListener('change', async ev => {
   const t = ev.target;
   try {
     if (t.id === 'f-verg') { S.vergangen = t.checked; return render(); }
+    if (t.id?.startsWith('st-')) {
+      const k = t.id.slice(3);
+      if (k === 'preset' && t.value === 'frei') { const [v, b] = statZeitraum(); S.stat.von = v; S.stat.bis = b; }
+      S.stat[k] = t.value; return render();
+    }
     if (t.id === 'grund' && S.me) return saveAnt(S.offenId, S.me, { grund: t.value });
     if (t.dataset.set) { await saveAnt(S.offenId, t.dataset.set, { status: t.value || null }); render(); return dTermin(S.offenId); }
   } catch (e) { fehler(e); }

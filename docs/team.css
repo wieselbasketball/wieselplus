@@ -82,3 +82,5 @@ tr.ich td { background:#fff5f6; font-weight:600; }
 .kpi.mein { background:var(--red); color:#fff; } .kpi.mein span { color:rgba(255,255,255,.8); }
 .kpi.click { cursor:pointer; } .kpi.click:hover { outline:2px solid var(--red); }
 .kpi b small { font-size:18px; color:var(--muted); }
+.statf input[type=date] { font:inherit; font-size:15px; padding:8px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+.row.click { cursor:pointer; } .row.click:hover { background:#fafafa; }
