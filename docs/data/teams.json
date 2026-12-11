@@ -1,6 +1,6 @@
 {
- "stand": "2026-12-11T13:26:09.170Z",
- "websiteStand": "2026-12-11T13:20:55",
+ "stand": "2026-12-11T14:12:11.352Z",
+ "websiteStand": "2026-12-11T14:10:54",
  "teams": [
   {
    "teamId": 262378,
@@ -526,6 +526,16 @@
    ]
   },
   {
+   "teamId": "s-mu12-2",
+   "slug": "mu12-2",
+   "name": "mu12-2",
+   "kategorie": null,
+   "ligen": [],
+   "liga": "Bezirksliga",
+   "quelle": false,
+   "trainings": []
+  },
+  {
    "teamId": 262388,
    "slug": "wu12",
    "name": "wU12-1",
@@ -578,56 +588,40 @@
    ]
   },
   {
-   "teamId": 313390,
-   "slug": "mu11f",
-   "name": "mU11",
+   "teamId": "s-mu11a",
+   "slug": "mu11a",
+   "name": "mU11 F",
    "kategorie": "Minis",
-   "ligen": [
-    "Mini u11 Anfänger 2",
-    "Mini u11 Fortgeschrittene 3 Rückrunde"
-   ],
+   "ligen": [],
    "liga": "A-Liga",
-   "quelle": "https://weddinger-wiesel.de/teams/mu11f/",
+   "quelle": "https://weddinger-wiesel.de/teams/mu11a/",
    "trainings": [
     {
-     "tag": 1,
-     "von": "16:00",
-     "bis": "17:30",
-     "halle": "Boyenstraße"
+     "tag": 2,
+     "von": "17:30",
+     "bis": "19:00",
+     "halle": "Putbusser Straße"
     },
     {
-     "tag": 3,
+     "tag": 5,
      "von": "16:00",
      "bis": "17:30",
-     "halle": "Putbusser Straße"
+     "halle": "Wiesenstraße"
     }
    ]
   },
   {
-   "teamId": 262404,
-   "slug": "mu10a",
-   "name": "mU10 A",
-   "kategorie": "Minis",
+   "teamId": 313390,
+   "slug": "mu11-1",
+   "name": "mU11-1",
+   "kategorie": null,
    "ligen": [
-    "Mini u10 Anfänger 2",
-    "Mini u10 Neulinge"
+    "Mini u11 Anfänger 2",
+    "Mini u11 Fortgeschrittene 3 Rückrunde"
    ],
-   "liga": "A-Liga",
-   "quelle": "https://weddinger-wiesel.de/teams/mu10a/",
-   "trainings": [
-    {
-     "tag": 2,
-     "von": "16:00",
-     "bis": "17:30",
-     "halle": "Wiesenstraße"
-    },
-    {
-     "tag": 4,
-     "von": "16:00",
-     "bis": "17:30",
-     "halle": "Putbusser Straße"
-    }
-   ]
+   "liga": null,
+   "quelle": null,
+   "trainings": []
   },
   {
    "teamId": 313339,
@@ -656,15 +650,51 @@
    ]
   },
   {
+   "teamId": 262404,
+   "slug": "mu10-n",
+   "name": "mU10 N",
+   "kategorie": "Minis",
+   "ligen": [
+    "Mini u10 Anfänger 2",
+    "Mini u10 Neulinge"
+   ],
+   "liga": "N-Liga",
+   "quelle": "https://weddinger-wiesel.de/teams/mu10-n/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Boyenstraße"
+    },
+    {
+     "tag": 1,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Putbusser Straße"
+    }
+   ]
+  },
+  {
    "teamId": 323436,
-   "slug": "wu10",
-   "name": "wU10",
-   "kategorie": "Mädchen",
+   "slug": "mu10-3",
+   "name": "mU10-3",
+   "kategorie": null,
    "ligen": [
     "Mini u10 Anfänger 2"
    ],
+   "liga": null,
+   "quelle": null,
+   "trainings": []
+  },
+  {
+   "teamId": 318122,
+   "slug": "wu10-1",
+   "name": "wU10-A1",
+   "kategorie": "Minis",
+   "ligen": [],
    "liga": "A-Liga",
-   "quelle": "https://weddinger-wiesel.de/teams/wu10/",
+   "quelle": "https://weddinger-wiesel.de/teams/wu10-1/",
    "trainings": [
     {
      "tag": 1,
@@ -673,10 +703,33 @@
      "halle": "Wiesenstraße"
     },
     {
-     "tag": 4,
+     "tag": 3,
      "von": "17:45",
      "bis": "19:00",
      "halle": "Putbusser Straße"
+    }
+   ]
+  },
+  {
+   "teamId": 323669,
+   "slug": "wu10-2",
+   "name": "wU10-A2",
+   "kategorie": "Minis",
+   "ligen": [],
+   "liga": null,
+   "quelle": "https://weddinger-wiesel.de/teams/wu10-2/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Putbusser Straße"
+    },
+    {
+     "tag": 3,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Wiesenstraße"
     }
    ]
   },
