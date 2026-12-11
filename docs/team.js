@@ -11,8 +11,8 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=40';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=3';
+import { firebaseConfig } from './firebase-config.js?v=41';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=5';
 starteSprache();
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
@@ -691,7 +691,6 @@ function dMenu() {
       ${menuPunkt('push', 'glocke', 'Benachrichtigungen')}
       ${S.team ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
  ${S.istAdmin ? menuPunkt('admins', 'teams', 'Admins verwalten') : ''}
-      ${trainer ? `<a class="mp" href="${ASSISTR}" target="_blank" rel="noopener">${ICON.link}<span>Assistr</span></a>` : ''}
       ${istApp ? '' : menuPunkt('installieren', 'app', 'Als App installieren')}
       <button class="mp" data-act="sprache">${ICON.app}<span>${SPRACHE() === 'en' ? 'Deutsch' : 'English'}</span></button>
       ${menuPunkt('abmelden', 'raus', 'Abmelden')}
