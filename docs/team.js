@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=15';
+import { firebaseConfig } from './firebase-config.js?v=16';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -31,7 +31,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString('de-DE'
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { kg: {}, art: 'alle', stat: { preset: 'saison', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, extras: {}, xant: {}, me: '', admin: false, vergangen: false, offenId: null };
+const S = { kg: {}, art: 'alle', stat: { preset: 'saison', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, extras: {}, xant: {}, kasse: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null };
 let fb = null;
 
 // ---------- Termine ----------
@@ -128,14 +128,15 @@ function zaehle(e) {
 }
 
 // ---------- Anzeige ----------
-const view = () => location.hash.startsWith('#termin=') ? 'termine' : ['termine', 'kader', 'statistik'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'termine';
+const view = () => location.hash.startsWith('#termin=') ? 'termine' : ['termine', 'kader', 'kasse', 'statistik'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'termine';
 function render() {
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view()));
   const z = S.zug[S.email];
   S.admin = S.istAdmin || z?.rolle === 'trainer';
+  S.kw = S.admin || z?.kasse === true;
   S.me = z?.mitglied && alleMitglieder().some(m => m.id === z.mitglied) ? z.mitglied : '';
   $('#wer').textContent = S.me ? alleMitglieder().find(m => m.id === S.me).name : S.istAdmin ? 'Admin' : S.admin ? 'Trainer' : '';
-  $('#app').innerHTML = { termine: rTermine, kader: rKader, statistik: rStatistik }[view()]();
+  $('#app').innerHTML = { termine: rTermine, kader: rKader, kasse: rKasse, statistik: rStatistik }[view()]();
   // Direktlink auf einen Termin (z. B. aus „Meine Teams“): #termin=<id>
   if (location.hash.startsWith('#termin=') && !dlg.open && S.doc.geladen) {
     const id = decodeURIComponent(location.hash.slice(8)), da = alleTermine().some(e => e.id === id);
@@ -240,6 +241,78 @@ function rStatistik() {
     }).join('');
   }
   return h;
+}
+
+// ---------- Mannschaftskasse ----------
+// Buchungen in Cent: + = Forderung (Beitrag, Strafe, Sonstiges), − = Zahlung. Saldo > 0 = noch offen.
+const euro = c => ((c || 0) / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+const cent = v => Math.round(Number(String(v).replace(/\s|€/g, '').replace(',', '.')) * 100);
+const KARTEN = { beitrag: 'Beitrag', strafe: 'Strafe', sonstiges: 'Sonstiges', zahlung: 'Zahlung' };
+const buchungen = mid => Object.entries(S.kasse).filter(([, b]) => b.mid === mid).map(([id, b]) => ({ id, ...b })).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
+const saldo = mid => buchungen(mid).reduce((s, b) => s + (b.betrag || 0), 0);
+const saldoHtml = c => `<b class="${c > 0 ? 'minus' : c < 0 ? 'plus' : ''}">${c > 0 ? euro(c) + ' offen' : c < 0 ? euro(-c) + ' Guthaben' : 'ausgeglichen'}</b>`;
+function buchungsListe(mid, loeschbar) {
+  const bs = buchungen(mid);
+  return bs.length ? bs.map(b => `<div class="row"><span class="nm">${fmtDay(b.datum)} · ${KARTEN[b.art] || ''}${b.text ? ': ' + esc(b.text) : ''}</span>
+    <span class="${b.betrag < 0 ? 'plus' : 'minus'}">${b.betrag < 0 ? '+' : '−'} ${euro(Math.abs(b.betrag))}</span>${loeschbar ? ` <button class="btn alt small" data-del-b="${esc(b.id)}" title="Buchung löschen">✕</button>` : ''}</div>`).join('') : '<div class="hint">Noch keine Buchungen.</div>';
+}
+function rKasse() {
+  const k = S.kkonf, strafen = k.strafen || [];
+  let h = '';
+  if (S.kw) {
+    const ms = aktive(), offen = ms.reduce((s, m) => s + Math.max(0, saldo(m.id)), 0);
+    const ein = Object.values(S.kasse).filter(b => b.betrag < 0).reduce((s, b) => s - b.betrag, 0);
+    h += `<div class="bar"><span class="sp"></span><button class="btn alt" data-act="katalog">Strafenkatalog & Beitrag</button> <button class="btn" data-act="beitrag">Beitrag buchen</button></div>
+    <div class="kpis"><div class="kpi"><b>${euro(ein)}</b><span>eingezahlt</span></div><div class="kpi"><b>${euro(offen)}</b><span>noch offen</span></div>
+      <div class="kpi"><b>${ms.filter(m => saldo(m.id) > 0).length}</b><span>Personen mit offenem Betrag</span></div></div>
+    <table><tr><th>Name</th><th class="r">Stand</th></tr>${ms.sort((a, b) => saldo(b.id) - saldo(a.id) || a.name.localeCompare(b.name)).map(m => `<tr class="click" data-konto="${esc(m.id)}"><td>${esc(m.name)}</td><td class="r">${saldoHtml(saldo(m.id))}</td></tr>`).join('')}</table>
+    <p class="hint">Nur du (als Trainer oder Kassenwart) siehst alle Konten. Alle anderen sehen nur ihr eigenes.</p>`;
+  } else if (S.me) {
+    h += `<div class="kpis"><div class="kpi"><b>${saldoHtml(saldo(S.me))}</b><span>dein Kassenstand</span></div></div>
+      ${k.zahlinfo ? `<div class="note">${esc(k.zahlinfo).replace(/\n/g, '<br>')}</div>` : ''}
+      <h2 class="day">Deine Buchungen</h2>${buchungsListe(S.me, false)}`;
+  } else h += `<div class="note">Deine E-Mail-Adresse ist noch keinem Spieler zugeordnet.</div>`;
+  h += `<h2 class="day">Strafenkatalog</h2>${strafen.length ? strafen.map(x => `<div class="row"><span class="nm">${esc(x.text)}</span><span>${euro(x.betrag)}</span></div>`).join('') : '<div class="hint">Noch kein Strafenkatalog hinterlegt.</div>'}
+    ${k.beitrag ? `<p class="hint">Beitrag: ${euro(k.beitrag)}${k.beitragText ? ' ' + esc(k.beitragText) : ''}</p>` : ''}`;
+  return h;
+}
+function dKonto(mid) {
+  const m = alleMitglieder().find(x => x.id === mid); if (!m) return;
+  const strafen = S.kkonf.strafen || [];
+  zeige(`Kasse: ${m.name}`, `<p>Stand: ${saldoHtml(saldo(mid))}</p>
+    <form id="bf" class="f"><input type="hidden" name="mid" value="${esc(mid)}">
+      <label>Art<select name="art">${Object.entries(KARTEN).map(([k, t]) => `<option value="${k}"${k === 'zahlung' ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      ${strafen.length ? `<label>aus Katalog<select name="vorlage"><option value="">–</option>${strafen.map(x => `<option value="${esc(x.id)}">${esc(x.text)} (${euro(x.betrag)})</option>`).join('')}</select></label>` : ''}
+      <label>Betrag in €<input name="betrag" required inputmode="decimal" placeholder="5,00"></label>
+      <label>Datum<input type="date" name="datum" required value="${heute}"></label>
+      <label class="w">Text<input name="text" maxlength="80" placeholder="z. B. bar bezahlt, zu spät zum Training"></label>
+      <div class="w"><button class="btn">Buchen</button></div></form>
+    <h3>Buchungen</h3>${buchungsListe(mid, true)}`);
+}
+function dBeitrag() {
+  const k = S.kkonf, monat = new Date().toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+  zeige('Beitrag buchen', `<form id="beif" class="f">
+    <label>Betrag in €<input name="betrag" required inputmode="decimal" value="${k.beitrag ? (k.beitrag / 100).toFixed(2).replace('.', ',') : ''}"></label>
+    <label>Datum<input type="date" name="datum" required value="${heute}"></label>
+    <label class="w">Text<input name="text" maxlength="80" value="Beitrag ${esc(monat)}"></label>
+    <fieldset class="w kreis"><legend>Für wen?</legend><div class="personen">${aktive().map(m => `<label class="chk"><input type="checkbox" name="p" value="${esc(m.id)}"${m.rolle === 'Spieler' ? ' checked' : ''}> ${esc(m.name)}</label>`).join('')}</div></fieldset>
+    <div class="w"><button class="btn">Für alle Ausgewählten buchen</button></div></form>`);
+}
+function dKatalog() {
+  const k = S.kkonf, strafen = k.strafen || [];
+  zeige('Strafenkatalog & Beitrag', `${strafen.map(x => `<div class="row"><span class="nm">${esc(x.text)}</span><span>${euro(x.betrag)}</span> <button class="btn alt small" data-del-strafe="${esc(x.id)}">✕</button></div>`).join('') || '<div class="hint">Noch keine Strafen.</div>'}
+    <form id="sf" class="f" style="margin-top:10px"><label class="w">Strafe<input name="text" required maxlength="60" placeholder="z. B. zu spät zum Training"></label>
+      <label>Betrag in €<input name="betrag" required inputmode="decimal" placeholder="2,00"></label><div><button class="btn alt">Hinzufügen</button></div></form>
+    <form id="kf" class="f" style="margin-top:18px"><label>Beitrag in €<input name="beitrag" inputmode="decimal" value="${k.beitrag ? (k.beitrag / 100).toFixed(2).replace('.', ',') : ''}"></label>
+      <label>Beitrag gilt<input name="beitragText" maxlength="40" value="${esc(k.beitragText || 'pro Monat')}"></label>
+      <label class="w">Zahlungsinfo für alle (z. B. PayPal oder Kontoverbindung)<textarea name="zahlinfo" rows="2" maxlength="300">${esc(k.zahlinfo || '')}</textarea></label>
+      <div class="w"><button class="btn">Speichern</button></div></form>`);
+}
+const saveKonf = patch => fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'kassenkonfig', 'main'), patch, { merge: true }).then(() => { S.kkonf = { ...S.kkonf, ...patch }; });
+async function buche(liste) {
+  const { doc, writeBatch, serverTimestamp } = fb.fs, b = writeBatch(fb.db);
+  for (const x of liste.slice(0, 450)) { const id = uid() + Math.random().toString(36).slice(2, 5); b.set(doc(fb.db, 'teams', TEAM, 'kasse', id), { ...x, von: S.email, erstellt: serverTimestamp() }); S.kasse[id] = x; }
+  await b.commit();
 }
 
 // ---------- Dialoge ----------
@@ -419,6 +492,7 @@ function dMitglied(id, vorlage = null) {
     <label>Rolle<select name="rolle">${ROLLEN.map(r => `<option${r === m.rolle ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
     <label class="w">E-Mail für den Login (optional)<input name="email" type="email" value="${esc(z?.email)}" placeholder="z. B. name@gmail.com"></label>
     <label class="w chk"><input type="checkbox" name="trainer"${z?.rolle === 'trainer' ? ' checked' : ''}> darf das Team bearbeiten (Trainer-Rechte)</label>
+    <label class="w chk"><input type="checkbox" name="kasse"${z?.kasse ? ' checked' : ''}> verwaltet die Mannschaftskasse (Kassenwart, braucht E-Mail)</label>
     ${m.id ? `<label class="w chk"><input type="checkbox" name="inaktiv"${m.inaktiv ? ' checked' : ''}> inaktiv (taucht nicht mehr in Listen auf, Statistik bleibt)</label>` : ''}
     <div class="w"><button class="btn">Speichern</button></div>
     <input type="hidden" name="mid" value="${esc(m.id)}"></form>
@@ -453,7 +527,7 @@ async function saveAnt(evId, mId, patch) {
 const fehler = e => { console.error(e); alert('Speichern fehlgeschlagen: ' + (e.code || e.message)); };
 
 document.addEventListener('click', async ev => {
-  const t = ev.target.closest('button,[data-ev],[data-m],[data-act]'); if (!t) return;
+  const t = ev.target.closest('button,[data-ev],[data-m],[data-act],[data-konto]'); if (!t) return;
   try {
     if (t.dataset.kom) { ev.stopPropagation(); dTermin(t.dataset.kom); setTimeout(() => $('#grund')?.focus(), 50); return; }
     if (t.dataset.rs) {
@@ -470,6 +544,11 @@ document.addEventListener('click', async ev => {
     if (a === 'einladen') return dEinladung();
     if (a === 'zeitraum') return dZeitraum();
     if (a === 'kalender') return dKalender();
+    if (a === 'katalog') return dKatalog();
+    if (a === 'beitrag') return dBeitrag();
+    if (t.dataset.konto) return dKonto(t.dataset.konto);
+    if (t.dataset.delB) { const mid = S.kasse[t.dataset.delB]?.mid; if (!confirm('Buchung löschen?')) return; await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'kasse', t.dataset.delB)); delete S.kasse[t.dataset.delB]; render(); return dKonto(mid); }
+    if (t.dataset.delStrafe) { await saveKonf({ strafen: (S.kkonf.strafen || []).filter(x => x.id !== t.dataset.delStrafe) }); render(); return dKatalog(); }
     if (a === 'extra-neu') return dExtra('');
     if (a === 'extra-bearb') return dExtra(t.dataset.id);
     if (a === 'extra-weg') {
@@ -514,6 +593,7 @@ document.addEventListener('change', async ev => {
   const t = ev.target;
   try {
     if (t.id === 'f-verg') { S.vergangen = t.checked; return render(); }
+    if (t.name === 'vorlage' && t.form?.id === 'bf') { const x = (S.kkonf.strafen || []).find(y => y.id === t.value); if (x) { t.form.art.value = 'strafe'; t.form.betrag.value = (x.betrag / 100).toFixed(2).replace('.', ','); t.form.text.value = x.text; } return; }
     if (t.id?.startsWith('st-')) {
       const k = t.id.slice(3);
       if (k === 'preset' && t.value === 'frei') { const [v, b] = statZeitraum(); S.stat.von = v; S.stat.bis = b; }
@@ -540,7 +620,7 @@ document.addEventListener('submit', async ev => {
         b.delete(doc(fb.db, 'users', alt.email, 'teams', TEAM));
       }
       if (email) {
-        b.set(doc(fb.db, 'teams', TEAM, 'zugang', email), { email, rolle, mitglied: m.id });
+        b.set(doc(fb.db, 'teams', TEAM, 'zugang', email), { email, rolle, mitglied: m.id, ...(f.kasse ? { kasse: true } : {}) });
         b.set(doc(fb.db, 'users', email, 'teams', TEAM), { rolle, mitglied: m.id });
       }
       await b.commit();
@@ -554,6 +634,26 @@ document.addEventListener('submit', async ev => {
     }
     if (ev.target.id === 'xf') {
       if (await speichereExtra(ev.target, f)) { dlg.close(); render(); }
+    }
+    if (ev.target.id === 'bf') {
+      const c = cent(f.betrag); if (!(c > 0)) return alert('Bitte einen Betrag größer 0 eingeben.');
+      await buche([{ mid: f.mid, art: f.art, betrag: f.art === 'zahlung' ? -c : c, text: f.text.trim(), datum: f.datum }]);
+      render(); return dKonto(f.mid);
+    }
+    if (ev.target.id === 'beif') {
+      const c = cent(f.betrag), ps = new FormData(ev.target).getAll('p');
+      if (!(c > 0)) return alert('Bitte einen Betrag größer 0 eingeben.');
+      if (!ps.length || !confirm(`${euro(c)} für ${ps.length} Personen buchen?`)) return;
+      await buche(ps.map(mid => ({ mid, art: 'beitrag', betrag: c, text: f.text.trim(), datum: f.datum })));
+      dlg.close(); return render();
+    }
+    if (ev.target.id === 'sf') {
+      const c = cent(f.betrag); if (!(c > 0)) return alert('Bitte einen Betrag größer 0 eingeben.');
+      await saveKonf({ strafen: [...(S.kkonf.strafen || []), { id: uid(), text: f.text.trim(), betrag: c }] }); render(); return dKatalog();
+    }
+    if (ev.target.id === 'kf') {
+      const c = f.beitrag ? cent(f.beitrag) : null; if (f.beitrag && !(c > 0)) return alert('Beitrag bitte als Betrag, z. B. 10,00.');
+      await saveKonf({ beitrag: c, beitragText: f.beitragText.trim(), zahlinfo: f.zahlinfo.trim() }); dlg.close(); return render();
     }
     if (ev.target.id === 'tf') {
       const tr = { id: uid(), tag: Number(f.tag), von: f.von, bis: f.bis, halle: f.halle.trim(), ...(f.ab ? { ab: f.ab } : {}), ...(f.bis_datum ? { bis_datum: f.bis_datum } : {}) };
@@ -799,9 +899,25 @@ async function angemeldet(user) {
   };
   fb.unsubs.push(() => { xStop?.(); xKey = null; });
   adminCheck.then(extrasStart);
+  // Kasse: Trainer/Kassenwart alle Buchungen, alle anderen nur die eigenen (mehr erlauben die Regeln nicht)
+  let kKey = null, kStop = null;
+  const kasseStart = () => {
+    const z = S.zug[S.email], kw = S.istAdmin || z?.rolle === 'trainer' || z?.kasse === true, k = `${kw}|${z?.mitglied || ''}`;
+    if (k === kKey || (!z && !S.istAdmin)) return;
+    kKey = k; kStop?.();
+    const col = fs.collection(fb.db, 'teams', TEAM, 'kasse');
+    if (!kw && !z?.mitglied) { S.kasse = {}; kStop = null; return; }
+    kStop = fs.onSnapshot(kw ? col : fs.query(col, fs.where('mid', '==', z.mitglied)), snap => {
+      S.kasse = {}; snap.forEach(d => { S.kasse[d.id] = d.data(); });
+      if (!dlg.open) render();
+    }, e => console.warn('Kasse', e.code));
+  };
+  fb.unsubs.push(() => { kStop?.(); kKey = null; });
+  adminCheck.then(kasseStart);
+  fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM, 'kassenkonfig', 'main'), d => { S.kkonf = d.data() || {}; if (!dlg.open) render(); }, e => console.warn('Kassenkonfig', e.code)));
   fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM, 'zugang', S.email), d => {
     if (d.exists()) S.zug[S.email] = d.data(); else delete S.zug[S.email];
-    extrasStart();
+    extrasStart(); kasseStart();
     if (!dlg.open) render();
   }, keinZugang));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'zugang'), snap => {

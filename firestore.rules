@@ -5,6 +5,7 @@ rules_version = '2';
 // Rollen:
 //   Admin    = Dokument admins/{email} existiert (in der Konsole anlegen) → darf alle Teams bearbeiten
 //   Trainer  = teams/{team}/zugang/{email}.rolle == 'trainer' → darf sein Team bearbeiten
+//   Kasse    = Trainer oder zugang.kasse == true (Kassenwart) → verwaltet die Mannschaftskasse
 //   Mitglied = teams/{team}/zugang/{email} existiert → sieht nur sein Team, sagt nur für sich selbst zu/ab
 //   Wer in keinem Team eingetragen ist, sieht keinerlei Teamdaten.
 service cloud.firestore {
@@ -17,6 +18,7 @@ service cloud.firestore {
     function darfSehen(t) { return admin() || hat(t); }
     function trainer(t) { return admin() || (hat(t) && get(zugPfad(t)).data.rolle == 'trainer'); }
     function meinMid(t) { return get(zugPfad(t)).data.mitglied; }
+    function kassenwart(t) { return trainer(t) || (hat(t) && get(zugPfad(t)).data.get('kasse', false) == true); }
     function extraSichtbar(t, x) {
       let e = get(/databases/$(database)/documents/teams/$(t)/extras/$(x)).data;
       return e.alle == true || meinMid(t) in e.personen;
@@ -85,6 +87,32 @@ service cloud.firestore {
             && request.resource.data.keys().hasOnly(['status', 'grund', 'geaendert']));
           allow delete: if trainer(t);
         }
+      }
+      // Mannschaftskasse: Buchungen {mid, betrag (Cent; + = Forderung, − = Zahlung), art, text, datum}.
+      // Jedes Mitglied sieht nur die eigenen Buchungen, Trainer/Kassenwart alle. Schreiben nur Trainer/Kassenwart.
+      match /kasse/{b} {
+        allow read: if kassenwart(t) || (hat(t) && resource.data.mid == meinMid(t));
+        allow create, update: if kassenwart(t)
+          && request.resource.data.mid is string && request.resource.data.betrag is int;
+        allow delete: if kassenwart(t);
+      }
+      // Strafenkatalog und Beitrag: sieht das ganze Team, pflegen Trainer/Kassenwart
+      match /kassenkonfig/{d} {
+        allow read: if darfSehen(t);
+        allow write: if kassenwart(t);
+      }
+      // Aufgaben/Dienste zu Terminen {evId, typ, titel, datum, mid, erledigt}: sieht das ganze Team.
+      // Trainer verteilen; Mitglieder dürfen eine freie Aufgabe übernehmen, eigene abgeben oder als erledigt markieren.
+      match /aufgaben/{a} {
+        allow read: if darfSehen(t);
+        allow delete: if trainer(t);
+        allow create: if trainer(t) || (hat(t)
+          && request.resource.data.mid == meinMid(t)
+          && request.resource.data.keys().hasOnly(['evId', 'typ', 'titel', 'datum', 'mid', 'erledigt']));
+        allow update: if trainer(t) || (hat(t)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mid', 'erledigt'])
+          && ((resource.data.mid == null && request.resource.data.mid == meinMid(t))
+            || (resource.data.mid == meinMid(t) && (request.resource.data.mid == meinMid(t) || request.resource.data.mid == null))));
       }
       // Einladungslinks verwalten nur Trainer
       match /einladungen/{code} {
