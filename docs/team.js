@@ -11,9 +11,10 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=19';
+import { firebaseConfig } from './firebase-config.js?v=20';
 
-const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
+const SPIELPLAN = '/wiesel-spielplan/data/';
+const ASSISTR = 'http://assistr.weddinger-wiesel.de/'; // Coaching-Tool des Vereins, Link nur für Trainer // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const ROLLEN = ['Spieler', 'Trainer', 'Co-Trainer', 'Betreuer'];
@@ -134,6 +135,7 @@ function render() {
   const z = S.zug[S.email];
   S.admin = S.istAdmin || z?.rolle === 'trainer';
   S.kw = S.admin || z?.kasse === true;
+  if ($('#assistr')) $('#assistr').hidden = !S.admin;
   S.me = z?.mitglied && alleMitglieder().some(m => m.id === z.mitglied) ? z.mitglied : '';
   $('#wer').textContent = S.me ? alleMitglieder().find(m => m.id === S.me).name : S.istAdmin ? 'Admin' : S.admin ? 'Trainer' : '';
   $('#app').innerHTML = { termine: rTermine, kader: rKader, kasse: rKasse, statistik: rStatistik }[view()]();
@@ -928,6 +930,7 @@ function showUebersicht() {
   zeigeBereich('app'); $('#nav').hidden = true;
   $('#teamName').textContent = '';
   $('#wer').textContent = S.istAdmin ? 'Admin' : '';
+  if ($('#assistr')) $('#assistr').hidden = !(S.istAdmin || Object.values(S.meine).some(x => x.rolle === 'trainer'));
   const ids = Object.keys(S.meine).filter(teamVon);
   let h = '<h2 class="day">Meine Teams</h2><div class="picker">';
   h += ids.map(id => { const t = teamVon(id); return `<a href="?team=${encodeURIComponent(t.slug)}">${esc(t.name)}<small>${S.meine[id].rolle === 'trainer' ? 'Trainer · ' : ''}${esc(t.ligen?.[0] ?? t.liga ?? t.kategorie ?? '')}</small></a>`; }).join('')
@@ -1035,7 +1038,7 @@ function showBeitritt(user, msg = '') {
 async function angemeldet(user) {
   fb.unsubs.forEach(u => u()); fb.unsubs = [];
   S.email = (user.email || '').toLowerCase();
-  $('#stand').innerHTML = `<span id="wer"></span> <a href="./?wahl" title="Meine Teams">Meine Teams</a>${istApp ? '' : ' <a href="#" data-act="installieren">App</a>'}<button id="logout">Abmelden</button>`;
+  $('#stand').innerHTML = `<span id="wer"></span> <a id="assistr" href="${ASSISTR}" target="_blank" rel="noopener" hidden>Assistr</a> <a href="./?wahl" title="Meine Teams">Meine Teams</a>${istApp ? '' : ' <a href="#" data-act="installieren">App</a>'}<button id="logout">Abmelden</button>`;
   $('#logout').addEventListener('click', () => fb.auth.signOut(fb.authObj));
   const { fs } = fb;
   // Admin-Prüfung mit Diagnose: Fehler = Firestore-Regeln fehlen/alt, „nicht vorhanden“ = kein admins-Dokument für genau diese Adresse
