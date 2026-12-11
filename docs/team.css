@@ -84,3 +84,8 @@ tr.ich td { background:#fff5f6; font-weight:600; }
 .kpi b small { font-size:18px; color:var(--muted); }
 .statf input[type=date] { font:inherit; font-size:15px; padding:8px; border:1px solid var(--line); border-radius:8px; background:#fff; }
 .row.click { cursor:pointer; } .row.click:hover { background:#fafafa; }
+.mine button.kom { border-style:dashed; }
+.komtext { grid-column:2 / -1; font-size:13px; color:var(--muted); font-style:italic; margin-top:3px; }
+.f textarea { font:inherit; font-size:16px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; width:100%; resize:vertical; }
+.f .saved { font-size:12px; color:var(--green); font-weight:400; min-height:14px; }
+.grp .row .hint { font-style:italic; }

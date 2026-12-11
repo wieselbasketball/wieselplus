@@ -7,8 +7,8 @@
 //   users/{email}/teams/{teamId}                     { rolle, mitglied } → „Meine Teams“, nur selbst lesbar
 //   teams/{teamId}                                   { mitglieder:[{id,name,nr,rolle,inaktiv?}], trainings:[…], ausfall:{eventId:true} }
 //   teams/{teamId}/zugang/{email}                    { email, rolle:'trainer'|'mitglied', mitglied:<mitgliedId> }
-//   teams/{teamId}/antworten/{eventId__mitgliedId}   { status:'y'|'n'|'m', grund, anwesend }
-import { firebaseConfig } from './firebase-config.js?v=8';
+//   teams/{teamId}/antworten/{eventId__mitgliedId}   { status:'y'|'n'|'m', grund (= Kommentar zur Antwort) }
+import { firebaseConfig } from './firebase-config.js?v=9';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -96,7 +96,7 @@ function rTermine() {
   let tag = '';
   for (const e of liste.slice(0, 80)) {
     if (e.datum !== tag) { h += `<h2 class="day${e.datum === heute ? ' today' : ''}">${fmtDay(e.datum)}${e.datum === heute ? ' · heute' : ''}</h2>`; tag = e.datum; }
-    const c = zaehle(e), my = S.me ? ant(e.id, S.me)?.status : null;
+    const c = zaehle(e), myA = S.me ? ant(e.id, S.me) || {} : {}, my = myA.status;
     const kl = e.typ === 'training' ? 'tr' : e.heimspiel ? '' : 'aus';
     const badge = e.typ === 'training' ? 'Training' : e.heimspiel ? 'Heim' : 'Auswärts';
     const m = maps(e.ort, e.adresse);
@@ -106,7 +106,7 @@ function rTermine() {
       <div class="match"><span class="badge ${kl}">${badge}</span>${esc(e.titel)}${e.ergebnis ? ` <b>${esc(e.ergebnis)}</b>` : ''}${e.abgesagt ? ' (fällt aus)' : ''}</div>
       <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : `${esc(e.liga ?? '')} · ${ort}`}</div>
       <div class="cnt"><span class="y">${c.y}</span><span class="m">${c.m}</span><span class="n">${c.n}</span><span class="o">${c.o}</span></div>
-      ${S.me && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}">${ST[s]}</button>`).join('')}</div>` : ''}
+      ${S.me && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}">${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : ' Kommentar'}</button></div>${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}
     </div>`;
   }
   if (!liste.length) h += `<div class="empty">Keine Termine.</div>`;
@@ -198,7 +198,7 @@ function dTermin(id) {
     ${e.typ === 'spiel' ? '<div class="hint" style="margin-top:6px">Spieldaten automatisch von basketball-bund.net.</div>' : ''}
     ${e.typ === 'training' && e.spielAmTag ? '<div class="note" style="margin-top:8px">An diesem Tag ist auch ein Spiel.</div>' : ''}
     ${my && !e.abgesagt && !verg ? `<div class="f" style="margin-top:12px"><label class="w">Meine Antwort<span class="mine" style="margin:0">${['y', 'm', 'n'].map(s => `<button class="${s}${my.status === s ? ' on' : ''}" data-rs="${s}" data-ev="${id}">${ST[s]}</button>`).join('')}</span></label>
-      <label class="w">Grund (optional)<input id="grund" value="${esc(my.grund)}" placeholder="z. B. krank, Arbeit"></label></div>` : ''}
+      <label class="w">Kommentar zu meiner Antwort (optional)<textarea id="grund" rows="2" maxlength="200" placeholder="z. B. komme 15 Min. später, krank, bringe Bälle mit">${esc(my.grund)}</textarea><span class="saved" id="grund-ok"></span></label></div>` : ''}
     ${S.admin && e.typ === 'training' ? `<p><button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Training findet doch statt' : 'Training fällt aus'}</button></p>` : ''}
     ${grp('y', 'Zusagen')}${grp('m', 'Vielleicht')}${grp('n', 'Absagen')}${grp('o', 'Keine Antwort')}`);
 }
@@ -216,7 +216,7 @@ function dZeitraum() {
     <label>bis<input type="date" name="bis" required min="${heute}"></label>
     <label>Termine<select name="art"><option value="alle">alle</option><option value="training">nur Trainings</option><option value="spiel">nur Spiele</option></select></label>
     <label>Antwort<select name="status"><option value="n">Absage</option><option value="y">Zusage</option><option value="m">Vielleicht</option></select></label>
-    <label class="w">Grund (optional)<input name="grund" placeholder="z. B. Urlaub"></label>
+    <label class="w">Kommentar (optional)<input name="grund" maxlength="200" placeholder="z. B. Urlaub"></label>
     <div class="w hint" id="zf-info">Zeitraum wählen.</div>
     <div class="w"><button class="btn">Übernehmen</button></div></form>
     <p class="hint">Gilt für alle Termine im Zeitraum, die schon im Plan stehen. Einzelne Termine kannst du danach wieder ändern.</p>`);
@@ -282,6 +282,7 @@ const fehler = e => { console.error(e); alert('Speichern fehlgeschlagen: ' + (e.
 document.addEventListener('click', async ev => {
   const t = ev.target.closest('button,[data-ev],[data-m],[data-act]'); if (!t) return;
   try {
+    if (t.dataset.kom) { ev.stopPropagation(); dTermin(t.dataset.kom); setTimeout(() => $('#grund')?.focus(), 50); return; }
     if (t.dataset.rs) {
       ev.stopPropagation();
       const g = $('#grund')?.value;
@@ -307,6 +308,19 @@ document.addEventListener('click', async ev => {
     if (t.dataset.ev && (t.classList.contains('ev') || t.classList.contains('row'))) return dTermin(t.dataset.ev);
   } catch (e) { fehler(e); }
 });
+// Kommentar: beim Tippen (verzögert) speichern, damit nichts verloren geht, wenn der Dialog zugeht
+let komTimer = null;
+async function kommentarSpeichern() {
+  clearTimeout(komTimer); komTimer = null;
+  const el = $('#grund'); if (!el || !S.me || !S.offenId) return;
+  const v = el.value.trim().slice(0, 200);
+  if ((ant(S.offenId, S.me)?.grund || '') === v) return;
+  try { await saveAnt(S.offenId, S.me, { grund: v }); const ok = $('#grund-ok'); if (ok) { ok.textContent = 'gespeichert'; setTimeout(() => { if (ok.textContent === 'gespeichert') ok.textContent = ''; }, 1500); } }
+  catch (e) { fehler(e); }
+}
+document.addEventListener('input', ev => { if (ev.target.id === 'grund') { clearTimeout(komTimer); komTimer = setTimeout(kommentarSpeichern, 700); } });
+dlg.addEventListener('close', () => { if (komTimer) kommentarSpeichern(); render(); });
+
 document.addEventListener('change', async ev => {
   const t = ev.target;
   try {
@@ -316,7 +330,7 @@ document.addEventListener('change', async ev => {
       if (k === 'preset' && t.value === 'frei') { const [v, b] = statZeitraum(); S.stat.von = v; S.stat.bis = b; }
       S.stat[k] = t.value; return render();
     }
-    if (t.id === 'grund' && S.me) return saveAnt(S.offenId, S.me, { grund: t.value });
+    if (t.id === 'grund' && S.me) return kommentarSpeichern();
     if (t.dataset.set) { await saveAnt(S.offenId, t.dataset.set, { status: t.value || null }); render(); return dTermin(S.offenId); }
   } catch (e) { fehler(e); }
 });
