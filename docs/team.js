@@ -8,7 +8,7 @@
 //   teams/{teamId}                                   { mitglieder:[{id,name,nr,rolle,inaktiv?}], trainings:[…], ausfall:{eventId:true} }
 //   teams/{teamId}/zugang/{email}                    { email, rolle:'trainer'|'mitglied', mitglied:<mitgliedId> }
 //   teams/{teamId}/antworten/{eventId__mitgliedId}   { status:'y'|'n'|'m', grund, anwesend }
-import { firebaseConfig } from './firebase-config.js?v=4';
+import { firebaseConfig } from './firebase-config.js?v=5';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -268,6 +268,9 @@ const authFehler = c => /invalid-credential|wrong-password|user-not-found|invali
   : /weak-password/.test(c) ? 'Passwort zu kurz (mind. 6 Zeichen).'
   : /invalid-email/.test(c) ? 'Ungültige E-Mail-Adresse.'
   : /too-many/.test(c) ? 'Zu viele Versuche – bitte kurz warten.'
+  : /unauthorized-domain/.test(c) ? 'Diese Adresse ist in Firebase noch nicht freigegeben (Authentication → Einstellungen → Autorisierte Domains).'
+  : /popup-blocked/.test(c) ? 'Der Browser hat das Google-Fenster blockiert – bitte Pop-ups für diese Seite erlauben.'
+  : /operation-not-allowed/.test(c) ? 'Diese Anmeldeart ist in Firebase noch nicht aktiviert.'
   : /popup-closed|cancelled-popup/.test(c) ? '' : `Fehler (${c}).`;
 
 function zeigeBereich(was) {
