@@ -1,16 +1,10 @@
-// Firebase-Konfiguration des Portals.
-// firebaseConfig: aus der Firebase-Konsole (Projekteinstellungen → Allgemein → Meine Apps → Web-App).
+// Firebase-Konfiguration von WieselPlus (eigenes Firebase-Projekt, getrennt vom Kampfgericht-Portal).
+// firebaseConfig: Firebase-Konsole → Projekteinstellungen → Allgemein → Meine Apps → Web-App → Konfiguration.
 // Der apiKey ist kein Geheimnis; geschützt wird über Login + Firestore-Regeln (firestore.rules).
-export const firebaseConfig = {
-  apiKey: "AIzaSyC6p1J8JneGPiHl6gwydS822K2OMb0i8-s",
-  authDomain: "wiesel-spielplan.firebaseapp.com",
-  projectId: "wiesel-spielplan",
-  storageBucket: "wiesel-spielplan.firebasestorage.app",
-  messagingSenderId: "416619053200",
-  appId: "1:416619053200:web:3c875a71aa2a3763221815"
-};
+export const firebaseConfig = null; // ← hier das Objekt { apiKey: "...", authDomain: "...", ... } einfügen
 
-// Zwei Firebase-Benutzer (Authentication → Users):
-// PORTAL_EMAIL darf lesen (Hauptseite), ADMIN_EMAIL darf zusätzlich eintragen (admin.html).
-export const PORTAL_EMAIL = 'spielplan@weddinger-wiesel.de';
-export const ADMIN_EMAIL = 'sportwart@weddinger-wiesel.de';
+// Zwei Benutzer (Firebase → Authentication → Users → Nutzer hinzufügen). Die Adressen müssen nicht existieren.
+// MITGLIED_EMAIL: gemeinsames Passwort fürs Team (sehen, zu-/absagen).
+// TRAINER_EMAIL: Kader, zusätzliche Trainings, Ausfälle, Anwesenheit.
+export const MITGLIED_EMAIL = 'team@wieselplus.de';
+export const TRAINER_EMAIL = 'trainer@wieselplus.de';

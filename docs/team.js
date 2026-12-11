@@ -1,10 +1,10 @@
 // WieselPlus – Team-App: Termine (Spiele aus dem DBB-Sync + Trainings), Kader, Zu-/Absagen, Statistik.
-// Spiele kommen live aus dem Repo wiesel-spielplan (täglicher DBB-Abruf, gleiche GitHub-Pages-Domain), alles andere aus Firebase:
+// Spiele kommen live aus dem Repo wiesel-spielplan (täglicher DBB-Abruf, gleiche GitHub-Pages-Domain), alles andere aus Firebase (eigenes Projekt):
 //   teams/{teamId}                       { mitglieder:[{id,name,nr,rolle}], trainings:[{id,tag,von,bis,halle,ab,bis_datum}], ausfall:{eventId:true} }
 //   teams/{teamId}/antworten/{eventId__mitgliedId}   { status:'y'|'n'|'m', grund, anwesend }
 //   Trainings: data/trainings.json (täglich von der Vereins-Website) + zusätzliche aus Firebase.
 // Team wählen per ?t=<DBB teamPermanentId>; ohne Parameter gilt DEFAULT_TEAM.
-import { firebaseConfig, PORTAL_EMAIL, ADMIN_EMAIL } from './firebase-config.js?v=10';
+import { firebaseConfig, MITGLIED_EMAIL, TRAINER_EMAIL } from './firebase-config.js?v=2';
 
 const DEFAULT_TEAM = '313394'; // Herren 2
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
@@ -247,7 +247,7 @@ function showLogin(msg = '') {
   $('#lf').addEventListener('submit', async e => {
     e.preventDefault(); e.stopPropagation();
     const pw = $('#pw').value; let last;
-    for (const em of [PORTAL_EMAIL, ADMIN_EMAIL]) {
+    for (const em of [MITGLIED_EMAIL, TRAINER_EMAIL]) {
       try { await fb.auth.signInWithEmailAndPassword(fb.authObj, em, pw); return; }
       catch (err) { last = err; if (!/invalid-credential|wrong-password|user-not-found|invalid-login/.test(err?.code || '')) break; }
     }
@@ -272,13 +272,18 @@ async function start() {
   document.title = `WieselPlus ${$('#teamName').textContent}`;
   S.stand = `Spiele Stand ${new Date(sp.stand).toLocaleDateString('de-DE')}`;
 
+  if (!firebaseConfig) {
+    $('#app').hidden = false;
+    $('#app').innerHTML = `<div class="note">Firebase ist noch nicht eingerichtet: Konfiguration in <code>docs/firebase-config.js</code> eintragen (siehe README).</div>`;
+    return;
+  }
   const [{ initializeApp }, auth, fs] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
   const app = initializeApp(firebaseConfig);
   fb = { auth, fs, authObj: auth.getAuth(app), db: fs.getFirestore(app), unsubs: [] };
   auth.onAuthStateChanged(fb.authObj, user => {
     fb.unsubs.forEach(u => u()); fb.unsubs = [];
     if (!user) return showLogin();
-    S.admin = user.email === ADMIN_EMAIL;
+    S.admin = user.email === TRAINER_EMAIL;
     $('#login').hidden = true; $('#app').hidden = false; $('#nav').hidden = false;
     $('#stand').innerHTML = `${esc(S.stand)}${S.admin ? ' · Trainer' : ''}<button id="logout">Abmelden</button>`;
     $('#logout').addEventListener('click', () => auth.signOut(fb.authObj));
