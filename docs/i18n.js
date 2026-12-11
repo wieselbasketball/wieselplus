@@ -170,7 +170,7 @@ const MUSTER = [
   [/^(.+) offen$/, '$1 owed'], [/^(.+) Guthaben$/, '$1 credit'], [/^(\d+) Termine? betroffen\.$/, '$1 event(s) affected.'], [/^Weitere Termine laden \(bis (.+)\)$/, 'Load more events (until $1)'],
   [/^Keine Termine in den nächsten (\d+) Wochen\.$/, 'No events in the next $1 weeks.'], [/^(\d+) Std\. vorher$/, '$1 h before'], [/^(\d+) Plätze verteilt\.$/, '$1 spots assigned.'],
   [/^Aufgabe zugeteilt: (.+)$/, 'Task assigned: $1'], [/^Aufgabe „(.+)“ für (.+) am (.+) angelegt\.$/, 'Task “$1” created for $2 on $3.'], [/^Training · $/, 'Training · '], [/^Trainer · $/, 'Coach · '],
-  [/^(.+) vergeben$/, 'Award $1'], [/^Kasse: (.+)$/, 'Fund: $1'], [/^Spiele Stand (.+)$/, 'Games as of $1'], [/^heute$/, 'today'], [/^ · heute$/, ' · today'],
+  [/^(.+) vergeben$/, 'Award $1'], [/^(\d+)× vom Trainer gezählt\. Mit \+ und − zählst du, wie oft jemand es bekommen hat\. Das Abzeichen ist erreicht bei (\d+)×; die Zahl änderst du unter „Abzeichen anpassen“\.$/, '$1× counted by the coach. Use + and − to count how often someone got it. The badge is reached at $2×; change the number under “Edit badges”.'], [/^Kasse: (.+)$/, 'Fund: $1'], [/^Spiele Stand (.+)$/, 'Games as of $1'], [/^heute$/, 'today'], [/^ · heute$/, ' · today'],
   [/^(\d+) von (\d+) (Trainings|Terminen|Spielen) zugesagt(.*)$/, (m, a, b, c, r) => `${a} of ${b} ${{ Trainings: 'trainings', Terminen: 'events', Spielen: 'games' }[c]} confirmed${r.replace(', nötig', ', needed')}`],
   [/^Dazu wird die Aufgabe „(.+)“ (.+) zugeteilt\.$/, (m, a, w) => `The task “${a}” will also be assigned ${W[w] || w}.`],
   [/^Gilt für alle in (.+)\. Jede Person kann einzelne Arten zusätzlich für sich abschalten\.$/, 'Applies to everyone in $1. Each person can also turn off single types for themselves.'],
