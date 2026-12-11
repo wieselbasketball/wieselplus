@@ -1,6 +1,6 @@
 // WieselPlus Service Worker: macht die App installierbar und zeigt bei schlechtem Netz den letzten Stand.
 // Immer erst aus dem Netz, nur bei Fehler aus dem Cache (Daten bleiben so aktuell). Firebase/Google laufen am Cache vorbei.
-const CACHE = 'wieselplus-v11';
+const CACHE = 'wieselplus-v13';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);

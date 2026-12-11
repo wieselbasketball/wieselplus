@@ -154,3 +154,8 @@ td.mit { white-space:nowrap; }
 .banner.balken .bw { font-size:16px; opacity:.9; }
 .banner.balken .bm { grid-column:1 / -1; height:10px; border-radius:5px; background:rgba(255,255,255,.25); overflow:hidden; }
 .banner.balken .bm i { display:block; height:100%; background:#fff; border-radius:5px; }
+/* Team-Ziele: nicht erreicht = nur Symbol grau, Karte und Knopf bleiben bedienbar */
+.abz.team .ab { opacity:1; filter:none; }
+.abz.team .ab:not(.ok) i { filter:grayscale(1); opacity:.45; }
+.abz.team .ab:not(.ok) b { color:var(--muted, #6b7280); }
+.ab .btn { margin-top:6px; }
