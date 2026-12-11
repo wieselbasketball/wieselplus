@@ -352,7 +352,7 @@ function showUebersicht() {
   $('#wer').textContent = S.istAdmin ? 'Admin' : '';
   const ids = Object.keys(S.meine).filter(teamVon);
   let h = '<h2 class="day">Meine Teams</h2><div class="picker">';
-  h += ids.map(id => { const t = teamVon(id); return `<a href="?team=${encodeURIComponent(t.slug)}">${esc(t.name)}<small>${S.meine[id].rolle === 'trainer' ? 'Trainer · ' : ''}${esc(t.ligen?.[0] ?? '')}</small></a>`; }).join('')
+  h += ids.map(id => { const t = teamVon(id); return `<a href="?team=${encodeURIComponent(t.slug)}">${esc(t.name)}<small>${S.meine[id].rolle === 'trainer' ? 'Trainer · ' : ''}${esc(t.ligen?.[0] ?? t.liga ?? t.kategorie ?? '')}</small></a>`; }).join('')
     || (S.istAdmin ? '<div class="hint">Du bist selbst in keinem Team eingetragen – als Admin siehst du unten alle Teams.</div>'
       : `<div class="note">Du bist mit <b>${esc(S.email)}</b> angemeldet, aber noch in keinem Team eingetragen. Bitte deinen Trainer, genau diese Adresse bei dir im Kader einzutragen.</div>`);
   h += '</div>';
@@ -381,7 +381,7 @@ function showUebersicht() {
     if (!liste.length) h += '<div class="empty">Keine Termine in den nächsten drei Wochen.</div>';
   }
   if (S.istAdmin) {
-    h += '<h2 class="day">Alle Teams (Admin)</h2><div class="picker">' + S.teams.map(t => `<a href="?team=${encodeURIComponent(t.slug)}">${esc(t.name)}<small>${esc(t.ligen?.[0] ?? '')}</small></a>`).join('') + '</div>';
+    h += '<h2 class="day">Alle Teams (Admin)</h2><div class="picker">' + S.teams.map(t => `<a href="?team=${encodeURIComponent(t.slug)}">${esc(t.name)}<small>${esc(t.ligen?.[0] ?? t.liga ?? t.kategorie ?? '')}</small></a>`).join('') + '</div>';
   }
   $('#app').innerHTML = h;
 }

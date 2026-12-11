@@ -7,8 +7,8 @@ Läuft als GitHub-Pages-Seite unter `https://wieselbasketball.github.io/wieselpl
 - **Teams**: jedes Vereinsteam hat eine eigene Adresse, z. B. `…/wieselplus/?team=herren-2`, `?team=damen-1`, `?team=mu14-2`.
   Ohne `?team=` öffnet sich das zuletzt benutzte Team bzw. die Teamauswahl.
 - **Spiele**: live aus dem Repo [wiesel-spielplan](https://github.com/wieselbasketball/wiesel-spielplan), das jeden Morgen alle Vereinsspiele von basketball-bund.net abruft.
-- **Trainings**: `sync.mjs` liest täglich den Block „Training“ der Teamseiten auf weddinger-wiesel.de (Unterseiten von „Teams“) und schreibt `docs/data/teams.json`.
-  Das Kürzel des Teams (`herren-2`, `wu12-2` …) entspricht dem Seiten-Kürzel; Abweichungen in `config.json → slugs` eintragen (`"<DBB-Team-ID>": "<kürzel>"`).
+- **Teams und Trainings**: `sync.mjs` liest täglich die Team-API der Vereinsseite (`/wp-json/wiesel/v1/teams`, gepflegt im Control Panel)
+  und schreibt `docs/data/teams.json`: Kürzel, Name, DBB-Team-ID und Trainingszeiten jedes aktiven Teams. Teams ohne DBB-ID (Freizeit, Kitasport) haben nur Trainings.
   Zusätzliche Trainings und Ausfälle trägt der Trainer in der App ein.
 
 ## Einstieg, Logins und Rollen

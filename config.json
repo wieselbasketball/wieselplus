@@ -1,14 +1,8 @@
 {
   "website": "https://weddinger-wiesel.de",
-  "teamsSeite": 53,
   "spielplan": "https://raw.githubusercontent.com/wieselbasketball/wiesel-spielplan/main/docs/data/",
-  "slugs": {},
   "hallenAlias": {
     "Herbert-Hoover-Oberschule": "Wiesenstraße"
   },
-  "seiten": {
-    "262388": "wu12",
-    "262396": "wu16",
-    "313304": "u9"
-  }
+  "teamsApi": "https://weddinger-wiesel.de/wp-json/wiesel/v1/teams"
 }
