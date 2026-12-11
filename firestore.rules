@@ -156,6 +156,15 @@ service cloud.firestore {
       }
       // Profilbilder {bild: kleines JPEG als data-URL | url: Google-Profilfoto}: sieht das Team,
       // ändern darf jede Person nur ihr eigenes (oder ein Trainer).
+      // Selbst geänderter Name/Trikotnummer (Mein Profil): jede Person nur ihren eigenen, Trainer alle
+      match /namen/{mid} {
+        allow read: if darfSehen(t);
+        allow delete: if trainer(t) || (hat(t) && mid == meinMid(t));
+        allow create, update: if (trainer(t) || (hat(t) && mid == meinMid(t)))
+          && request.resource.data.keys().hasOnly(['name', 'nr'])
+          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+          && request.resource.data.nr is string && request.resource.data.nr.size() <= 3;
+      }
       match /bilder/{mid} {
         allow read: if darfSehen(t);
         allow delete: if trainer(t) || (hat(t) && mid == meinMid(t));

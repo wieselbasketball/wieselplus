@@ -11,8 +11,8 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=38';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=2';
+import { firebaseConfig } from './firebase-config.js?v=39';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=3';
 starteSprache();
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
@@ -35,7 +35,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString(LOCALE(
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, tant: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, bilder: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null };
+const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, namen: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, tant: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, bilder: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null };
 let fb = null;
 
 // ---------- Termine ----------
@@ -108,10 +108,12 @@ const voll = (c, e, mid) => e.max != null && zusagen(c, e) >= e.max && antVon(c,
 const passtArt = (e, art) => !art || art === 'alle' || e.typ === art;
 const alleTermine = (c = S) => [...spielTermine(c), ...trainingTermine(c), ...extraTermine(c)].sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
 // Kader = vom Trainer gepflegte Liste + per Einladungslink Beigetretene (bis der Trainer sie bearbeitet)
+// Selbst geänderte Namen/Nummern (teams/{t}/namen/{mid}) haben Vorrang
+const mitNamen = m => { const n = S.namen[m.id]; return n ? { ...m, name: n.name || m.name, nr: n.nr ?? m.nr } : m; };
 const alleMitglieder = () => {
   const ids = new Set(S.doc.mitglieder.map(m => m.id));
   return [...S.doc.mitglieder, ...Object.entries(S.beitritte).filter(([id]) => !ids.has(id))
-    .map(([id, b]) => ({ id, name: b.name, nr: b.nr || '', rolle: b.rolle || 'Spieler', perLink: true }))];
+    .map(([id, b]) => ({ id, name: b.name, nr: b.nr || '', rolle: b.rolle || 'Spieler', perLink: true }))].map(mitNamen);
 };
 const aktive = () => alleMitglieder().filter(m => !m.inaktiv);
 const teilnehmer = e => aktive().filter(m => fuer(e, m.id));
@@ -684,7 +686,7 @@ function dMenu() {
   const trainer = S.istAdmin || S.admin || Object.values(S.meine).some(x => x.rolle === 'trainer');
   zeige('Menü', `<div class="wer">${ich ? pb(ich.id, ich.name, 'gross') : `<div class="ava">${esc(initialen(fb.authObj.currentUser?.displayName || S.email))}</div>`}<div><b>${esc(ich?.name || fb.authObj.currentUser?.displayName || '')}</b><br><span class="hint">${esc(S.email)}${S.istAdmin ? ' · Admin' : S.admin ? ' · Trainer' : ''}</span></div></div>
     <div class="menu">
-      ${S.team && S.me ? menuPunkt('profilbild', 'app', 'Profilbild ändern') : ''}
+      ${S.team && S.me ? menuPunkt('profil', 'app', 'Mein Profil') : ''}
       <a class="mp" href="./?wahl">${ICON.teams}<span>Meine Teams</span></a>
       ${menuPunkt('push', 'glocke', 'Benachrichtigungen')}
       ${S.team ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
@@ -1080,6 +1082,7 @@ document.addEventListener('click', async ev => {
     if (a === 'aufgaben') return dAufgaben();
     if (a === 'menu') return dMenu();
     if (a === 'profilbild') return dProfilbild();
+    if (a === 'profil') return dProfil();
     if (a === 'preise') return dPreise();
     if (a === 'abzeichen') return dAbzeichen();
     if (a === 'abz-manuell-neu' || a === 'abz-teamziel-neu') { const tz = a === 'abz-teamziel-neu'; dAbzeichen(); $('#abzf').outerHTML = abzForm({ id: '', icon: tz ? '🎉' : '🏅', name: '', art: tz ? 'teamManuell' : 'manuell', wert: 1 }); $('#abz-form-titel').textContent = tz ? 'Neues Team-Ziel (Trainer hakt ab)' : 'Neues manuelles Abzeichen'; setTimeout(() => { $('#abzf').scrollIntoView({ behavior: 'smooth' }); $('#abzf [name=name]').focus(); }, 50); return; }
@@ -1195,6 +1198,7 @@ document.addEventListener('submit', async ev => {
     if (ev.target.id === 'mf') {
       const m = { id: f.mid || uid(), name: f.name.trim(), nr: f.nr.trim(), rolle: f.rolle, ...(f.inaktiv ? { inaktiv: true } : {}), ...(f.banner?.trim() ? { banner: f.banner.trim() } : {}), ...(f.bannerAbz ? { bannerAbz: f.bannerAbz } : {}) };
       S.doc.mitglieder = [...alleMitglieder().filter(x => x.id !== m.id).map(({ perLink, ...x }) => x), m];
+      if (S.namen[m.id]) { fb.fs.deleteDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'namen', m.id)).catch(() => {}); delete S.namen[m.id]; }
       // Kader, Teamzugang und „Meine Teams“ der Person in einem Schritt speichern
       const { doc, writeBatch } = fb.fs, b = writeBatch(fb.db);
       const alt = zugVon(m.id), email = m.inaktiv ? '' : (f.email || '').trim().toLowerCase();
@@ -1239,6 +1243,13 @@ document.addEventListener('submit', async ev => {
     if (ev.target.id === 'atf') {
       S.doc.aufgabenTypen = [...(S.doc.aufgabenTypen || []), { id: uid(), titel: f.titel.trim(), fuer: f.fuer, anzahl: Math.max(1, Math.min(10, Number(f.anzahl) || 1)) }];
       await saveDoc({ aufgabenTypen: S.doc.aufgabenTypen }); render(); return dAufgaben();
+    }
+    if (ev.target.id === 'prof') {
+      const name = f.name.trim().slice(0, 60), nr = f.nr.trim().slice(0, 3); if (!name) return;
+      const ts = await fb.fs.getDocs(fb.fs.collection(fb.db, 'users', S.email, 'teams')), b = fb.fs.writeBatch(fb.db);
+      ts.forEach(d => { if (d.data().mitglied) b.set(fb.fs.doc(fb.db, 'teams', d.id, 'namen', d.data().mitglied), { name, nr }); });
+      if (S.me && !ts.docs.some(d => d.id === TEAM)) b.set(fb.fs.doc(fb.db, 'teams', TEAM, 'namen', S.me), { name, nr });
+      await b.commit(); S.namen[S.me] = { name, nr }; dlg.close(); return render();
     }
     if (ev.target.id === 'adf') {
       const em = f.email.trim().toLowerCase(); if (!em.includes('@')) return;
@@ -1473,6 +1484,15 @@ async function mitgliedEntfernen(id) {
   if (z?.email) { b.delete(doc(fb.db, 'teams', TEAM, 'zugang', z.email)); b.delete(doc(fb.db, 'users', z.email, 'teams', TEAM)); }
   try { await b.commit(); delete S.beitritte[id]; dlg.close(); render(); } catch (e) { fehler(e); }
 }
+// Eigenes Profil: Name und Trikotnummer selbst ändern – gilt in allen eigenen Teams
+function dProfil() {
+  const ich = alleMitglieder().find(m => m.id === S.me); if (!ich) return;
+  zeige('Mein Profil', `<div class="wer">${pb(ich.id, ich.name, 'gross')}<div><button class="btn alt small" data-act="profilbild">Profilbild ändern</button></div></div>
+    <form id="prof" class="f"><label class="w">Name<input name="name" required maxlength="60" value="${esc(ich.name)}" autocomplete="name"></label>
+      <label>Trikotnummer<input name="nr" maxlength="3" inputmode="numeric" value="${esc(ich.nr || '')}"></label>
+      <div class="w"><button class="btn">Speichern</button></div></form>
+    <p class="hint">Gilt in allen deinen Teams. Trainer sehen die Änderung sofort im Kader.</p>`);
+}
 // Admins (alle Teams) verwalten – nur für Admins; sich selbst kann man nicht entfernen
 async function dAdmins() {
   let liste = [];
@@ -1637,6 +1657,9 @@ async function angemeldet(user) {
     if (S.istAdmin || z?.rolle === 'trainer') return altUeberfuehren();
     fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'antworten'), s2 => { S.ant = {}; s2.forEach(d => { S.ant[d.id] = d.data(); }); if (!dlg.open) render(); }, () => {}));
   }).catch(e => console.warn('Altdaten', e.code));
+  fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'namen'), snap => {
+    S.namen = {}; snap.forEach(d => { S.namen[d.id] = d.data(); }); if (!dlg.open) render();
+  }, () => {}));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'beitritte'), snap => {
     S.beitritte = {}; snap.forEach(d => { S.beitritte[d.id] = d.data(); });
     if (!dlg.open) render();

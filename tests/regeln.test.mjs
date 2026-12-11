@@ -112,6 +112,12 @@ await T('Neuer Trainer darf Team bearbeiten', setDoc(doc(as('c3@x.de'), 'teams/1
 await T('Trainer-Link nur einmal nutzbar', trainerBeitritt(as('c4@x.de'), 'c4@x.de', 'coach'), false);
 await T('Beitritt-Rolle Trainer nur mit Trainer-Zugang', beitritt(as('c5@x.de'), 'c5@x.de', 'gut', { extra: { rolle: 'Trainer' } }), false);
 await T('Fremder entwertet Trainer-Link nicht', updateDoc(doc(fremd, 'teams/1/einladungen/coach2'), { aktiv: false, genutzt: 'fremd@x.de' }), false);
+// --- Mein Profil ---
+await T('Mitglied ändert eigenen Namen', setDoc(doc(max, 'teams/1/namen/a'), { name: 'Maxi', nr: '7' }), true);
+await T('Mitglied ändert fremden Namen nicht', setDoc(doc(max, 'teams/1/namen/b'), { name: 'Doof', nr: '' }), false);
+await T('Name mit Zusatzfeld abgelehnt', setDoc(doc(max, 'teams/1/namen/a'), { name: 'Maxi', nr: '7', rolle: 'Trainer' }), false);
+await T('Leerer Name abgelehnt', setDoc(doc(max, 'teams/1/namen/a'), { name: '', nr: '' }), false);
+await T('Fremder liest Namen nicht', getDocs(collection(fremd, 'teams/1/namen')), false);
 // --- Admin-Verwaltung ---
 await T('Admin sieht Admin-Liste', getDocs(collection(boss, 'admins')), true);
 await T('Admin ernennt Admin', setDoc(doc(boss, 'admins/neuadmin@x.de'), { name: 'N', von: 'boss@x.de' }), true);
