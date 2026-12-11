@@ -1,6 +1,6 @@
 {
- "stand": "2026-12-11T15:53:02.552Z",
- "websiteStand": "2026-12-11T14:10:54",
+ "stand": "2026-12-11T17:51:33.250Z",
+ "websiteStand": "2026-12-11T16:22:20",
  "teams": [
   {
    "teamId": 262378,
@@ -526,14 +526,27 @@
    ]
   },
   {
-   "teamId": "s-mu12-2",
+   "teamId": 316652,
    "slug": "mu12-2",
    "name": "mu12-2",
    "kategorie": null,
    "ligen": [],
    "liga": "Bezirksliga",
    "quelle": false,
-   "trainings": []
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "17:30",
+     "bis": "19:00",
+     "halle": "Wiesenstraße"
+    },
+    {
+     "tag": 1,
+     "von": "16:30",
+     "bis": "18:00",
+     "halle": "Boyenstraße"
+    }
+   ]
   },
   {
    "teamId": 262388,
@@ -588,7 +601,7 @@
    ]
   },
   {
-   "teamId": "s-mu11a",
+   "teamId": 313390,
    "slug": "mu11a",
    "name": "mU11 F",
    "kategorie": "Minis",
