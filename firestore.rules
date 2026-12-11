@@ -1,0 +1,28 @@
+rules_version = '2';
+// Gemeinsame Regeln für das Firebase-Projekt wiesel-spielplan (Kampfgericht + WieselPlus).
+// Diese Datei ersetzt firestore.rules aus wiesel-spielplan: komplett in der Firebase-Konsole unter Firestore → Regeln einfügen.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function admin() { return request.auth != null && request.auth.token.email == 'sportwart@weddinger-wiesel.de'; }
+
+    // Kampfgericht-Einteilung: ein Dokument je Spiel (ID = matchId), Feld "kg"
+    match /einteilung/{matchId} {
+      allow read: if request.auth != null;
+      allow write: if admin();
+    }
+    // Team-Seite (team.html): Kader, zusätzliche Trainings, Ausfälle – nur Admin schreibt
+    match /teams/{teamId} {
+      allow read: if request.auth != null;
+      allow write: if admin();
+      // Zu-/Absagen: jeder Angemeldete; Anwesenheit abhaken nur Admin
+      match /antworten/{id} {
+        allow read: if request.auth != null;
+        allow write: if admin() || (request.auth != null
+          && !request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasAny(['anwesend']));
+      }
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
