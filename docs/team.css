@@ -101,3 +101,7 @@ fieldset.kreis .personen{display:grid;grid-template-columns:repeat(auto-fill,min
 a.btn{text-decoration:none;display:inline-block}
 .minus{color:var(--red,#c0392b)} .plus{color:#1e8449}
 .kpi b .minus,.kpi b .plus{font-size:inherit}
+.aufg{grid-column:2;font-size:13px;color:var(--muted,#666);margin-top:2px}
+.aufg .ich{color:var(--red);font-weight:600}
+.aufg i{font-style:normal;color:#b9770e}
+a.row-link{color:inherit}

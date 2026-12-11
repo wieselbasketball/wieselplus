@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=16';
+import { firebaseConfig } from './firebase-config.js?v=17';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -31,7 +31,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString('de-DE'
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { kg: {}, art: 'alle', stat: { preset: 'saison', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, extras: {}, xant: {}, kasse: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null };
+const S = { kg: {}, art: 'alle', stat: { preset: 'saison', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null };
 let fb = null;
 
 // ---------- Termine ----------
@@ -150,9 +150,13 @@ function rTermine() {
   if (S.vergangen) liste.reverse();
   const arten = { alle: 'Alle', spiel: 'Spiele', training: 'Training', extra: 'Extras' };
   let h = `<div class="bar arten">${Object.entries(arten).map(([k, t]) => `<button class="chip${(S.art || 'alle') === k ? ' on' : ''}" data-art="${k}">${t}</button>`).join('')}</div>
-  <div class="bar"><label class="chip"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''}> Vergangene</label><span class="sp"></span>${S.me || S.admin ? '<button class="btn alt" data-act="zeitraum">Zeitraum zu-/absagen</button>' : ''} <button class="btn alt" data-act="kalender">Kalender</button>${S.admin ? ' <button class="btn alt" data-act="trainings">Trainingszeiten</button> <button class="btn alt" data-act="extra-neu">+ Extra</button>' : ''}</div>`;
+  <div class="bar"><label class="chip"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''}> Vergangene</label><span class="sp"></span>${S.me || S.admin ? '<button class="btn alt" data-act="zeitraum">Zeitraum zu-/absagen</button>' : ''} <button class="btn alt" data-act="kalender">Kalender</button>${S.admin ? ' <button class="btn alt" data-act="trainings">Trainingszeiten</button> <button class="btn alt" data-act="aufgaben">Aufgaben</button> <button class="btn alt" data-act="extra-neu">+ Extra</button>' : ''}</div>`;
   if (!S.me && !S.admin) h += `<div class="note">Deine E-Mail-Adresse ist noch keinem Spieler zugeordnet. Bitte den Trainer, sie bei dir im Kader einzutragen.</div>`;
   if (!S.me && S.admin) h += `<div class="note">Du bist in diesem Team noch nicht im Kader – deshalb siehst du keine Zu-/Absage- und Kommentar-Knöpfe. <button class="btn small" data-act="selbst">Mich in den Kader eintragen</button></div>`;
+  if (S.me && !S.vergangen) {
+    const meine = alleTermine().filter(e => e.datum >= heute).flatMap(e => aufgabenVon(e).filter(a => a.mid === S.me && !a.erledigt).map(a => ({ a, e }))).slice(0, 5);
+    if (meine.length) h += `<div class="note"><b>Deine Aufgaben:</b> ${meine.map(({ a, e }) => `<a href="#" data-ev="${esc(e.id)}" class="row-link">${fmtDay(e.datum)}: ${esc(a.titel)}</a>`).join(' · ')}</div>`;
+  }
   if (!aktive().length) h += `<div class="note">Noch kein Kader angelegt. ${S.admin ? 'Unter „Kader“ Spieler hinzufügen.' : 'Das macht der Trainer.'}</div>`;
   if (!S.offiziell.length && !(S.doc.trainings || []).length) h += `<div class="note">Noch keine Trainingszeiten hinterlegt${S.admin ? ' – oben auf „Trainingszeiten“.' : '.'}</div>`;
   let tag = '';
@@ -168,6 +172,7 @@ function rTermine() {
       <div class="time">${esc(e.von || 'offen')}</div>
       <div class="match"><span class="badge ${kl}">${badge}</span>${esc(e.art === 'kg' ? e.titel.replace(/^Kampfgericht: /, '') : e.titel)}${e.ergebnis ? ` <b>${esc(e.ergebnis)}</b>` : ''}${e.abgesagt ? ' (fällt aus)' : ''}</div>
       <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : e.typ === 'extra' ? [e.art === 'kg' ? `Spiel von ${esc(e.spielVon)}` : e.bis ? `bis ${esc(e.bis)}` : '', e.ort ? ort : '', ...extraMeta(e)].filter(Boolean).join(' · ') : `${esc(e.liga ?? '')} · ${ort}`}</div>
+      ${aufgabenZeile(e)}
       <div class="cnt"><span class="y">${c.y}</span><span class="m">${c.m}</span><span class="n">${c.n}</span><span class="o">${c.o}</span></div>
       ${darf && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : ' Kommentar'}</button></div>${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}
     </div>`;
@@ -241,6 +246,80 @@ function rStatistik() {
     }).join('');
   }
   return h;
+}
+
+// ---------- Aufgaben / Dienste ----------
+// Aufgaben-Arten stehen im Team-Dokument (aufgabenTypen: [{id, titel, fuer, anzahl}]); je passendem Termin gibt es
+// anzahl Plätze. Belegte Plätze liegen in teams/{t}/aufgaben/{evId}__{typId}__{n} {evId, typ, titel, datum, mid, erledigt}.
+const AUFG_FUER = { spiel: 'alle Spiele', heim: 'Heimspiele', aus: 'Auswärtsspiele', training: 'Trainings', extra: 'Extras (für alle)', alle: 'alle Termine' };
+const passtAufg = (ty, e) => !e.abgesagt && e.alle !== false && (ty.fuer === 'alle' || ty.fuer === e.typ
+  || (ty.fuer === 'heim' && e.typ === 'spiel' && e.heimspiel) || (ty.fuer === 'aus' && e.typ === 'spiel' && !e.heimspiel));
+function aufgabenVon(e) {
+  const out = [], typen = S.doc.aufgabenTypen || [];
+  for (const ty of typen) if (passtAufg(ty, e)) for (let n = 0; n < (ty.anzahl || 1); n++) {
+    const id = `${e.id}__${ty.id}__${n}`;
+    out.push({ id, evId: e.id, typ: ty.id, titel: ty.titel, datum: e.datum, mid: null, erledigt: false, ...(S.aufg[id] || {}) });
+  }
+  // einzelne Aufgaben nur für diesen Termin
+  for (const [id, a] of Object.entries(S.aufg)) if (a.evId === e.id && a.typ === 'einzel') out.push({ id, ...a });
+  return out;
+}
+const nameVon = mid => alleMitglieder().find(m => m.id === mid)?.name || '?';
+function aufgabenZeile(e) {
+  const as = aufgabenVon(e); if (!as.length) return '';
+  const g = {}; for (const a of as) (g[a.titel] ??= []).push(a);
+  return `<div class="aufg">${Object.entries(g).map(([t, xs]) => { const bel = xs.filter(a => a.mid); const frei = xs.length - bel.length;
+    return `<span${bel.some(a => a.mid === S.me) ? ' class="ich"' : ''}>${esc(t)}: ${bel.map(a => esc(nameVon(a.mid)) + (a.erledigt ? ' ✓' : '')).join(', ')}${frei ? `${bel.length ? ', ' : ''}<i>${frei} frei</i>` : ''}</span>`; }).join(' · ')}</div>`;
+}
+function aufgabenBlock(e) {
+  const as = aufgabenVon(e);
+  if (!as.length && !S.admin) return '';
+  const opts = mid => `<option value="">frei</option>${aktive().map(m => `<option value="${esc(m.id)}"${m.id === mid ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}`;
+  return `<div class="grp"><h3>Aufgaben</h3>${as.map(a => `<div class="row"><span class="nm">${esc(a.titel)}${a.typ === 'einzel' && S.admin ? ` <button class="btn alt small" data-aufg-weg="${esc(a.id)}">✕</button>` : ''}</span>
+    ${S.admin ? `<select data-aufg-set="${esc(a.id)}">${opts(a.mid)}</select>`
+      : a.mid ? `<span>${esc(nameVon(a.mid))}</span>` : S.me && !as.some(x => x.typ === a.typ && x.mid === S.me) ? `<button class="btn small" data-aufg="${esc(a.id)}" data-tun="nehmen">Übernehmen</button>` : '<span class="hint">frei</span>'}
+    ${a.mid && (a.mid === S.me || S.admin) ? `<label class="chk"><input type="checkbox" data-aufg-ok="${esc(a.id)}"${a.erledigt ? ' checked' : ''}> erledigt</label>` : ''}
+    ${a.mid === S.me && !S.admin ? `<button class="btn alt small" data-aufg="${esc(a.id)}" data-tun="abgeben">Abgeben</button>` : ''}</div>`).join('') || '<div class="hint">Keine Aufgaben.</div>'}
+    ${S.admin ? `<form id="af1" class="f" style="margin-top:6px"><label class="w">Aufgabe nur für diesen Termin<input name="titel" maxlength="40" required placeholder="z. B. Ball-Netz mitbringen"></label><input type="hidden" name="ev" value="${esc(e.id)}"><div><button class="btn alt small">Hinzufügen</button></div></form>` : ''}</div>`;
+}
+async function aufgabeSetzen(id, patch) {
+  const [evId] = id.split('__'), e = alleTermine().find(x => x.id === evId), a = e && aufgabenVon(e).find(x => x.id === id);
+  if (!a) return;
+  const { id: _, ...basis } = a, neu = S.aufg[id] ? patch : { evId: a.evId, typ: a.typ, titel: a.titel, datum: a.datum, mid: a.mid, erledigt: a.erledigt, ...patch };
+  S.aufg[id] = { ...basis, ...patch };
+  await fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', id), neu, { merge: true });
+}
+function dAufgaben() {
+  const ts = S.doc.aufgabenTypen || [];
+  zeige('Aufgaben & Dienste', `<p class="hint">Aufgaben, die bei bestimmten Terminen anfallen. Spieler sehen sie am Termin und können sich selbst eintragen; du kannst sie auch reihum verteilen.</p>
+    ${ts.map(t => `<div class="row"><span class="nm"><b>${esc(t.titel)}</b> · ${AUFG_FUER[t.fuer]}${t.anzahl > 1 ? ` · ${t.anzahl} Personen` : ''}</span>
+      <button class="btn alt small" data-reihum="${esc(t.id)}">Reihum verteilen</button> <button class="btn alt small" data-del-typ="${esc(t.id)}">✕</button></div>`).join('') || '<div class="hint">Noch keine.</div>'}
+    <form id="atf" class="f" style="margin-top:12px">
+      <label>Aufgabe<input name="titel" required maxlength="40" placeholder="z. B. Trikots waschen"></label>
+      <label>bei<select name="fuer">${Object.entries(AUFG_FUER).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
+      <label>Personen pro Termin<input name="anzahl" type="number" min="1" max="10" value="1"></label>
+      <div class="w"><button class="btn">Hinzufügen</button></div></form>
+    <p class="hint">„Reihum verteilen“ besetzt die freien Plätze der nächsten 10 Termine nacheinander mit allen aktiven Spielern und überspringt, wer für den Termin abgesagt hat.</p>`);
+}
+async function reihum(typId) {
+  const ty = (S.doc.aufgabenTypen || []).find(t => t.id === typId); if (!ty) return 0;
+  const leute = aktive().filter(m => m.rolle === 'Spieler'); if (!leute.length) return 0;
+  // weiter nach der Person, die diese Aufgabe zuletzt hatte
+  const letzte = Object.values(S.aufg).filter(a => a.typ === typId && a.mid).sort((a, b) => a.datum.localeCompare(b.datum)).at(-1);
+  let i = letzte ? (leute.findIndex(m => m.id === letzte.mid) + 1) % leute.length : 0, n = 0;
+  const { doc, writeBatch } = fb.fs, b = writeBatch(fb.db);
+  for (const e of alleTermine().filter(e => e.datum >= heute && passtAufg(ty, e)).slice(0, 10)) {
+    for (const a of aufgabenVon(e).filter(a => a.typ === typId && !a.mid)) {
+      let tries = 0;
+      while (tries < leute.length && (ant(e.id, leute[i].id)?.status === 'n' || aufgabenVon(e).some(x => x.mid === leute[i].id && x.typ === typId))) { i = (i + 1) % leute.length; tries++; }
+      if (tries >= leute.length) break;
+      const d = { evId: a.evId, typ: a.typ, titel: a.titel, datum: a.datum, mid: leute[i].id, erledigt: false };
+      S.aufg[a.id] = d; b.set(doc(fb.db, 'teams', TEAM, 'aufgaben', a.id), d); n++;
+      i = (i + 1) % leute.length;
+    }
+  }
+  await b.commit();
+  return n;
 }
 
 // ---------- Mannschaftskasse ----------
@@ -351,6 +430,7 @@ function dTermin(id) {
       <label class="w">Kommentar zu meiner Antwort (optional)<textarea id="grund" rows="2" maxlength="200" placeholder="z. B. komme 15 Min. später, krank, bringe Bälle mit">${esc(my.grund)}</textarea><span class="saved" id="grund-ok"></span></label></div>` : ''}
     ${S.admin && e.typ === 'training' ? `<p><button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Training findet doch statt' : 'Training fällt aus'}</button></p>` : ''}
     ${S.admin && e.art === 'eigen' ? `<p><button class="btn alt small" data-act="extra-bearb" data-id="${esc(e.xid || e.id)}">${e.serie ? 'Reihe bearbeiten' : 'Bearbeiten'}</button> <button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Findet doch statt' : e.serie ? 'Dieser Termin fällt aus' : 'Fällt aus'}</button> <button class="btn alt small" data-act="extra-weg" data-id="${esc(e.xid || e.id)}">${e.serie ? 'Ganze Reihe löschen' : 'Löschen'}</button></p>` : ''}
+    ${aufgabenBlock(e)}
     ${grp('y', 'Zusagen')}${grp('m', 'Vielleicht')}${grp('n', 'Absagen')}${grp('o', 'Keine Antwort')}`);
 }
 
@@ -528,6 +608,7 @@ const fehler = e => { console.error(e); alert('Speichern fehlgeschlagen: ' + (e.
 
 document.addEventListener('click', async ev => {
   const t = ev.target.closest('button,[data-ev],[data-m],[data-act],[data-konto]'); if (!t) return;
+  if (t.classList.contains('row-link')) ev.preventDefault();
   try {
     if (t.dataset.kom) { ev.stopPropagation(); dTermin(t.dataset.kom); setTimeout(() => $('#grund')?.focus(), 50); return; }
     if (t.dataset.rs) {
@@ -545,6 +626,11 @@ document.addEventListener('click', async ev => {
     if (a === 'zeitraum') return dZeitraum();
     if (a === 'kalender') return dKalender();
     if (a === 'katalog') return dKatalog();
+    if (a === 'aufgaben') return dAufgaben();
+    if (t.dataset.aufg) { await aufgabeSetzen(t.dataset.aufg, { mid: t.dataset.tun === 'nehmen' ? S.me : null, erledigt: false }); render(); return dTermin(S.offenId); }
+    if (t.dataset.aufgWeg) { await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', t.dataset.aufgWeg)); delete S.aufg[t.dataset.aufgWeg]; render(); return dTermin(S.offenId); }
+    if (t.dataset.delTyp) { if (!confirm('Aufgabe entfernen? Bereits eingetragene Personen bleiben gespeichert, werden aber nicht mehr angezeigt.')) return; S.doc.aufgabenTypen = (S.doc.aufgabenTypen || []).filter(x => x.id !== t.dataset.delTyp); await saveDoc({ aufgabenTypen: S.doc.aufgabenTypen }); render(); return dAufgaben(); }
+    if (t.dataset.reihum) { const n = await reihum(t.dataset.reihum); render(); dAufgaben(); return alert(n ? `${n} Plätze verteilt.` : 'Keine freien Plätze in den nächsten Terminen.'); }
     if (a === 'beitrag') return dBeitrag();
     if (t.dataset.konto) return dKonto(t.dataset.konto);
     if (t.dataset.delB) { const mid = S.kasse[t.dataset.delB]?.mid; if (!confirm('Buchung löschen?')) return; await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'kasse', t.dataset.delB)); delete S.kasse[t.dataset.delB]; render(); return dKonto(mid); }
@@ -573,7 +659,7 @@ document.addEventListener('click', async ev => {
     }
     if (t.dataset.delTr) { S.doc.trainings = S.doc.trainings.filter(x => x.id !== t.dataset.delTr); await saveDoc({ trainings: S.doc.trainings }); render(); return dTrainings(); }
     if (t.dataset.m && S.admin) return dMitglied(t.dataset.m);
-    if (t.dataset.ev && (t.classList.contains('ev') || t.classList.contains('row'))) return dTermin(t.dataset.ev);
+    if (t.dataset.ev && (t.classList.contains('ev') || t.classList.contains('row') || t.classList.contains('row-link'))) return dTermin(t.dataset.ev);
   } catch (e) { fehler(e); }
 });
 // Kommentar: beim Tippen (verzögert) speichern, damit nichts verloren geht, wenn der Dialog zugeht
@@ -600,6 +686,8 @@ document.addEventListener('change', async ev => {
       S.stat[k] = t.value; return render();
     }
     if (t.id === 'grund' && S.me) return kommentarSpeichern();
+    if (t.dataset.aufgSet) { await aufgabeSetzen(t.dataset.aufgSet, { mid: t.value || null, erledigt: false }); render(); return dTermin(S.offenId); }
+    if (t.dataset.aufgOk) { await aufgabeSetzen(t.dataset.aufgOk, { erledigt: t.checked }); render(); return dTermin(S.offenId); }
     if (t.dataset.set) { await saveAnt(S.offenId, t.dataset.set, { status: t.value || null }); render(); return dTermin(S.offenId); }
   } catch (e) { fehler(e); }
 });
@@ -634,6 +722,14 @@ document.addEventListener('submit', async ev => {
     }
     if (ev.target.id === 'xf') {
       if (await speichereExtra(ev.target, f)) { dlg.close(); render(); }
+    }
+    if (ev.target.id === 'atf') {
+      S.doc.aufgabenTypen = [...(S.doc.aufgabenTypen || []), { id: uid(), titel: f.titel.trim(), fuer: f.fuer, anzahl: Math.max(1, Math.min(10, Number(f.anzahl) || 1)) }];
+      await saveDoc({ aufgabenTypen: S.doc.aufgabenTypen }); render(); return dAufgaben();
+    }
+    if (ev.target.id === 'af1') {
+      const id = `${f.ev}__e${uid()}__0`, d = { evId: f.ev, typ: 'einzel', titel: f.titel.trim(), datum: alleTermine().find(x => x.id === f.ev)?.datum || heute, mid: null, erledigt: false };
+      S.aufg[id] = d; await fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', id), d); render(); return dTermin(f.ev);
     }
     if (ev.target.id === 'bf') {
       const c = cent(f.betrag); if (!(c > 0)) return alert('Bitte einen Betrag größer 0 eingeben.');
@@ -914,6 +1010,10 @@ async function angemeldet(user) {
   };
   fb.unsubs.push(() => { kStop?.(); kKey = null; });
   adminCheck.then(kasseStart);
+  fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'aufgaben'), snap => {
+    S.aufg = {}; snap.forEach(d => { S.aufg[d.id] = d.data(); });
+    if (!dlg.open) render();
+  }, e => console.warn('Aufgaben', e.code)));
   fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM, 'kassenkonfig', 'main'), d => { S.kkonf = d.data() || {}; if (!dlg.open) render(); }, e => console.warn('Kassenkonfig', e.code)));
   fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM, 'zugang', S.email), d => {
     if (d.exists()) S.zug[S.email] = d.data(); else delete S.zug[S.email];
