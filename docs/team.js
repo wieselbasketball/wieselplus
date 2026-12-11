@@ -8,7 +8,7 @@
 //   teams/{teamId}                                   { mitglieder:[{id,name,nr,rolle,inaktiv?}], trainings:[…], ausfall:{eventId:true} }
 //   teams/{teamId}/zugang/{email}                    { email, rolle:'trainer'|'mitglied', mitglied:<mitgliedId> }
 //   teams/{teamId}/antworten/{eventId__mitgliedId}   { status:'y'|'n'|'m', grund (= Kommentar zur Antwort) }
-import { firebaseConfig } from './firebase-config.js?v=9';
+import { firebaseConfig } from './firebase-config.js?v=10';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -464,8 +464,9 @@ function showUebersicht() {
   const ids = Object.keys(S.meine).filter(teamVon);
   let h = '<h2 class="day">Meine Teams</h2><div class="picker">';
   h += ids.map(id => { const t = teamVon(id); return `<a href="?team=${encodeURIComponent(t.slug)}">${esc(t.name)}<small>${S.meine[id].rolle === 'trainer' ? 'Trainer · ' : ''}${esc(t.ligen?.[0] ?? t.liga ?? t.kategorie ?? '')}</small></a>`; }).join('')
-    || (S.istAdmin ? '<div class="hint">Du bist selbst in keinem Team eingetragen – als Admin siehst du unten alle Teams.</div>'
-      : `<div class="note">Du bist mit <b>${esc(S.email)}</b> angemeldet, aber noch in keinem Team eingetragen. Bitte deinen Trainer, genau diese Adresse bei dir im Kader einzutragen.</div>`);
+    || (S.diagnose ? `<div class="note"><b>Firestore-Regeln fehlen oder sind veraltet</b> (${esc(S.diagnose)}).<br>Bitte den Inhalt von <a href="https://github.com/wieselbasketball/wieselplus/blob/main/firestore.rules" target="_blank" rel="noopener">firestore.rules</a> in Firebase unter Firestore → Regeln einfügen und veröffentlichen, dann neu laden.</div>`
+      : S.istAdmin ? '<div class="hint">Du bist selbst in keinem Team eingetragen – als Admin siehst du unten alle Teams.</div>'
+      : `<div class="note">Du bist mit <b>${esc(S.email)}</b> angemeldet, aber noch in keinem Team eingetragen. Bitte deinen Trainer, genau diese Adresse bei dir im Kader einzutragen.<br><span class="hint">Admins: In Firestore fehlt das Dokument <code>admins/${esc(S.email)}</code> – die Dokument-ID muss genau so lauten.</span></div>`);
   h += '</div>';
   // gemeinsame Terminliste: die nächsten 3 Wochen aller eigenen Teams
   const bis = ds(new Date(Date.now() + 21 * 864e5));
@@ -571,7 +572,10 @@ async function angemeldet(user) {
   $('#stand').innerHTML = `<span id="wer"></span> <a href="./?wahl" title="Meine Teams">Meine Teams</a><button id="logout">Abmelden</button>`;
   $('#logout').addEventListener('click', () => fb.auth.signOut(fb.authObj));
   const { fs } = fb;
-  const adminCheck = fs.getDoc(fs.doc(fb.db, 'admins', S.email)).then(d => { S.istAdmin = d.exists(); }).catch(() => { });
+  // Admin-Prüfung mit Diagnose: Fehler = Firestore-Regeln fehlen/alt, „nicht vorhanden“ = kein admins-Dokument für genau diese Adresse
+  S.diagnose = '';
+  const adminCheck = fs.getDoc(fs.doc(fb.db, 'admins', S.email)).then(d => { S.istAdmin = d.exists(); S.adminGeprueft = true; })
+    .catch(e => { console.error('Admin-Prüfung', e); S.diagnose = e.code || e.message; });
   if (!S.team) return adminCheck.then(uebersichtAbo);
   // Einladungslink: wer noch nicht im Team ist, sieht zuerst „Beitreten“
   if (QS.get('einladung')) {
