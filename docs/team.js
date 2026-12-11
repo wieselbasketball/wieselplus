@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=22';
+import { firebaseConfig } from './firebase-config.js?v=23';
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
 const ASSISTR = 'http://assistr.weddinger-wiesel.de/'; // Coaching-Tool des Vereins, Link nur für Trainer // GitHub Pages von wieselbasketball/wiesel-spielplan
@@ -32,7 +32,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString('de-DE'
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null };
+const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, bilder: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null };
 let fb = null;
 
 // ---------- Termine ----------
@@ -138,7 +138,7 @@ function render() {
   if ($('#assistr')) $('#assistr').hidden = !S.admin;
   S.me = z?.mitglied && alleMitglieder().some(m => m.id === z.mitglied) ? z.mitglied : '';
   $('#wer').textContent = S.me ? alleMitglieder().find(m => m.id === S.me).name : S.istAdmin ? 'Admin' : S.admin ? 'Trainer' : '';
-  $('#ava').textContent = initialen(S.me ? $('#wer').textContent : fb.authObj.currentUser?.displayName || S.email);
+  setzeKopfBild();
   $('#app').innerHTML = { termine: rTermine, kader: rKader, kasse: rKasse, statistik: rStatistik }[view()]();
   // Direktlink auf einen Termin (z. B. aus „Meine Teams“): #termin=<id>
   if (location.hash.startsWith('#termin=') && !dlg.open && S.doc.geladen) {
@@ -203,7 +203,7 @@ function rKader() {
   const ms = alleMitglieder().sort((a, b) => !!a.inaktiv - !!b.inaktiv || ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || a.name.localeCompare(b.name));
   return `<div class="bar"><b>${aktive().length} aktiv</b><span class="sp"></span>${S.admin ? '<button class="btn alt" data-act="einladen">Einladungslink</button> <button class="btn" data-act="neu">+ Mitglied</button>' : ''}</div>
   ${S.admin ? '<div class="note">Wer eine E-Mail-Adresse eingetragen hat, kann sich mit genau dieser Adresse anmelden (Google oder Passwort) und sieht dann dieses Team. Ohne E-Mail (z. B. Kinder) sagst du als Trainer für die Person zu oder ab.</div>' : ''}
-  ${ms.length ? `<table><tr><th>#</th><th>Name</th><th>Rolle</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id); return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td>${esc(m.name)}${m.inaktiv ? ' (inaktiv)' : ''}${m.perLink && S.admin ? ' <span class="hint">· per Link</span>' : ''}</td><td>${esc(m.rolle)}</td>${S.admin ? `<td class="hint">${z ? esc(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
+  ${ms.length ? `<table><tr><th>#</th><th>Name</th><th>Rolle</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id); return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td class="mit">${pb(m.id, m.name)}${esc(m.name)}${(() => { const sr = m.rolle === 'Spieler' && !m.inaktiv ? erfolge(m.id).serie : 0; return sr >= 3 ? ` <span class="flamme" title="${sr} Trainings in Folge">🔥${sr}</span>` : ''; })()}${m.inaktiv ? ' (inaktiv)' : ''}${m.perLink && S.admin ? ' <span class="hint">· per Link</span>' : ''}</td><td>${esc(m.rolle)}</td>${S.admin ? `<td class="hint">${z ? esc(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
 }
 
 // Statistik aus den Zu-/Absagen, filterbar nach Zeitraum (auch in die Zukunft), Termin-Art und Person.
@@ -299,7 +299,7 @@ function rStatistik() {
   const zukunft = ev.filter(e => e.datum >= heute).length;
   rows.sort((a, b) => b.y - a.y || a.n - b.n || a.m.name.localeCompare(b.m.name));
   const sel = (id, opts, v) => `<select id="${id}">${Object.entries(opts).map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-  let h = quotenBlock() + `${(S.doc.quotenRegeln || []).length || S.admin ? '<h2 class="day">Zu- und Absagen</h2>' : ''}<div class="filters statf">
+  let h = erfolgeBlock() + quotenBlock() + `${(S.doc.quotenRegeln || []).length || S.admin ? '<h2 class="day">Zu- und Absagen</h2>' : ''}<div class="filters statf">
     ${sel('st-preset', STAT_PRESETS, f.preset)}
     ${f.preset === 'frei' ? `<input type="date" id="st-von" value="${esc(von)}"><input type="date" id="st-bis" value="${esc(bis)}">` : ''}
     ${sel('st-art', { alle: 'alle Termine', spiel: 'nur Spiele', training: 'nur Trainings', extra: 'nur Extras' }, f.art)}
@@ -313,7 +313,7 @@ function rStatistik() {
     <div class="kpi"><b>${sum('n')}</b><span>Absagen</span></div>
   </div>
   <table><tr><th>Name</th><th>Zusagen</th><th class="r">✓</th><th class="r hide-s">?</th><th class="r">✗</th><th class="r">offen</th></tr>
-  ${rows.map(r => `<tr${r.m.id === S.me ? ' class="ich"' : ''}><td>${esc(r.m.name)}${r.m.id === S.me ? ' <span class="du">du</span>' : ''}</td><td>${bar(pct(r.y, r.total))}</td><td class="r">${r.y}</td><td class="r hide-s">${r.m_}</td><td class="r">${r.n}</td><td class="r">${r.o ? `<b style="color:var(--red)">${r.o}</b>` : '0'}</td></tr>`).join('')}</table>`;
+  ${rows.map(r => `<tr${r.m.id === S.me ? ' class="ich"' : ''}><td class="mit">${pb(r.m.id, r.m.name)}${esc(r.m.name)}${r.m.id === S.me ? ' <span class="du">du</span>' : ''}</td><td>${bar(pct(r.y, r.total))}</td><td class="r">${r.y}</td><td class="r hide-s">${r.m_}</td><td class="r">${r.n}</td><td class="r">${r.o ? `<b style="color:var(--red)">${r.o}</b>` : '0'}</td></tr>`).join('')}</table>`;
   if (f.person && ev.length) {
     const m = personen[0];
     h += `<h2 class="day">Antworten von ${esc(m?.name ?? '')}</h2>` + ev.filter(e => fuer(e, m.id)).map(e => {
@@ -398,6 +398,121 @@ async function reihum(typId) {
   return n;
 }
 
+// ---------- Profilbilder ----------
+// teams/{t}/bilder/{mid}: {bild: data-URL (160 px JPEG)} oder {url: Google-Profilfoto}. Sonst Initialen.
+const bildVon = mid => S.bilder[mid]?.bild || S.bilder[mid]?.url || '';
+const pb = (mid, name, cls = '') => { const b = bildVon(mid); return b ? `<img class="pb ${cls}" src="${esc(b)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="pb ${cls}">${esc(initialen(name))}</span>`; };
+function setzeKopfBild() {
+  const el = $('#ava'); if (!el) return;
+  const b = S.me && bildVon(S.me);
+  el.innerHTML = b ? `<img src="${esc(b)}" alt="" referrerpolicy="no-referrer">` : esc(initialen(S.me ? $('#wer').textContent : fb.authObj.currentUser?.displayName || S.email));
+}
+let googleFotoVersucht = false;
+function googleFotoUebernehmen() {
+  const u = fb.authObj.currentUser?.photoURL;
+  if (googleFotoVersucht || !S.me || S.bilder[S.me] || !u || !/^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(u)) return;
+  googleFotoVersucht = true;
+  fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'bilder', S.me), { url: u }).catch(e => console.warn('Google-Foto', e.code));
+}
+function dProfilbild() {
+  const u = fb.authObj.currentUser?.photoURL;
+  zeige('Profilbild', `<div class="pbgross">${pb(S.me, $('#wer').textContent, 'xl')}</div>
+    <div class="menu">
+      <label class="mp">${ICON.app}<span>Foto auswählen oder aufnehmen</span><input type="file" accept="image/*" id="pb-datei" hidden></label>
+      ${u && /googleusercontent\.com/.test(u) ? menuPunkt('pb-google', 'link', 'Google-Profilfoto verwenden') : ''}
+      ${S.bilder[S.me] ? menuPunkt('pb-weg', 'raus', 'Bild entfernen') : ''}
+    </div><p class="hint">Das Bild sieht nur dein Team. Es wird verkleinert gespeichert.</p>`);
+}
+async function bildVerkleinern(datei) {
+  const img = await createImageBitmap(datei), g = 160, c = document.createElement('canvas');
+  c.width = c.height = g;
+  const k = Math.min(img.width, img.height);
+  c.getContext('2d').drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, 0, 0, g, g);
+  return c.toDataURL('image/jpeg', 0.82);
+}
+async function bildSpeichern(daten) {
+  const { doc, setDoc, deleteDoc } = fb.fs, ref = doc(fb.db, 'teams', TEAM, 'bilder', S.me);
+  if (daten) { S.bilder[S.me] = daten; await setDoc(ref, daten); } else { delete S.bilder[S.me]; await deleteDoc(ref); }
+  render(); dProfilbild();
+}
+
+// ---------- Erfolge (Gamification) ----------
+// Alles aus den Zusagen berechnet, nichts extra gespeichert.
+function erfolge(mid) {
+  const verg = alleTermine().filter(e => !e.abgesagt && e.datum < heute && fuer(e, mid));
+  const tr = verg.filter(e => e.typ === 'training'), ja = e => ant(e.id, mid)?.status === 'y';
+  let serie = 0; for (let i = tr.length - 1; i >= 0 && ja(tr[i]); i--) serie++;
+  let best = 0, cur = 0; for (const e of tr) { cur = ja(e) ? cur + 1 : 0; best = Math.max(best, cur); }
+  const trJa = tr.filter(ja).length, spJa = verg.filter(e => e.typ === 'spiel' && ja(e)).length;
+  const aufg = Object.values(S.aufg).filter(a => a.mid === mid && a.erledigt).length;
+  const bald = alleTermine().filter(e => !e.abgesagt && e.datum >= heute && e.datum <= plusTage(14) && fuer(e, mid));
+  const allesBeantwortet = bald.length > 0 && bald.every(e => ant(e.id, mid)?.status);
+  const abz = [
+    ['🔥', 'Heiß gelaufen', '5 Trainings in Folge', best >= 5],
+    ['⚡', 'Nicht zu stoppen', '10 Trainings in Folge', best >= 10],
+    ['🏀', 'Trainingsfleißig', '10 Trainings zugesagt', trJa >= 10],
+    ['💪', 'Hallen-Inventar', '25 Trainings zugesagt', trJa >= 25],
+    ['🏆', 'Matchday', '5 Spiele zugesagt', spJa >= 5],
+    ['🤝', 'Teamplayer', 'eine Aufgabe erledigt', aufg >= 1],
+    ['🧺', 'Mannschaftsdienst', '5 Aufgaben erledigt', aufg >= 5],
+    ['📅', 'Immer bereit', 'alle Termine der nächsten 2 Wochen beantwortet', allesBeantwortet],
+  ].map(([icon, name, text, ok]) => ({ icon, name, text, ok }));
+  return { serie, best, trJa, abz };
+}
+// Preise: legt der Trainer im Team-Dokument fest (preise: [{id, titel, art, wert, gutschrift}]); vergeben → preiseVergeben {preisId__mid: datum}
+const PREIS_ARTEN = { serie: 'Trainings in Folge (mind.)', trainings: 'Trainings zugesagt in der Saison (mind.)', abzeichen: 'Abzeichen erreicht', spitze: 'die meisten Trainingszusagen der Saison' };
+function preisErreicht(p, mid, cache = {}) {
+  const e = cache[mid] ??= erfolge(mid);
+  if (p.art === 'serie') return { ok: e.serie >= p.wert, fehlt: p.wert - e.serie };
+  if (p.art === 'trainings') return { ok: e.trJa >= p.wert, fehlt: p.wert - e.trJa };
+  if (p.art === 'abzeichen') return { ok: !!e.abz.find(a => a.name === p.wert)?.ok };
+  if (p.art === 'spitze') { const max = Math.max(0, ...aktive().filter(m => m.rolle === 'Spieler').map(m => (cache[m.id] ??= erfolge(m.id)).trJa)); return { ok: max > 0 && e.trJa === max }; }
+  return { ok: false };
+}
+const preisBedingung = p => p.art === 'abzeichen' ? `Abzeichen „${esc(p.wert)}“` : p.art === 'spitze' ? 'die meisten Trainingszusagen der Saison' : `${p.wert} ${p.art === 'serie' ? 'Trainings in Folge' : 'Trainings zugesagt'}`;
+function preiseBlock() {
+  const ps = S.doc.preise || [], verg = S.doc.preiseVergeben || {}, cache = {};
+  if (!ps.length && !S.admin) return '';
+  let h = `<h2 class="day">Preise${S.admin ? ' <button class="btn alt small" data-act="preise">Festlegen</button>' : ''}</h2>`;
+  if (!ps.length) return h + '<div class="hint">Noch keine Preise. Lege z. B. „Kiste Wasser für 10 Trainings in Folge“ oder „5 € Gutschrift für die meisten Trainings der Saison“ fest.</div>';
+  h += '<div class="preise">' + ps.map(p => {
+    const mein = S.me ? preisErreicht(p, S.me, cache) : null, bekommen = S.me && verg[`${p.id}__${S.me}`];
+    let x = `<div class="preis"><div class="pt"><b>🎁 ${esc(p.titel)}</b>${p.gutschrift ? ` <span class="hint">· ${euro(p.gutschrift)} Gutschrift in die Kasse</span>` : ''}<br><span class="hint">für ${preisBedingung(p)}</span></div>`;
+    if (mein && !S.admin) x += `<div class="pstat">${bekommen ? '<b class="plus">bekommen ✓</b>' : mein.ok ? '<b class="plus">erreicht! Der Trainer vergibt ihn.</b>' : `<span class="hint">${mein.fehlt > 0 ? `noch ${mein.fehlt}` : 'noch nicht erreicht'}</span>`}</div>`;
+    if (S.admin) {
+      const wer = aktive().filter(m => m.rolle === 'Spieler' && preisErreicht(p, m.id, cache).ok);
+      x += `<div class="pwer">${wer.map(m => { const v = verg[`${p.id}__${m.id}`]; return `<div class="row"><span class="nm mit">${pb(m.id, m.name)}${esc(m.name)}</span>${v ? `<span class="hint">vergeben ${fmtDay(v)}</span>` : `<button class="btn small" data-preis="${esc(p.id)}" data-mid="${esc(m.id)}">Vergeben</button>`}</div>`; }).join('') || '<span class="hint">Noch hat niemand ihn erreicht.</span>'}</div>`;
+    }
+    return x + '</div>';
+  }).join('') + '</div>';
+  return h;
+}
+function dPreise() {
+  const ps = S.doc.preise || [], abzNamen = erfolge('').abz.map(a => a.name);
+  zeige('Preise festlegen', `${ps.map(p => `<div class="row"><span class="nm"><b>${esc(p.titel)}</b> · ${preisBedingung(p)}${p.gutschrift ? ` · ${euro(p.gutschrift)}` : ''}</span><button class="btn alt small" data-del-preis="${esc(p.id)}">✕</button></div>`).join('') || '<div class="hint">Noch keine Preise.</div>'}
+    <form id="prf" class="f" style="margin-top:12px">
+      <label class="w">Preis<input name="titel" required maxlength="60" placeholder="z. B. Kiste Wasser, Trikot mit Wunschnummer"></label>
+      <label>für<select name="art">${Object.entries(PREIS_ARTEN).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
+      <label>Anzahl<input name="wert" type="number" min="1" max="200" value="10"></label>
+      <label class="w">… bzw. Abzeichen<select name="abz">${abzNamen.map(n => `<option>${esc(n)}</option>`).join('')}</select></label>
+      <label>Gutschrift in der Kasse (optional, €)<input name="gutschrift" inputmode="decimal" placeholder="z. B. 5,00"></label>
+      <div class="w"><button class="btn">Preis hinzufügen</button></div></form>
+    <p class="hint">Wer einen Preis erreicht, siehst du unter Statistik und vergibst ihn dort. Mit Gutschrift wird der Betrag beim Vergeben automatisch im Kassenkonto gutgeschrieben.</p>`);
+}
+function erfolgeBlock() {
+  const spieler = aktive().filter(m => m.rolle === 'Spieler');
+  let h = '';
+  if (S.me) {
+    const e = erfolge(S.me);
+    h += `<h2 class="day">Deine Erfolge</h2><div class="erfolg"><div class="serie"><b>${e.serie ? '🔥 ' : ''}${e.serie}</b><span>Trainings in Folge zugesagt${e.best > e.serie ? ` · Rekord ${e.best}` : ''}</span></div>
+      <div class="abz">${e.abz.map(a => `<div class="ab${a.ok ? ' ok' : ''}" title="${esc(a.text)}"><i>${a.icon}</i><b>${esc(a.name)}</b><span>${esc(a.text)}</span></div>`).join('')}</div></div>`;
+  }
+  const top = spieler.map(m => ({ m, ...erfolge(m.id) })).filter(x => x.serie > 0).sort((a, b) => b.serie - a.serie || a.m.name.localeCompare(b.m.name)).slice(0, 5);
+  h += preiseBlock();
+  if (top.length) h += `<h2 class="day">Längste Serien gerade</h2><div class="rang">${top.map((x, i) => `<div class="rz${x.m.id === S.me ? ' ich' : ''}"><span class="pl">${i + 1}</span>${pb(x.m.id, x.m.name)}<span class="nm">${esc(x.m.name)}</span><b>🔥 ${x.serie}</b></div>`).join('')}</div>`;
+  return h;
+}
+
 // ---------- Menüs ----------
 const ICON = {
   uhr: '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
@@ -415,8 +530,9 @@ const menuPunkt = (act, icon, text, extra = '') => `<button class="mp" data-act=
 function dMenu() {
   const ich = S.me && alleMitglieder().find(m => m.id === S.me);
   const trainer = S.istAdmin || S.admin || Object.values(S.meine).some(x => x.rolle === 'trainer');
-  zeige('Menü', `<div class="wer"><div class="ava">${esc(initialen(ich?.name || fb.authObj.currentUser?.displayName || S.email))}</div><div><b>${esc(ich?.name || fb.authObj.currentUser?.displayName || '')}</b><br><span class="hint">${esc(S.email)}${S.istAdmin ? ' · Admin' : S.admin ? ' · Trainer' : ''}</span></div></div>
+  zeige('Menü', `<div class="wer">${ich ? pb(ich.id, ich.name, 'gross') : `<div class="ava">${esc(initialen(fb.authObj.currentUser?.displayName || S.email))}</div>`}<div><b>${esc(ich?.name || fb.authObj.currentUser?.displayName || '')}</b><br><span class="hint">${esc(S.email)}${S.istAdmin ? ' · Admin' : S.admin ? ' · Trainer' : ''}</span></div></div>
     <div class="menu">
+      ${S.team && S.me ? menuPunkt('profilbild', 'app', 'Profilbild ändern') : ''}
       <a class="mp" href="./?wahl">${ICON.teams}<span>Meine Teams</span></a>
       ${S.team ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
       ${trainer ? `<a class="mp" href="${ASSISTR}" target="_blank" rel="noopener">${ICON.link}<span>Assistr</span></a>` : ''}
@@ -438,7 +554,7 @@ const initialen = n => String(n || '?').split(/[\s@.]+/).filter(Boolean).slice(0
 // Buchungen in Cent: + = Forderung (Beitrag, Strafe, Sonstiges), − = Zahlung. Saldo > 0 = noch offen.
 const euro = c => ((c || 0) / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
 const cent = v => Math.round(Number(String(v).replace(/\s|€/g, '').replace(',', '.')) * 100);
-const KARTEN = { beitrag: 'Beitrag', strafe: 'Strafe', sonstiges: 'Sonstiges', zahlung: 'Zahlung' };
+const KARTEN = { beitrag: 'Beitrag', strafe: 'Strafe', sonstiges: 'Sonstiges', zahlung: 'Zahlung', gutschrift: 'Gutschrift' };
 const buchungen = mid => Object.entries(S.kasse).filter(([, b]) => b.mid === mid).map(([id, b]) => ({ id, ...b })).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
 const saldo = mid => buchungen(mid).reduce((s, b) => s + (b.betrag || 0), 0);
 const saldoHtml = c => `<b class="${c > 0 ? 'minus' : c < 0 ? 'plus' : ''}">${c > 0 ? euro(c) + ' offen' : c < 0 ? euro(-c) + ' Guthaben' : 'ausgeglichen'}</b>`;
@@ -516,7 +632,7 @@ function dTermin(id) {
   const verg = e.datum < heute;
   const grp = (s, t) => { const ms = teilnehmer(e).filter(m => (ant(id, m.id)?.status || 'o') === s); return ms.length ? `<div class="grp"><h3>${t} (${ms.length})</h3>${ms.map(m => {
     const a = ant(id, m.id) || {};
-    return `<div class="row"><span class="nm">${esc(m.name)}${a.grund ? ` <span class="hint">– ${esc(a.grund)}</span>` : ''}</span>
+    return `<div class="row"><span class="nm mit">${pb(m.id, m.name)}${esc(m.name)}${a.grund ? ` <span class="hint">– ${esc(a.grund)}</span>` : ''}</span>
       ${S.admin ? `<select data-set="${esc(m.id)}">${['', 'y', 'm', 'n'].map(v => `<option value="${v}"${(a.status || '') === v ? ' selected' : ''}>${v ? ST[v] : 'keine Antwort'}</option>`).join('')}</select>` : ''}
 </div>`; }).join('')}</div>` : ''; };
   const my = S.me && fuer(e, S.me) ? ant(id, S.me) || {} : null;
@@ -741,6 +857,18 @@ document.addEventListener('click', async ev => {
     if (a === 'katalog') return dKatalog();
     if (a === 'aufgaben') return dAufgaben();
     if (a === 'menu') return dMenu();
+    if (a === 'profilbild') return dProfilbild();
+    if (a === 'preise') return dPreise();
+    if (t.dataset.delPreis) { S.doc.preise = (S.doc.preise || []).filter(x => x.id !== t.dataset.delPreis); await saveDoc({ preise: S.doc.preise }); render(); return dPreise(); }
+    if (t.dataset.preis) {
+      const p = (S.doc.preise || []).find(x => x.id === t.dataset.preis), m = alleMitglieder().find(x => x.id === t.dataset.mid);
+      if (!p || !m || !confirm(`„${p.titel}“ an ${m.name} vergeben?${p.gutschrift ? ` Dabei werden ${euro(p.gutschrift)} im Kassenkonto gutgeschrieben.` : ''}`)) return;
+      if (p.gutschrift) await buche([{ mid: m.id, art: 'gutschrift', betrag: -p.gutschrift, text: `Preis: ${p.titel}`, datum: heute }]);
+      S.doc.preiseVergeben = { ...(S.doc.preiseVergeben || {}), [`${p.id}__${m.id}`]: heute };
+      await saveDoc({ preiseVergeben: { [`${p.id}__${m.id}`]: heute } }); return render();
+    }
+    if (a === 'pb-google') return bildSpeichern({ url: fb.authObj.currentUser.photoURL });
+    if (a === 'pb-weg') return bildSpeichern(null);
     if (a === 'verwalten') return dVerwalten();
     if (a === 'abmelden') { dlg.close(); return fb.auth.signOut(fb.authObj); }
     if (a === 'quoten') return dQuoten();
@@ -797,6 +925,7 @@ document.addEventListener('change', async ev => {
   const t = ev.target;
   try {
     if (t.id === 'f-verg') { S.vergangen = t.checked; return render(); }
+    if (t.id === 'pb-datei' && t.files[0]) { const b = await bildVerkleinern(t.files[0]); return bildSpeichern({ bild: b }); }
     if (t.name === 'vorlage' && t.form?.id === 'bf') { const x = (S.kkonf.strafen || []).find(y => y.id === t.value); if (x) { t.form.art.value = 'strafe'; t.form.betrag.value = (x.betrag / 100).toFixed(2).replace('.', ','); t.form.text.value = x.text; } return; }
     if (t.id?.startsWith('st-')) {
       const k = t.id.slice(3);
@@ -841,6 +970,11 @@ document.addEventListener('submit', async ev => {
     if (ev.target.id === 'xf') {
       if (await speichereExtra(ev.target, f)) { dlg.close(); render(); }
     }
+    if (ev.target.id === 'prf') {
+      const g = f.gutschrift ? cent(f.gutschrift) : 0; if (f.gutschrift && !(g > 0)) return alert('Gutschrift bitte als Betrag, z. B. 5,00.');
+      const p = { id: uid(), titel: f.titel.trim(), art: f.art, wert: f.art === 'abzeichen' ? f.abz : f.art === 'spitze' ? 1 : Math.max(1, Number(f.wert) || 1), ...(g ? { gutschrift: g } : {}) };
+      S.doc.preise = [...(S.doc.preise || []), p]; await saveDoc({ preise: S.doc.preise }); render(); return dPreise();
+    }
     if (ev.target.id === 'qf') {
       const zahl = (v, a, b) => Math.max(a, Math.min(b, Math.round(Number(v) || 0)));
       S.doc.quotenRegeln = [...(S.doc.quotenRegeln || []), { id: uid(), name: f.name.trim(), art: f.art, min: zahl(f.min, 1, 100), wochen: zahl(f.wochen, 0, 52),
@@ -857,7 +991,7 @@ document.addEventListener('submit', async ev => {
     }
     if (ev.target.id === 'bf') {
       const c = cent(f.betrag); if (!(c > 0)) return alert('Bitte einen Betrag größer 0 eingeben.');
-      await buche([{ mid: f.mid, art: f.art, betrag: f.art === 'zahlung' ? -c : c, text: f.text.trim(), datum: f.datum }]);
+      await buche([{ mid: f.mid, art: f.art, betrag: ['zahlung', 'gutschrift'].includes(f.art) ? -c : c, text: f.text.trim(), datum: f.datum }]);
       render(); return dKonto(f.mid);
     }
     if (ev.target.id === 'beif') {
@@ -1139,6 +1273,11 @@ async function angemeldet(user) {
     S.aufg = {}; snap.forEach(d => { S.aufg[d.id] = d.data(); });
     if (!dlg.open) render();
   }, e => console.warn('Aufgaben', e.code)));
+  fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'bilder'), snap => {
+    S.bilder = {}; snap.forEach(d => { S.bilder[d.id] = d.data(); });
+    googleFotoUebernehmen();
+    if (!dlg.open) render();
+  }, e => console.warn('Bilder', e.code)));
   fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM, 'kassenkonfig', 'main'), d => { S.kkonf = d.data() || {}; if (!dlg.open) render(); }, e => console.warn('Kassenkonfig', e.code)));
   fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM, 'zugang', S.email), d => {
     if (d.exists()) S.zug[S.email] = d.data(); else delete S.zug[S.email];

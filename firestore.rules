@@ -114,6 +114,18 @@ service cloud.firestore {
           && ((resource.data.mid == null && request.resource.data.mid == meinMid(t))
             || (resource.data.mid == meinMid(t) && (request.resource.data.mid == meinMid(t) || request.resource.data.mid == null))));
       }
+      // Profilbilder {bild: kleines JPEG als data-URL | url: Google-Profilfoto}: sieht das Team,
+      // ändern darf jede Person nur ihr eigenes (oder ein Trainer).
+      match /bilder/{mid} {
+        allow read: if darfSehen(t);
+        allow delete: if trainer(t) || (hat(t) && mid == meinMid(t));
+        allow create, update: if (trainer(t) || (hat(t) && mid == meinMid(t)))
+          && request.resource.data.keys().hasOnly(['bild', 'url'])
+          && (!('bild' in request.resource.data) || (request.resource.data.bild is string
+              && request.resource.data.bild.size() < 60000 && request.resource.data.bild.matches('data:image/(jpeg|png|webp);base64,.*')))
+          && (!('url' in request.resource.data) || (request.resource.data.url is string
+              && request.resource.data.url.matches('https://[a-z0-9-]+[.]googleusercontent[.]com/.*')));
+      }
       // Einladungslinks verwalten nur Trainer
       match /einladungen/{code} {
         allow read, write: if trainer(t);

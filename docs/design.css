@@ -109,3 +109,37 @@ dialog { border-radius:20px; }
 @media (max-width:520px) { .mine button.kom span { display:none; } }
 .aktionen { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
 .aktionen .btn { font-size:13.5px; white-space:nowrap; }
+
+/* Profilbilder */
+.pb { width:28px; height:28px; border-radius:50%; object-fit:cover; flex:none; display:inline-flex; align-items:center; justify-content:center; background:#e4e4e8; color:#55555c; font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:13px; vertical-align:middle; margin-right:8px; }
+.pb.gross { width:46px; height:46px; font-size:20px; margin:0; background:var(--red); color:#fff; }
+.pb.xl { width:120px; height:120px; font-size:44px; margin:0; background:var(--red); color:#fff; }
+.pbgross { text-align:center; margin:6px 0 16px; }
+.mit { display:flex; align-items:center; }
+td.mit { display:table-cell; } td.mit .pb { margin-right:8px; }
+.ava img { width:100%; height:100%; border-radius:50%; object-fit:cover; }
+label.mp { cursor:pointer; }
+.flamme { font-size:12px; font-weight:700; color:#c2410c; background:#ffedd5; border-radius:999px; padding:1px 7px; margin-left:4px; }
+
+/* Erfolge */
+.erfolg { background:#fff; border-radius:var(--r); box-shadow:var(--shadow); padding:14px; }
+.serie { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.serie b { font-family:'Barlow Condensed',sans-serif; font-size:44px; font-weight:800; line-height:1; color:#ea580c; }
+.serie span { color:var(--muted); font-size:14px; }
+.abz { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; }
+.ab { text-align:center; background:#f6f6f8; border-radius:12px; padding:10px 6px; opacity:.45; filter:grayscale(1); }
+.ab.ok { opacity:1; filter:none; background:#fff7ed; box-shadow:inset 0 0 0 1px #fed7aa; }
+.ab i { display:block; font-style:normal; font-size:26px; }
+.ab b { display:block; font-size:12.5px; margin-top:2px; }
+.ab span { display:block; font-size:11px; color:var(--muted); line-height:1.25; }
+.rang { background:#fff; border-radius:var(--r); box-shadow:var(--shadow); overflow:hidden; }
+.rz { display:flex; align-items:center; gap:4px; padding:9px 14px; border-bottom:1px solid var(--line); }
+.rz:last-child { border-bottom:0; }
+.rz .pl { width:22px; font-family:'Barlow Condensed',sans-serif; font-weight:800; font-size:18px; color:var(--muted); }
+.rz .nm { flex:1; font-weight:600; }
+.rz b { color:#ea580c; }
+.rz.ich { background:#fdecef; }
+.preise { display:grid; gap:8px; }
+.preis { background:#fff; border-radius:var(--r); box-shadow:var(--shadow); padding:12px 14px; }
+.pstat, .pwer { margin-top:6px; }
+td.mit { white-space:nowrap; }

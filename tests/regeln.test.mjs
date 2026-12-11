@@ -151,4 +151,15 @@ await T('Mitglied übernimmt freien Platz (neu)', setDoc(doc(max, 'teams/1/aufga
 await T('Mitglied löscht Aufgabe nicht', deleteDoc(doc(max, 'teams/1/aufgaben/vonc')), false);
 await T('Trainer verteilt Aufgabe', setDoc(doc(tom, 'teams/1/aufgaben/vonc'), { mid: 'a' }, { merge: true }), true);
 await T('Fremder liest Aufgaben nicht', getDocs(collection(fremd, 'teams/1/aufgaben')), false);
+// Profilbilder
+const png = 'data:image/jpeg;base64,' + 'A'.repeat(1000);
+await T('Mitglied setzt eigenes Profilbild', setDoc(doc(max, 'teams/1/bilder/a'), { bild: png }), true);
+await T('Mitglied setzt Google-Foto', setDoc(doc(max, 'teams/1/bilder/a'), { url: 'https://lh3.googleusercontent.com/a/xyz=s96-c' }), true);
+await T('Fremde URL als Profilbild abgelehnt', setDoc(doc(max, 'teams/1/bilder/a'), { url: 'https://evil.example/x.png' }), false);
+await T('Zu großes Profilbild abgelehnt', setDoc(doc(max, 'teams/1/bilder/a'), { bild: 'data:image/jpeg;base64,' + 'A'.repeat(70000) }), false);
+await T('Kein Bild für andere setzen', setDoc(doc(max, 'teams/1/bilder/c'), { bild: png }), false);
+await T('Trainer setzt Bild für Spieler', setDoc(doc(tom, 'teams/1/bilder/a'), { bild: png }), true);
+await T('Team sieht Profilbilder', getDocs(collection(max, 'teams/1/bilder')), true);
+await T('Fremder sieht Profilbilder nicht', getDocs(collection(fremd, 'teams/1/bilder')), false);
+await T('Mitglied löscht eigenes Bild', deleteDoc(doc(max, 'teams/1/bilder/a')), true);
 await env.cleanup();
