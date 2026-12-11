@@ -196,3 +196,4 @@ dialog .x, dialog button.zu, dialog .schliessen { min-width:44px; min-height:44p
 .mine button { min-height:46px; font-size:15px; }
 .day .btn.small { min-height:38px; padding:6px 14px; font-size:14px; }
 .aktionen .btn, main .btn:not(.small):not(.zb) { min-height:44px; }
+h3.sub { margin:18px 0 6px; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); }

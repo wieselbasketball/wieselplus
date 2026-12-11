@@ -11,8 +11,8 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=44';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=8';
+import { firebaseConfig } from './firebase-config.js?v=45';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=9';
 starteSprache();
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
@@ -1499,7 +1499,15 @@ function dProfil() {
     <form id="prof" class="f"><label class="w">Name<input name="name" required maxlength="60" value="${esc(ich.name)}" autocomplete="name"></label>
       <label>Trikotnummer<input name="nr" maxlength="3" inputmode="numeric" value="${esc(ich.nr || '')}"></label>
       <div class="w"><button class="btn">Speichern</button></div></form>
-    <p class="hint">Gilt in allen deinen Teams. Trainer sehen die Änderung sofort im Kader.</p>`);
+    <p class="hint">Gilt in allen deinen Teams. Trainer sehen die Änderung sofort im Kader.</p>
+    <h3 class="sub">Einstellungen</h3>
+    <div class="menu">
+      ${menuPunkt('push', 'glocke', 'Benachrichtigungen')}
+      ${S.team ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
+      <button class="mp" data-act="sprache">${ICON.app}<span>${SPRACHE() === 'en' ? 'Deutsch' : 'English'}</span></button>
+      ${menuPunkt('abmelden', 'raus', 'Abmelden')}
+    </div>
+    <p class="hint">Angemeldet als ${esc(S.email || '')}</p>`);
 }
 // Admins (alle Teams) verwalten – nur für Admins; sich selbst kann man nicht entfernen
 async function dAdmins() {
