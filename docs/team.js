@@ -8,7 +8,7 @@
 //   teams/{teamId}                                   { mitglieder:[{id,name,nr,rolle,inaktiv?}], trainings:[…], ausfall:{eventId:true} }
 //   teams/{teamId}/zugang/{email}                    { email, rolle:'trainer'|'mitglied', mitglied:<mitgliedId> }
 //   teams/{teamId}/antworten/{eventId__mitgliedId}   { status:'y'|'n'|'m', grund, anwesend }
-import { firebaseConfig } from './firebase-config.js?v=6';
+import { firebaseConfig } from './firebase-config.js?v=7';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -36,7 +36,7 @@ function spielTermine(c = S) {
   return c.spiele.map(s => ({
     id: 'g' + s.id, typ: 'spiel', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit,
     titel: `${s.heim} – ${s.gast}`, heimspiel: s.heimspiel, ergebnis: s.ergebnis && s.ergebnis !== '0:0' ? s.ergebnis : '',
-    ort: s.halle, adresse: s.adresse, liga: s.liga, abgesagt: s.abgesagt || s.verzicht,
+    ort: s.halle, adresse: s.adresse, liga: s.liga, spieltag: s.spieltag, spielNr: s.spielNr, heim: s.heim, gast: s.gast, abgesagt: s.abgesagt || s.verzicht,
   }));
 }
 function trainingTermine(c = S) {
@@ -48,7 +48,7 @@ function trainingTermine(c = S) {
       const k = ds(d);
       if (d.getDay() !== Number(t.tag) || (t.ab && k < t.ab) || (t.bis_datum && k > t.bis_datum)) continue;
       const id = `t${t.id}_${k}`;
-      out.push({ id, typ: 'training', datum: k, von: t.von, bis: t.bis, titel: t.halle || 'Training', ort: t.halle, abgesagt: !!c.doc.ausfall?.[id], spieltag: spielTage.has(k) });
+      out.push({ id, typ: 'training', datum: k, von: t.von, bis: t.bis, titel: t.halle || 'Training', ort: t.halle, abgesagt: !!c.doc.ausfall?.[id], spielAmTag: spielTage.has(k) });
     }
   }
   return out;
@@ -70,7 +70,7 @@ function zaehle(e) {
 }
 
 // ---------- Anzeige ----------
-const view = () => ['termine', 'kader', 'statistik'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'termine';
+const view = () => location.hash.startsWith('#termin=') ? 'termine' : ['termine', 'kader', 'statistik'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'statistik';
 function render() {
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view()));
   const z = S.zug[S.email];
@@ -78,12 +78,18 @@ function render() {
   S.me = z?.mitglied && alleMitglieder().some(m => m.id === z.mitglied) ? z.mitglied : '';
   $('#wer').textContent = S.me ? alleMitglieder().find(m => m.id === S.me).name : S.istAdmin ? 'Admin' : S.admin ? 'Trainer' : '';
   $('#app').innerHTML = { termine: rTermine, kader: rKader, statistik: rStatistik }[view()]();
+  // Direktlink auf einen Termin (z. B. aus „Meine Teams“): #termin=<id>
+  if (location.hash.startsWith('#termin=') && !dlg.open && S.doc.geladen) {
+    const id = decodeURIComponent(location.hash.slice(8));
+    history.replaceState(null, '', location.pathname + location.search + '#termine');
+    if (alleTermine().some(e => e.id === id)) dTermin(id);
+  }
 }
 
 function rTermine() {
   const liste = alleTermine().filter(e => S.vergangen ? e.datum < heute : e.datum >= heute);
   if (S.vergangen) liste.reverse();
-  let h = `<div class="bar"><label class="chip"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''}> Vergangene</label><span class="sp"></span>${S.admin ? '<button class="btn alt" data-act="trainings">Trainingszeiten</button>' : ''}</div>`;
+  let h = `<div class="bar"><label class="chip"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''}> Vergangene</label><span class="sp"></span>${S.me || S.admin ? '<button class="btn alt" data-act="zeitraum">Zeitraum zu-/absagen</button>' : ''}${S.admin ? ' <button class="btn alt" data-act="trainings">Trainingszeiten</button>' : ''}</div>`;
   if (!S.me && !S.admin) h += `<div class="note">Deine E-Mail-Adresse ist noch keinem Spieler zugeordnet. Bitte den Trainer, sie bei dir im Kader einzutragen.</div>`;
   if (!aktive().length) h += `<div class="note">Noch kein Kader angelegt. ${S.admin ? 'Unter „Kader“ Spieler hinzufügen.' : 'Das macht der Trainer.'}</div>`;
   if (!S.offiziell.length && !(S.doc.trainings || []).length) h += `<div class="note">Noch keine Trainingszeiten hinterlegt${S.admin ? ' – oben auf „Trainingszeiten“.' : '.'}</div>`;
@@ -114,27 +120,43 @@ function rKader() {
   ${ms.length ? `<table><tr><th>#</th><th>Name</th><th>Rolle</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id); return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td>${esc(m.name)}${m.inaktiv ? ' (inaktiv)' : ''}${m.perLink && S.admin ? ' <span class="hint">· per Link</span>' : ''}</td><td>${esc(m.rolle)}</td>${S.admin ? `<td class="hint">${z ? esc(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
 }
 
+// Statistik aus den Zu-/Absagen vergangener Termine (ausgefallene zählen nicht).
+// Je Person zählen nur Termine ab ihrer ersten Antwort – wer später dazukommt, wird nicht schlechtgerechnet.
 function rStatistik() {
   const verg = alleTermine().filter(e => e.datum < heute && !e.abgesagt);
-  const erfasst = verg.filter(e => aktive().some(m => ant(e.id, m.id)?.anwesend !== undefined));
-  const kommend = alleTermine().filter(e => e.datum >= heute && !e.abgesagt).slice(0, 20);
+  const kommend = alleTermine().filter(e => e.datum >= heute && !e.abgesagt).slice(0, 10);
+  const erste = {};
+  for (const [k, a] of Object.entries(S.ant)) {
+    if (!a.status) continue;
+    const [evId, mId] = k.split('__'), e = verg.find(x => x.id === evId) || kommend.find(x => x.id === evId);
+    if (e && (!erste[mId] || e.datum < erste[mId])) erste[mId] = e.datum;
+  }
   const rows = aktive().map(m => {
-    const r = { m, tr: [0, 0], sp: [0, 0], antw: 0 };
-    for (const e of erfasst) { const a = ant(e.id, m.id); const k = e.typ === 'training' ? 'tr' : 'sp'; r[k][0]++; if (a?.anwesend) r[k][1]++; }
-    for (const e of kommend) if (ant(e.id, m.id)?.status) r.antw++;
+    const r = { m, tr: { n: 0, y: 0 }, sp: { n: 0, y: 0 }, abs: 0, ohne: 0, offen: 0 };
+    for (const e of verg) {
+      if (!erste[m.id] || e.datum < erste[m.id]) continue;
+      const st = ant(e.id, m.id)?.status, k = e.typ === 'training' ? 'tr' : 'sp';
+      r[k].n++; if (st === 'y') r[k].y++; if (st === 'n') r.abs++; if (!st) r.ohne++;
+    }
+    for (const e of kommend) if (!ant(e.id, m.id)?.status) r.offen++;
     return r;
   });
-  const pct = ([n, p]) => n ? Math.round(100 * p / n) : null;
-  const bar = v => v == null ? '–' : `<div style="display:flex;gap:6px;align-items:center"><div class="meter" style="flex:1"><i style="width:${v}%"></i></div>${v} %</div>`;
-  const schnitt = typ => { const ev = erfasst.filter(e => e.typ === typ); return ev.length ? (ev.reduce((s, e) => s + aktive().filter(m => ant(e.id, m.id)?.anwesend).length, 0) / ev.length).toFixed(1) : '–'; };
-  rows.sort((a, b) => (pct(b.tr) ?? -1) - (pct(a.tr) ?? -1));
+  const pct = x => x.n ? Math.round(100 * x.y / x.n) : null;
+  const bar = v => v == null ? '<span class="hint">–</span>' : `<div style="display:flex;gap:6px;align-items:center"><div class="meter" style="flex:1"><i style="width:${v}%"></i></div>${v} %</div>`;
+  const schnitt = typ => { const ev = verg.filter(e => e.typ === typ); return ev.length ? (ev.reduce((s, e) => s + aktive().filter(m => ant(e.id, m.id)?.status === 'y').length, 0) / ev.length).toFixed(1) : '–'; };
+  const naechstes = kommend[0];
+  const ich = rows.find(r => r.m.id === S.me);
+  rows.sort((a, b) => (pct(b.tr) ?? -1) - (pct(a.tr) ?? -1) || (pct(b.sp) ?? -1) - (pct(a.sp) ?? -1));
   return `<div class="kpis">
-    <div class="kpi"><b>${schnitt('training')}</b><span>Ø im Training</span></div>
-    <div class="kpi"><b>${schnitt('spiel')}</b><span>Ø beim Spiel</span></div>
-    <div class="kpi"><b>${erfasst.length}</b><span>Termine mit Anwesenheit</span></div></div>
-    ${erfasst.length ? '' : '<div class="note">Die Quoten erscheinen, sobald der Trainer bei vergangenen Terminen die Anwesenheit abhakt.</div>'}
-    <table><tr><th>Name</th><th>Training</th><th class="hide-s">Spiele</th><th class="r" title="Antworten auf die nächsten ${kommend.length} Termine">Antworten</th></tr>
-    ${rows.map(r => `<tr><td>${esc(r.m.name)}</td><td>${bar(pct(r.tr))}</td><td class="hide-s">${bar(pct(r.sp))}</td><td class="r">${r.antw}/${kommend.length}</td></tr>`).join('')}</table>`;
+    ${ich ? `<div class="kpi mein"><b>${pct(ich.tr) ?? '–'}${pct(ich.tr) != null ? ' %' : ''}</b><span>meine Trainings-Zusagen</span></div>` : ''}
+    <div class="kpi"><b>${schnitt('training')}</b><span>Ø Zusagen pro Training</span></div>
+    <div class="kpi"><b>${schnitt('spiel')}</b><span>Ø Zusagen pro Spiel</span></div>
+    ${naechstes ? (() => { const c = zaehle(naechstes); return `<div class="kpi click" data-ev="${naechstes.id}"><b>${c.y}<small>/${aktive().length}</small></b><span>Zusagen ${naechstes.typ === 'training' ? 'nächstes Training' : 'nächstes Spiel'} (${fmtDay(naechstes.datum).slice(0, 10)})</span></div>`; })() : ''}
+  </div>
+  ${verg.length ? '' : '<div class="note">Die Quoten füllen sich, sobald die ersten Termine vorbei sind.</div>'}
+  <table><tr><th>Name</th><th>Training</th><th class="hide-s">Spiele</th><th class="r" title="Absagen bei vergangenen Terminen">Abs.</th><th class="r" title="Noch nicht beantwortet von den nächsten ${kommend.length} Terminen">offen</th></tr>
+  ${rows.map(r => `<tr${r.m.id === S.me ? ' class="ich"' : ''}><td>${esc(r.m.name)}</td><td>${bar(pct(r.tr))}</td><td class="hide-s">${bar(pct(r.sp))}</td><td class="r">${r.abs}</td><td class="r">${r.offen ? `<b style="color:var(--red)">${r.offen}</b>` : '0'}</td></tr>`).join('')}</table>
+  <p class="hint">Quote = Zusagen geteilt durch vergangene Termine seit der ersten eigenen Antwort. Ausgefallene Termine zählen nicht.</p>`;
 }
 
 // ---------- Dialoge ----------
@@ -149,16 +171,56 @@ function dTermin(id) {
     const a = ant(id, m.id) || {};
     return `<div class="row"><span class="nm">${esc(m.name)}${a.grund ? ` <span class="hint">– ${esc(a.grund)}</span>` : ''}</span>
       ${S.admin ? `<select data-set="${esc(m.id)}">${['', 'y', 'm', 'n'].map(v => `<option value="${v}"${(a.status || '') === v ? ' selected' : ''}>${v ? ST[v] : 'keine Antwort'}</option>`).join('')}</select>` : ''}
-      ${S.admin && verg ? `<label class="chk"><input type="checkbox" data-anw="${esc(m.id)}"${a.anwesend ? ' checked' : ''}> da</label>` : a.anwesend ? '<span class="badge tr">anwesend</span>' : ''}</div>`; }).join('')}</div>` : ''; };
+</div>`; }).join('')}</div>` : ''; };
   const my = S.me ? ant(id, S.me) || {} : null;
-  zeige(e.typ === 'training' ? 'Training' : e.titel, `
-    <div class="hint">${fmtDay(e.datum)} · ${esc(e.von || 'Zeit offen')}${e.bis ? '–' + esc(e.bis) : ''} · ${esc(offen(e.ort) ? 'Halle offen' : e.ort)}${e.adresse ? ', ' + esc(e.adresse) : ''}</div>
-    ${e.typ === 'spiel' ? '<div class="hint">Spieldaten automatisch von basketball-bund.net.</div>' : ''}
-    ${e.typ === 'training' && e.spieltag ? '<div class="note" style="margin-top:8px">An diesem Tag ist auch ein Spiel.</div>' : ''}
+  const c = zaehle(e), mp = maps(e.ort, e.adresse);
+  const info = [
+    ['Wann', `${fmtDay(e.datum)}, ${esc(e.von || 'Zeit offen')}${e.bis ? '–' + esc(e.bis) : ''} Uhr`],
+    ['Wo', offen(e.ort) ? 'Halle noch offen' : `${mp ? `<a href="${mp}" target="_blank" rel="noopener">${esc(e.ort)}</a>` : esc(e.ort)}${e.adresse ? `<br><span class="hint">${esc(e.adresse)}</span>` : ''}`],
+    ...(e.typ === 'spiel' ? [['Spiel', `${e.heimspiel ? 'Heimspiel' : 'Auswärtsspiel'}${e.ergebnis ? ` · Ergebnis <b>${esc(e.ergebnis)}</b>` : ''}`], ['Liga', `${esc(e.liga ?? '')}${e.spieltag ? ` · ${esc(e.spieltag)}. Spieltag` : ''}${e.spielNr ? ` · Nr. ${esc(e.spielNr)}` : ''}`]] : []),
+    ['Status', e.abgesagt ? '<b>fällt aus</b>' : `<span class="cnt" style="display:inline-flex"><span class="y">${c.y} Zusagen</span><span class="m">${c.m} vielleicht</span><span class="n">${c.n} Absagen</span><span class="o">${c.o} offen</span></span>`],
+  ];
+  zeige(e.typ === 'training' ? `Training ${e.ort || ''}` : e.titel, `
+    <table class="info">${info.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>
+    ${e.typ === 'spiel' ? '<div class="hint" style="margin-top:6px">Spieldaten automatisch von basketball-bund.net.</div>' : ''}
+    ${e.typ === 'training' && e.spielAmTag ? '<div class="note" style="margin-top:8px">An diesem Tag ist auch ein Spiel.</div>' : ''}
     ${my && !e.abgesagt && !verg ? `<div class="f" style="margin-top:12px"><label class="w">Meine Antwort<span class="mine" style="margin:0">${['y', 'm', 'n'].map(s => `<button class="${s}${my.status === s ? ' on' : ''}" data-rs="${s}" data-ev="${id}">${ST[s]}</button>`).join('')}</span></label>
       <label class="w">Grund (optional)<input id="grund" value="${esc(my.grund)}" placeholder="z. B. krank, Arbeit"></label></div>` : ''}
     ${S.admin && e.typ === 'training' ? `<p><button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Training findet doch statt' : 'Training fällt aus'}</button></p>` : ''}
     ${grp('y', 'Zusagen')}${grp('m', 'Vielleicht')}${grp('n', 'Absagen')}${grp('o', 'Keine Antwort')}`);
+}
+
+// Für einen Zeitraum zu- oder absagen (z. B. Urlaub): setzt die Antwort für alle Termine darin
+function zeitraumTermine(f) {
+  return alleTermine().filter(e => !e.abgesagt && e.datum >= heute && e.datum >= f.von && e.datum <= f.bis
+    && (f.art === 'alle' || (f.art === 'training') === (e.typ === 'training')));
+}
+function dZeitraum() {
+  const fuer = S.admin ? aktive() : aktive().filter(m => m.id === S.me);
+  zeige('Zeitraum zu-/absagen', `<form id="zf" class="f">
+    ${S.admin ? `<label class="w">Für<select name="mid">${fuer.map(m => `<option value="${esc(m.id)}"${m.id === S.me ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>` : `<input type="hidden" name="mid" value="${esc(S.me)}">`}
+    <label>von<input type="date" name="von" required value="${heute}" min="${heute}"></label>
+    <label>bis<input type="date" name="bis" required min="${heute}"></label>
+    <label>Termine<select name="art"><option value="alle">alle</option><option value="training">nur Trainings</option><option value="spiel">nur Spiele</option></select></label>
+    <label>Antwort<select name="status"><option value="n">Absage</option><option value="y">Zusage</option><option value="m">Vielleicht</option></select></label>
+    <label class="w">Grund (optional)<input name="grund" placeholder="z. B. Urlaub"></label>
+    <div class="w hint" id="zf-info">Zeitraum wählen.</div>
+    <div class="w"><button class="btn">Übernehmen</button></div></form>
+    <p class="hint">Gilt für alle Termine im Zeitraum, die schon im Plan stehen. Einzelne Termine kannst du danach wieder ändern.</p>`);
+  const info = () => { const f = Object.fromEntries(new FormData($('#zf'))); if (!f.bis) return; const n = zeitraumTermine(f).length; $('#zf-info').textContent = `${n} Termin${n === 1 ? '' : 'e'} betroffen.`; };
+  $('#zf').addEventListener('input', info);
+}
+async function speichereZeitraum(f) {
+  const liste = zeitraumTermine(f).slice(0, 450);
+  if (!liste.length) return 0;
+  const { doc, writeBatch, serverTimestamp } = fb.fs, b = writeBatch(fb.db);
+  for (const e of liste) {
+    const key = `${e.id}__${f.mid}`, d = { status: f.status, grund: f.grund.trim(), geaendert: serverTimestamp() };
+    S.ant[key] = { ...(S.ant[key] || {}), ...d };
+    b.set(doc(fb.db, 'teams', TEAM, 'antworten', key), d, { merge: true });
+  }
+  await b.commit();
+  return liste.length;
 }
 
 const zugVon = mId => Object.values(S.zug).find(z => z.mitglied === mId);
@@ -218,6 +280,7 @@ document.addEventListener('click', async ev => {
     if (a === 'trainings') return dTrainings();
     if (a === 'neu') return dMitglied('');
     if (a === 'einladen') return dEinladung();
+    if (a === 'zeitraum') return dZeitraum();
     if (a === 'link-neu') return neueEinladung(Number(t.dataset.tage));
     if (a === 'link-aus') { await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'einladungen', t.dataset.code), { aktiv: false }); return; }
     if (a === 'link-kopieren') { await navigator.clipboard.writeText(t.dataset.url); t.textContent = 'Kopiert ✓'; return; }
@@ -228,7 +291,7 @@ document.addEventListener('click', async ev => {
     }
     if (t.dataset.delTr) { S.doc.trainings = S.doc.trainings.filter(x => x.id !== t.dataset.delTr); await saveDoc({ trainings: S.doc.trainings }); render(); return dTrainings(); }
     if (t.dataset.m && S.admin) return dMitglied(t.dataset.m);
-    if (t.dataset.ev && t.classList.contains('ev')) return dTermin(t.dataset.ev);
+    if (t.dataset.ev && (t.classList.contains('ev') || t.classList.contains('kpi'))) return dTermin(t.dataset.ev);
   } catch (e) { fehler(e); }
 });
 document.addEventListener('change', async ev => {
@@ -237,7 +300,6 @@ document.addEventListener('change', async ev => {
     if (t.id === 'f-verg') { S.vergangen = t.checked; return render(); }
     if (t.id === 'grund' && S.me) return saveAnt(S.offenId, S.me, { grund: t.value });
     if (t.dataset.set) { await saveAnt(S.offenId, t.dataset.set, { status: t.value || null }); render(); return dTermin(S.offenId); }
-    if (t.dataset.anw) { await saveAnt(S.offenId, t.dataset.anw, { anwesend: t.checked }); render(); }
   } catch (e) { fehler(e); }
 });
 document.addEventListener('submit', async ev => {
@@ -262,6 +324,12 @@ document.addEventListener('submit', async ev => {
       }
       await b.commit();
       dlg.close(); render();
+    }
+    if (ev.target.id === 'zf') {
+      if (f.bis < f.von) return alert('„bis“ liegt vor „von“.');
+      const n = await speichereZeitraum(f);
+      dlg.close(); render();
+      if (!n) alert('Im gewählten Zeitraum gibt es keine Termine.');
     }
     if (ev.target.id === 'tf') {
       const tr = { id: uid(), tag: Number(f.tag), von: f.von, bis: f.bis, halle: f.halle.trim(), ...(f.ab ? { ab: f.ab } : {}), ...(f.bis_datum ? { bis_datum: f.bis_datum } : {}) };
@@ -382,7 +450,7 @@ function showUebersicht() {
     for (const e of liste) {
       if (e.datum !== tag) { h += `<h3 class="hall">${fmtDay(e.datum)}${e.datum === heute ? ' · heute' : ''}</h3>`; tag = e.datum; }
       const kl = e.typ === 'training' ? 'tr' : e.heimspiel ? '' : 'aus';
-      h += `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-geh="${esc(e.team.slug)}">
+      h += `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-geh="${esc(e.team.slug)}" data-eid="${esc(e.id)}">
         <div class="time">${esc(e.von || 'offen')}</div>
         <div class="match"><span class="badge ${kl}">${esc(e.team.name)}</span>${e.typ === 'training' ? 'Training · ' : ''}${esc(e.titel)}${e.abgesagt ? ' (fällt aus)' : ''}</div>
         <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : esc(e.liga ?? '') + (e.ort ? ' · ' + esc(offen(e.ort) ? 'Halle offen' : e.ort) : '')}</div>
@@ -399,7 +467,7 @@ function showUebersicht() {
 document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-urs],[data-geh]'); if (!t) return;
   ev.stopImmediatePropagation();
-  if (t.dataset.geh && !ev.target.closest('button')) { location.href = `?team=${encodeURIComponent(t.dataset.geh)}`; return; }
+  if (t.dataset.geh && !ev.target.closest('button')) { location.href = `?team=${encodeURIComponent(t.dataset.geh)}#termin=${encodeURIComponent(t.dataset.eid)}`; return; }
   if (!t.dataset.urs) return;
   const { doc, setDoc, serverTimestamp } = fb.fs, o = S.uebersicht[t.dataset.team];
   const key = `${t.dataset.ev}__${t.dataset.mid}`;
@@ -489,7 +557,7 @@ async function angemeldet(user) {
       : `<div class="empty">Daten konnten nicht geladen werden (${esc(e.code || e.message)}).</div>`;
   };
   fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM), d => {
-    S.doc = { mitglieder: [], trainings: [], ausfall: {}, ...(d.data() || {}) };
+    S.doc = { mitglieder: [], trainings: [], ausfall: {}, ...(d.data() || {}), geladen: true };
     if (!dlg.open) render();
   }, keinZugang));
   // Eigener Zugang (darf jeder lesen); die ganze Liste mit E-Mail-Adressen nur Trainer/Admin

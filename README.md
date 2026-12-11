@@ -1,6 +1,7 @@
 # WieselPlus
 
-Team-App für alle Teams der Weddinger Wiesel: Termine, Zu-/Absagen, Kader und Anwesenheitsstatistik.
+Team-App für alle Teams der Weddinger Wiesel: Statistik, Termine, Zu-/Absagen (auch für Zeiträume, z. B. Urlaub) und Kader.
+Die Statistik rechnet mit den Zusagen – Trainer müssen keine Anwesenheit abhaken.
 Läuft als GitHub-Pages-Seite unter `https://wieselbasketball.github.io/wieselplus/`.
 
 ## Teams und Termine
