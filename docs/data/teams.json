@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-11T13:19:33.949Z",
+ "stand": "2026-12-11T13:21:05.942Z",
  "teams": [
   {
    "teamId": 262378,
@@ -286,7 +286,22 @@
    "ligen": [
     "wu16 Landesliga"
    ],
-   "spiele": 18
+   "spiele": 18,
+   "quelle": "https://weddinger-wiesel.de/teams/wu16/",
+   "trainings": [
+    {
+     "tag": 2,
+     "von": "17:00",
+     "bis": "19:30",
+     "halle": "Swinemünder Straße"
+    },
+    {
+     "tag": 5,
+     "von": "17:00",
+     "bis": "19:30",
+     "halle": "Wiesenstraße"
+    }
+   ]
   },
   {
    "teamId": 313559,
@@ -497,7 +512,22 @@
     "wu12 Landesliga A",
     "wu12 Oberliga Rückrunde"
    ],
-   "spiele": 17
+   "spiele": 17,
+   "quelle": "https://weddinger-wiesel.de/teams/wu12/",
+   "trainings": [
+    {
+     "tag": 2,
+     "von": "16:30",
+     "bis": "17:45",
+     "halle": "Putbusser Straße"
+    },
+    {
+     "tag": 4,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Wiesenstraße"
+    }
+   ]
   },
   {
    "teamId": 318512,
@@ -570,7 +600,22 @@
    "ligen": [
     "Mini u9 Anfänger"
    ],
-   "spiele": 17
+   "spiele": 17,
+   "quelle": "https://weddinger-wiesel.de/teams/u9/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Putbusser Straße"
+    },
+    {
+     "tag": 3,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Wiesenstraße"
+    }
+   ]
   }
  ]
 }
