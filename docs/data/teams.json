@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-11T12:30:35.616Z",
+ "stand": "2026-12-11T13:19:33.949Z",
  "teams": [
   {
    "teamId": 262378,
@@ -8,7 +8,28 @@
    "ligen": [
     "2. Regionalliga Herren Ost"
    ],
-   "spiele": 22
+   "spiele": 22,
+   "quelle": "https://weddinger-wiesel.de/teams/herren-1/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "19:00",
+     "bis": "20:30",
+     "halle": "Wiesenstraße"
+    },
+    {
+     "tag": 2,
+     "von": "20:30",
+     "bis": "22:00",
+     "halle": "Wiesenstraße"
+    },
+    {
+     "tag": 4,
+     "von": "20:00",
+     "bis": "21:45",
+     "halle": "Swinemünder Straße"
+    }
+   ]
   },
   {
    "teamId": 313394,
@@ -18,11 +39,12 @@
     "Herren Landesliga A"
    ],
    "spiele": 20,
+   "quelle": "https://weddinger-wiesel.de/teams/herren-2/",
    "trainings": [
     {
-     "tag": 3,
-     "von": "10:00",
-     "bis": "22:00",
+     "tag": 1,
+     "von": "20:00",
+     "bis": "21:30",
      "halle": "Pankstraße"
     },
     {
@@ -31,8 +53,7 @@
      "bis": "22:00",
      "halle": "Wiesenstraße"
     }
-   ],
-   "quelle": "https://weddinger-wiesel.de/teams/herren-2/"
+   ]
   },
   {
    "teamId": 313426,
@@ -41,7 +62,22 @@
    "ligen": [
     "Herren Bezirksliga A"
    ],
-   "spiele": 18
+   "spiele": 18,
+   "quelle": "https://weddinger-wiesel.de/teams/herren-3/",
+   "trainings": [
+    {
+     "tag": 2,
+     "von": "20:00",
+     "bis": "21:30",
+     "halle": "Pankstraße"
+    },
+    {
+     "tag": 5,
+     "von": "20:30",
+     "bis": "22:00",
+     "halle": "Wiesenstraße"
+    }
+   ]
   },
   {
    "teamId": 321031,
@@ -50,7 +86,22 @@
    "ligen": [
     "Herren Kreisliga B"
    ],
-   "spiele": 20
+   "spiele": 20,
+   "quelle": "https://weddinger-wiesel.de/teams/herren-4/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "20:30",
+     "bis": "22:00",
+     "halle": "Boyenstraße"
+    },
+    {
+     "tag": 3,
+     "von": "20:00",
+     "bis": "21:30",
+     "halle": "Pankstraße"
+    }
+   ]
   },
   {
    "teamId": 158933,
@@ -59,7 +110,22 @@
    "ligen": [
     "2. Regionalliga Damen Ost"
    ],
-   "spiele": 18
+   "spiele": 18,
+   "quelle": "https://weddinger-wiesel.de/teams/damen-1/",
+   "trainings": [
+    {
+     "tag": 2,
+     "von": "20:00",
+     "bis": "21:45",
+     "halle": "Schulstraße"
+    },
+    {
+     "tag": 4,
+     "von": "20:30",
+     "bis": "22:00",
+     "halle": "Wiesenstraße"
+    }
+   ]
   },
   {
    "teamId": 167907,
@@ -68,7 +134,22 @@
    "ligen": [
     "Damen Oberliga"
    ],
-   "spiele": 18
+   "spiele": 18,
+   "quelle": "https://weddinger-wiesel.de/teams/damen-2/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "20:30",
+     "bis": "22:00",
+     "halle": "Wiesenstraße"
+    },
+    {
+     "tag": 4,
+     "von": "20:00",
+     "bis": "21:45",
+     "halle": "Schulstraße"
+    }
+   ]
   },
   {
    "teamId": 321062,
@@ -77,16 +158,22 @@
    "ligen": [
     "Damen Bezirksliga"
    ],
-   "spiele": 22
-  },
-  {
-   "teamId": 321928,
-   "slug": "damen-4",
-   "name": "Damen 4",
-   "ligen": [
-    "Damen BBV-Pokal"
-   ],
-   "spiele": 2
+   "spiele": 22,
+   "quelle": "https://weddinger-wiesel.de/teams/damen-3/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "20:30",
+     "bis": "22:00",
+     "halle": "Boyenstraße"
+    },
+    {
+     "tag": 3,
+     "von": "20:00",
+     "bis": "21:30",
+     "halle": "Zechliner Straße"
+    }
+   ]
   },
   {
    "teamId": 313477,
@@ -96,7 +183,22 @@
     "mu18 Bezirksliga A",
     "mu18 Landesliga B"
    ],
-   "spiele": 18
+   "spiele": 18,
+   "quelle": "https://weddinger-wiesel.de/teams/mu18-1/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "18:30",
+     "bis": "20:00",
+     "halle": "Pankstraße"
+    },
+    {
+     "tag": 3,
+     "von": "19:00",
+     "bis": "20:30",
+     "halle": "Wiesenstraße"
+    }
+   ]
   },
   {
    "teamId": 313615,
@@ -106,7 +208,28 @@
     "mu16 Oberliga Vorrunde",
     "mu16 Oberliga 2"
    ],
-   "spiele": 18
+   "spiele": 18,
+   "quelle": "https://weddinger-wiesel.de/teams/mu16-1/",
+   "trainings": [
+    {
+     "tag": 2,
+     "von": "18:30",
+     "bis": "20:00",
+     "halle": "Schulstraße"
+    },
+    {
+     "tag": 4,
+     "von": "18:30",
+     "bis": "20:00",
+     "halle": "Swinemünder Straße"
+    },
+    {
+     "tag": 5,
+     "von": "19:00",
+     "bis": "20:30",
+     "halle": "Wiesenstraße"
+    }
+   ]
   },
   {
    "teamId": 316665,
@@ -115,7 +238,22 @@
    "ligen": [
     "mu16 Landesliga C"
    ],
-   "spiele": 18
+   "spiele": 18,
+   "quelle": "https://weddinger-wiesel.de/teams/mu16-2/",
+   "trainings": [
+    {
+     "tag": 2,
+     "von": "19:00",
+     "bis": "20:30",
+     "halle": "Wiesenstraße"
+    },
+    {
+     "tag": 4,
+     "von": "17:00",
+     "bis": "18:00",
+     "halle": "Schulstraße"
+    }
+   ]
   },
   {
    "teamId": 321038,
@@ -124,7 +262,22 @@
    "ligen": [
     "mu16 Bezirksliga C"
    ],
-   "spiele": 13
+   "spiele": 13,
+   "quelle": "https://weddinger-wiesel.de/teams/mu16-3/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "18:30",
+     "bis": "20:00",
+     "halle": "Swinemünder Straße"
+    },
+    {
+     "tag": 4,
+     "von": "19:00",
+     "bis": "20:00",
+     "halle": "Schulstraße"
+    }
+   ]
   },
   {
    "teamId": 262396,
@@ -136,24 +289,6 @@
    "spiele": 18
   },
   {
-   "teamId": 320742,
-   "slug": "mu15-1",
-   "name": "mU15-1",
-   "ligen": [
-    "mu15 BBV-Pokal"
-   ],
-   "spiele": 1
-  },
-  {
-   "teamId": 322641,
-   "slug": "wu15-1",
-   "name": "wU15-1",
-   "ligen": [
-    "wu15 BBV-Pokal"
-   ],
-   "spiele": 1
-  },
-  {
    "teamId": 313559,
    "slug": "mu14-1",
    "name": "mU14-1",
@@ -161,7 +296,28 @@
     "mu14 Oberliga B",
     "mu14 Oberliga 1"
    ],
-   "spiele": 20
+   "spiele": 20,
+   "quelle": "https://weddinger-wiesel.de/teams/mu14-1/",
+   "trainings": [
+    {
+     "tag": 2,
+     "von": "17:30",
+     "bis": "19:00",
+     "halle": "Wiesenstraße"
+    },
+    {
+     "tag": 3,
+     "von": "17:30",
+     "bis": "19:00",
+     "halle": "Wiesenstraße"
+    },
+    {
+     "tag": 5,
+     "von": "17:30",
+     "bis": "19:00",
+     "halle": "Putbusser Straße"
+    }
+   ]
   },
   {
    "teamId": 314631,
@@ -170,7 +326,22 @@
    "ligen": [
     "mu14 Landesliga B"
    ],
-   "spiele": 18
+   "spiele": 18,
+   "quelle": "https://weddinger-wiesel.de/teams/mu14-2/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "18:30",
+     "bis": "20:00",
+     "halle": "Reinickendorfer Straße"
+    },
+    {
+     "tag": 3,
+     "von": "17:00",
+     "bis": "18:30",
+     "halle": "Swinemünder Straße"
+    }
+   ]
   },
   {
    "teamId": 318095,
@@ -179,7 +350,22 @@
    "ligen": [
     "mu14 Bezirksliga B"
    ],
-   "spiele": 14
+   "spiele": 14,
+   "quelle": "https://weddinger-wiesel.de/teams/mu14-3/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "17:00",
+     "bis": "18:30",
+     "halle": "Pankstraße"
+    },
+    {
+     "tag": 5,
+     "von": "18:30",
+     "bis": "20:00",
+     "halle": "Swinemünder Straße"
+    }
+   ]
   },
   {
    "teamId": 315693,
@@ -189,7 +375,28 @@
     "wu14 Landesliga",
     "wu14 Oberliga 2"
    ],
-   "spiele": 19
+   "spiele": 19,
+   "quelle": "https://weddinger-wiesel.de/teams/wu14-1/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "17:30",
+     "bis": "19:00",
+     "halle": "Wiesenstraße"
+    },
+    {
+     "tag": 4,
+     "von": "17:30",
+     "bis": "19:00",
+     "halle": "Wiesenstraße"
+    },
+    {
+     "tag": 5,
+     "von": "17:30",
+     "bis": "19:00",
+     "halle": "Wiesenstraße"
+    }
+   ]
   },
   {
    "teamId": 319298,
@@ -198,7 +405,22 @@
    "ligen": [
     "wu14 Bezirksliga A"
    ],
-   "spiele": 17
+   "spiele": 17,
+   "quelle": "https://weddinger-wiesel.de/teams/wu14-2/",
+   "trainings": [
+    {
+     "tag": 2,
+     "von": "17:30",
+     "bis": "19:00",
+     "halle": "Putbusser Straße"
+    },
+    {
+     "tag": 4,
+     "von": "19:00",
+     "bis": "20:30",
+     "halle": "Wiesenstraße"
+    }
+   ]
   },
   {
    "teamId": 321887,
@@ -207,7 +429,16 @@
    "ligen": [
     "mu13 Oberliga"
    ],
-   "spiele": 18
+   "spiele": 18,
+   "quelle": "https://weddinger-wiesel.de/teams/mu13-1/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "17:30",
+     "bis": "19:00",
+     "halle": "Putbusser Straße"
+    }
+   ]
   },
   {
    "teamId": 323046,
@@ -216,7 +447,22 @@
    "ligen": [
     "mu13 Bezirksliga"
    ],
-   "spiele": 14
+   "spiele": 14,
+   "quelle": "https://weddinger-wiesel.de/teams/mu13-2/",
+   "trainings": [
+    {
+     "tag": 2,
+     "von": "17:00",
+     "bis": "19:00",
+     "halle": "Reinickendorfer Straße"
+    },
+    {
+     "tag": 5,
+     "von": "17:00",
+     "bis": "18:30",
+     "halle": "Swinemünder Straße"
+    }
+   ]
   },
   {
    "teamId": 262389,
@@ -226,17 +472,22 @@
     "mu12 Oberliga C",
     "mu12 Oberliga 2"
    ],
-   "spiele": 18
-  },
-  {
-   "teamId": 316652,
-   "slug": "mu12-2",
-   "name": "mU12-2",
-   "ligen": [
-    "mu12 Landesliga B",
-    "mu12 Bezirksliga A"
-   ],
-   "spiele": 16
+   "spiele": 18,
+   "quelle": "https://weddinger-wiesel.de/teams/mu12-1/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "17:30",
+     "bis": "19:00",
+     "halle": "Wiesenstraße"
+    },
+    {
+     "tag": 4,
+     "von": "16:30",
+     "bis": "18:00",
+     "halle": "Boyenstraße"
+    }
+   ]
   },
   {
    "teamId": 262388,
@@ -256,7 +507,22 @@
     "wu12 Bezirksliga A",
     "wu12 Bezirksliga A Rückrunde"
    ],
-   "spiele": 17
+   "spiele": 17,
+   "quelle": "https://weddinger-wiesel.de/teams/wu12-2/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Wiesenstraße"
+    },
+    {
+     "tag": 4,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Wiesenstraße"
+    }
+   ]
   },
   {
    "teamId": 313390,
@@ -295,25 +561,7 @@
    "ligen": [
     "Mini u10 Anfänger 2"
    ],
-   "spiele": 16
-  },
-  {
-   "teamId": 318122,
-   "slug": "wu10-1",
-   "name": "wU10-1",
-   "ligen": [
-    "Mini wu10 Anfänger Rückrunde"
-   ],
-   "spiele": 8
-  },
-  {
-   "teamId": 323669,
-   "slug": "wu10-2",
-   "name": "wU10-2",
-   "ligen": [
-    "Mini wu10 Anfänger Rückrunde"
-   ],
-   "spiele": 8
+   "spiele": 9
   },
   {
    "teamId": 313304,
