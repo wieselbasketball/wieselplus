@@ -111,3 +111,7 @@ header h1 .logo{height:1.35em;width:1.35em;vertical-align:-.3em;margin-right:.3e
 .meter.qm s{position:absolute;top:-3px;bottom:-3px;width:2px;background:#111}
 table.qt td,table.qt th{white-space:nowrap}
 .meter.qm{overflow:visible} .meter.qm i{background:#1e8449;border-radius:4px}
+.qteil{margin-top:8px}
+.scroll{overflow-x:auto}
+tr.ich td{background:#ffe3e7} tr.ich td:first-child{box-shadow:inset 4px 0 0 var(--red)}
+.du{font-size:11px;background:var(--red);color:#fff;border-radius:4px;padding:1px 5px;vertical-align:1px}

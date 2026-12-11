@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=18';
+import { firebaseConfig } from './firebase-config.js?v=19';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -31,7 +31,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString('de-DE'
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { kg: {}, art: 'alle', stat: { preset: 'saison', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null };
+const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null };
 let fb = null;
 
 // ---------- Termine ----------
@@ -159,7 +159,7 @@ function rTermine() {
   }
   if (S.me && !S.vergangen) {
     const unter = (S.doc.quotenRegeln || []).map(r => ({ r, q: quote(r, S.me) })).filter(x => x.q.ok === false);
-    if (unter.length) h += `<div class="note">Deine Trainingsquote liegt unter der Regel ${unter.map(({ r, q }) => `<b>${esc(r.name)}</b> (${q.pct} % statt ${r.min} %)`).join(', ')}. <a href="#statistik">Details</a></div>`;
+    if (unter.length) h += `<div class="note">Deine Anwesenheit erfüllt die Regel ${unter.map(({ r }) => `<b>${esc(r.name)}</b>`).join(', ')} gerade nicht. <a href="#statistik">Details</a></div>`;
   }
   if (!aktive().length) h += `<div class="note">Noch kein Kader angelegt. ${S.admin ? 'Unter „Kader“ Spieler hinzufügen.' : 'Das macht der Trainer.'}</div>`;
   if (!S.offiziell.length && !(S.doc.trainings || []).length) h += `<div class="note">Noch keine Trainingszeiten hinterlegt${S.admin ? ' – oben auf „Trainingszeiten“.' : '.'}</div>`;
@@ -203,9 +203,10 @@ function rKader() {
 // Statistik aus den Zu-/Absagen, filterbar nach Zeitraum (auch in die Zukunft), Termin-Art und Person.
 // Gezählt werden alle nicht ausgefallenen Termine im Zeitraum; künftige mit ihren bisherigen Antworten.
 const plusTage = n => ds(new Date(Date.now() + n * 864e5));
-const STAT_PRESETS = { saison: 'ganze Saison', 'v30': 'letzte 30 Tage', 'z30': 'nächste 30 Tage', 'vz30': '± 30 Tage', frei: 'frei wählen' };
+const STAT_PRESETS = { v28: 'letzte 4 Wochen', saison: 'ganze Saison', 'v30': 'letzte 30 Tage', 'z30': 'nächste 30 Tage', 'vz30': '± 30 Tage', frei: 'frei wählen' };
 function statZeitraum() {
   const f = S.stat, alle = alleTermine();
+  if (f.preset === 'v28') return [plusTage(-28), plusTage(-1)];
   if (f.preset === 'v30') return [plusTage(-30), plusTage(-1)];
   if (f.preset === 'z30') return [heute, plusTage(30)];
   if (f.preset === 'vz30') return [plusTage(-30), plusTage(30)];
@@ -213,44 +214,68 @@ function statZeitraum() {
   return [alle[0]?.datum ?? heute, alle.at(-1)?.datum ?? heute];
 }
 // ---------- Anwesenheitsquoten ----------
-// Regeln im Team-Dokument: quotenRegeln [{id, name, min (%), tage (0 = ganze Saison), art ('training'|'alle')}].
+// Regeln im Team-Dokument: quotenRegeln [{id, name, art ('training'|'alle'),
+//   min, wochen (langfristig; 0 = ganze Saison), kMin, kWochen, kEinmal (kurzfristig, optional)}]. Beide Teile müssen erfüllt sein.
 // Gezählt werden vergangene, nicht ausgefallene Termine im Zeitraum, für die die Person eingeladen war;
 // „anwesend“ = Zusage (Trainer haken keine Anwesenheit ab). Vielleicht/keine Antwort zählen als nicht da.
-const QUOTE_ZEIT = { 0: 'ganze Saison', 28: 'letzte 4 Wochen', 42: 'letzte 6 Wochen', 56: 'letzte 8 Wochen', 90: 'letzte 3 Monate' };
-function quote(regel, mid) {
-  const ab = regel.tage ? plusTage(-regel.tage) : (alleTermine()[0]?.datum ?? heute);
-  const ev = alleTermine().filter(e => !e.abgesagt && e.datum < heute && e.datum >= ab && (regel.art === 'alle' || e.typ === 'training') && fuer(e, mid));
+const lang = r => ({ min: r.min, wochen: r.wochen ?? Math.round((r.tage || 0) / 7) });
+const kurz = r => r.kWochen ? { min: r.kEinmal ? null : r.kMin, wochen: r.kWochen, einmal: !!r.kEinmal } : null;
+const zeitText = w => !w ? 'ganze Saison' : w === 1 ? 'letzte Woche' : `letzte ${w} Wochen`;
+const teilText = t => `${t.einmal ? 'mind. 1×' : `mind. ${t.min} %`} ${zeitText(t.wochen)}`;
+function quoteTeil(t, art, mid) {
+  const ab = t.wochen ? plusTage(-7 * t.wochen) : (alleTermine()[0]?.datum ?? heute);
+  const ev = alleTermine().filter(e => !e.abgesagt && e.datum < heute && e.datum >= ab && (art === 'alle' || e.typ === 'training') && fuer(e, mid));
   const da = ev.filter(e => ant(e.id, mid)?.status === 'y').length;
   const pct = ev.length ? Math.round(100 * da / ev.length) : null;
-  return { da, n: ev.length, pct, ok: pct == null ? null : pct >= regel.min };
+  const noetig = t.einmal ? Math.min(1, ev.length) : Math.ceil(t.min * ev.length / 100);
+  return { da, n: ev.length, pct, noetig, ok: !ev.length ? null : da >= noetig };
 }
-const quoteBadge = q => q.ok == null ? '<span class="hint">noch keine Termine</span>' : `<b class="${q.ok ? 'plus' : 'minus'}">${q.pct} % ${q.ok ? '✓' : '✗'}</b>`;
-const quoteMeter = (q, min) => `<div class="meter qm"><i style="width:${q.pct ?? 0}%;${q.ok === false ? 'background:var(--red)' : ''}"></i><s style="left:${min}%"></s></div>`;
+function quote(r, mid) {
+  const l = quoteTeil(lang(r), r.art, mid), k = kurz(r) && quoteTeil(kurz(r), r.art, mid);
+  const ok = l.ok === false || k?.ok === false ? false : l.ok == null && (k?.ok ?? null) == null ? null : true;
+  return { l, k, ok };
+}
+const okIcon = ok => ok == null ? '' : ok ? ' ✓' : ' ✗';
+const quoteBadge = q => q.ok == null ? '<span class="hint">–</span>' : `<b class="${q.ok ? 'plus' : 'minus'}">${q.pct ?? '–'} %${okIcon(q.ok)}</b>`;
+const quoteMeter = (q, min) => `<div class="meter qm"><i style="width:${q.pct ?? 0}%;${q.ok === false ? 'background:var(--red)' : ''}"></i>${min != null ? `<s style="left:${min}%"></s>` : ''}</div>`;
+const einheit = r => r.art === 'alle' ? 'Terminen' : 'Trainings';
 function quotenBlock() {
   const rs = S.doc.quotenRegeln || [];
   if (!rs.length && !S.admin) return '';
   let h = `<h2 class="day">Anwesenheitsquote${S.admin ? ' <button class="btn alt small" data-act="quoten">Regeln</button>' : ''}</h2>`;
-  if (!rs.length) return h + '<div class="hint">Noch keine Regeln. Lege z. B. „Spielberechtigung: mind. 75 % der Trainings der letzten 6 Wochen“ an.</div>';
-  const zeile = r => `${esc(r.name)} <span class="hint">· mind. ${r.min} % ${r.art === 'alle' ? 'aller Termine' : 'der Trainings'}, ${QUOTE_ZEIT[r.tage] || `letzte ${r.tage} Tage`}</span>`;
-  if (S.me && (!S.admin || alleMitglieder().find(m => m.id === S.me)?.rolle === 'Spieler')) h += rs.map(r => { const q = quote(r, S.me); return `<div class="quote"><div>${zeile(r)}</div>${quoteMeter(q, r.min)}<div>${quoteBadge(q)} <span class="hint">${q.da} von ${q.n} ${r.art === 'alle' ? 'Terminen' : 'Trainings'} zugesagt${q.n ? `, nötig sind ${Math.ceil(r.min * q.n / 100)}` : ''}</span></div></div>`; }).join('');
+  if (!rs.length) return h + '<div class="hint">Noch keine Regeln. Lege z. B. „Spielberechtigung: mind. 50 % der letzten 6 Wochen und mind. 1× in der letzten Woche“ an.</div>';
+  const teilHtml = (titel, t, q, r) => `<div class="qteil"><div><span class="hint">${titel}:</span> ${teilText(t)}</div>${quoteMeter(q, t.einmal ? null : t.min)}
+    <div>${t.einmal ? `<b class="${q.ok === false ? 'minus' : q.ok ? 'plus' : ''}">${q.da}×${okIcon(q.ok)}</b>` : quoteBadge(q)} <span class="hint">${q.da} von ${q.n} ${einheit(r)} zugesagt${q.n ? `, nötig ${q.noetig}` : ''}</span></div></div>`;
+  if (S.me && (!S.admin || alleMitglieder().find(m => m.id === S.me)?.rolle === 'Spieler')) h += rs.map(r => {
+    const q = quote(r, S.me);
+    return `<div class="quote"><div><b>${esc(r.name)}</b>${q.ok == null ? '' : q.ok ? ' <b class="plus">erfüllt ✓</b>' : ' <b class="minus">nicht erfüllt ✗</b>'}</div>
+      ${teilHtml(kurz(r) ? 'langfristig' : 'Quote', lang(r), q.l, r)}${kurz(r) ? teilHtml('kurzfristig', kurz(r), q.k, r) : ''}</div>`;
+  }).join('');
   if (S.admin) {
     const ms = aktive().filter(m => m.rolle === 'Spieler');
-    h += `<table class="qt"><tr><th>Name</th>${rs.map(r => `<th class="r">${esc(r.name)}<br><span class="hint">≥ ${r.min} %</span></th>`).join('')}</tr>
-      ${ms.map(m => `<tr${m.id === S.me ? ' class="ich"' : ''}><td>${esc(m.name)}</td>${rs.map(r => { const q = quote(r, m.id); return `<td class="r">${quoteBadge(q)}<br><span class="hint">${q.da}/${q.n}</span></td>`; }).join('')}</tr>`).join('')}</table>
-      <p class="hint">Spieler sehen hier nur ihre eigene Quote.</p>`;
+    const zelle = (q, t) => `<span class="${q.ok === false ? 'minus' : q.ok ? 'plus' : 'hint'}">${t.einmal ? `${q.da}×` : `${q.pct ?? '–'} %`}</span> <span class="hint">${q.da}/${q.n}</span>`;
+    h += `<div class="scroll"><table class="qt"><tr><th>Name</th>${rs.map(r => `<th class="r">${esc(r.name)}<br><span class="hint">${esc(teilText(lang(r)))}${kurz(r) ? `<br>+ ${esc(teilText(kurz(r)))}` : ''}</span></th>`).join('')}</tr>
+      ${ms.map(m => `<tr${m.id === S.me ? ' class="ich"' : ''}><td>${esc(m.name)}</td>${rs.map(r => { const q = quote(r, m.id);
+        return `<td class="r"><b class="${q.ok === false ? 'minus' : q.ok ? 'plus' : ''}">${okIcon(q.ok) || '–'}</b><br>${zelle(q.l, lang(r))}${kurz(r) ? `<br>${zelle(q.k, kurz(r))}` : ''}</td>`; }).join('')}</tr>`).join('')}</table></div>
+      <p class="hint">Oben langfristig, darunter kurzfristig. Spieler sehen hier nur ihre eigene Quote.</p>`;
   }
   return h;
 }
 function dQuoten() {
   const rs = S.doc.quotenRegeln || [];
-  zeige('Regeln für die Anwesenheitsquote', `${rs.map(r => `<div class="row"><span class="nm"><b>${esc(r.name)}</b> · mind. ${r.min} % ${r.art === 'alle' ? 'aller Termine' : 'der Trainings'}, ${QUOTE_ZEIT[r.tage] || r.tage + ' Tage'}</span><button class="btn alt small" data-del-quote="${esc(r.id)}">✕</button></div>`).join('') || '<div class="hint">Noch keine Regeln.</div>'}
+  zeige('Regeln für die Anwesenheitsquote', `${rs.map(r => `<div class="row"><span class="nm"><b>${esc(r.name)}</b> · ${esc(teilText(lang(r)))}${kurz(r) ? ` und ${esc(teilText(kurz(r)))}` : ''} · ${r.art === 'alle' ? 'alle Termine' : 'Trainings'}</span><button class="btn alt small" data-del-quote="${esc(r.id)}">✕</button></div>`).join('') || '<div class="hint">Noch keine Regeln.</div>'}
     <form id="qf" class="f" style="margin-top:12px">
       <label class="w">Name<input name="name" required maxlength="40" placeholder="z. B. Spielberechtigung, Startformation"></label>
-      <label>Mindestens (%)<input name="min" type="number" min="1" max="100" required value="75"></label>
-      <label>Zeitraum<select name="tage">${Object.entries(QUOTE_ZEIT).map(([k, t]) => `<option value="${k}"${k === '42' ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label>zählt<select name="art"><option value="training">nur Trainings</option><option value="alle">alle Termine</option></select></label>
+      <div class="w hint"><b>Langfristig</b></div>
+      <label>mindestens (%)<input name="min" type="number" min="1" max="100" required value="50"></label>
+      <label>in den letzten … Wochen (0 = Saison)<input name="wochen" type="number" min="0" max="52" required value="6"></label>
+      <div class="w hint"><b>Kurzfristig</b> (optional, muss zusätzlich erfüllt sein)</div>
+      <label>Bedingung<select name="kTyp"><option value="">keine</option><option value="pct" selected>mindestens … %</option><option value="einmal">mindestens einmal da</option></select></label>
+      <label>mindestens (%)<input name="kMin" type="number" min="1" max="100" value="50"></label>
+      <label>in den letzten … Wochen<input name="kWochen" type="number" min="1" max="52" value="1"></label>
       <div class="w"><button class="btn">Regel hinzufügen</button></div></form>
-    <p class="hint">Gezählt wird, wer zugesagt hat, bei vergangenen, nicht ausgefallenen Terminen. Mehrere Regeln gehen, z. B. als Stufen. Jeder Spieler sieht seine eigene Quote unter „Statistik“, du siehst alle.</p>`);
+    <p class="hint">So vergleichst du lang- und kurzfristige Anwesenheit, z. B. mind. 50 % der letzten 6 Wochen und mind. 1× in der letzten Woche. Gezählt wird, wer zugesagt hat, bei vergangenen, nicht ausgefallenen Terminen. Jeder Spieler sieht seine eigene Quote unter „Statistik“, du siehst alle.</p>`);
 }
 
 function rStatistik() {
@@ -282,7 +307,7 @@ function rStatistik() {
     <div class="kpi"><b>${sum('n')}</b><span>Absagen</span></div>
   </div>
   <table><tr><th>Name</th><th>Zusagen</th><th class="r">✓</th><th class="r hide-s">?</th><th class="r">✗</th><th class="r">offen</th></tr>
-  ${rows.map(r => `<tr${r.m.id === S.me ? ' class="ich"' : ''}><td>${esc(r.m.name)}</td><td>${bar(pct(r.y, r.total))}</td><td class="r">${r.y}</td><td class="r hide-s">${r.m_}</td><td class="r">${r.n}</td><td class="r">${r.o ? `<b style="color:var(--red)">${r.o}</b>` : '0'}</td></tr>`).join('')}</table>`;
+  ${rows.map(r => `<tr${r.m.id === S.me ? ' class="ich"' : ''}><td>${esc(r.m.name)}${r.m.id === S.me ? ' <span class="du">du</span>' : ''}</td><td>${bar(pct(r.y, r.total))}</td><td class="r">${r.y}</td><td class="r hide-s">${r.m_}</td><td class="r">${r.n}</td><td class="r">${r.o ? `<b style="color:var(--red)">${r.o}</b>` : '0'}</td></tr>`).join('')}</table>`;
   if (f.person && ev.length) {
     const m = personen[0];
     h += `<h2 class="day">Antworten von ${esc(m?.name ?? '')}</h2>` + ev.filter(e => fuer(e, m.id)).map(e => {
@@ -771,7 +796,9 @@ document.addEventListener('submit', async ev => {
       if (await speichereExtra(ev.target, f)) { dlg.close(); render(); }
     }
     if (ev.target.id === 'qf') {
-      S.doc.quotenRegeln = [...(S.doc.quotenRegeln || []), { id: uid(), name: f.name.trim(), min: Math.max(1, Math.min(100, Number(f.min))), tage: Number(f.tage), art: f.art }];
+      const zahl = (v, a, b) => Math.max(a, Math.min(b, Math.round(Number(v) || 0)));
+      S.doc.quotenRegeln = [...(S.doc.quotenRegeln || []), { id: uid(), name: f.name.trim(), art: f.art, min: zahl(f.min, 1, 100), wochen: zahl(f.wochen, 0, 52),
+        ...(f.kTyp ? { kWochen: zahl(f.kWochen, 1, 52), kMin: f.kTyp === 'pct' ? zahl(f.kMin, 1, 100) : null, kEinmal: f.kTyp === 'einmal' } : {}) }];
       await saveDoc({ quotenRegeln: S.doc.quotenRegeln }); render(); return dQuoten();
     }
     if (ev.target.id === 'atf') {
