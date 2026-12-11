@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=17';
+import { firebaseConfig } from './firebase-config.js?v=18';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -157,6 +157,10 @@ function rTermine() {
     const meine = alleTermine().filter(e => e.datum >= heute).flatMap(e => aufgabenVon(e).filter(a => a.mid === S.me && !a.erledigt).map(a => ({ a, e }))).slice(0, 5);
     if (meine.length) h += `<div class="note"><b>Deine Aufgaben:</b> ${meine.map(({ a, e }) => `<a href="#" data-ev="${esc(e.id)}" class="row-link">${fmtDay(e.datum)}: ${esc(a.titel)}</a>`).join(' · ')}</div>`;
   }
+  if (S.me && !S.vergangen) {
+    const unter = (S.doc.quotenRegeln || []).map(r => ({ r, q: quote(r, S.me) })).filter(x => x.q.ok === false);
+    if (unter.length) h += `<div class="note">Deine Trainingsquote liegt unter der Regel ${unter.map(({ r, q }) => `<b>${esc(r.name)}</b> (${q.pct} % statt ${r.min} %)`).join(', ')}. <a href="#statistik">Details</a></div>`;
+  }
   if (!aktive().length) h += `<div class="note">Noch kein Kader angelegt. ${S.admin ? 'Unter „Kader“ Spieler hinzufügen.' : 'Das macht der Trainer.'}</div>`;
   if (!S.offiziell.length && !(S.doc.trainings || []).length) h += `<div class="note">Noch keine Trainingszeiten hinterlegt${S.admin ? ' – oben auf „Trainingszeiten“.' : '.'}</div>`;
   let tag = '';
@@ -208,6 +212,47 @@ function statZeitraum() {
   if (f.preset === 'frei') return [f.von || heute, f.bis || f.von || heute];
   return [alle[0]?.datum ?? heute, alle.at(-1)?.datum ?? heute];
 }
+// ---------- Anwesenheitsquoten ----------
+// Regeln im Team-Dokument: quotenRegeln [{id, name, min (%), tage (0 = ganze Saison), art ('training'|'alle')}].
+// Gezählt werden vergangene, nicht ausgefallene Termine im Zeitraum, für die die Person eingeladen war;
+// „anwesend“ = Zusage (Trainer haken keine Anwesenheit ab). Vielleicht/keine Antwort zählen als nicht da.
+const QUOTE_ZEIT = { 0: 'ganze Saison', 28: 'letzte 4 Wochen', 42: 'letzte 6 Wochen', 56: 'letzte 8 Wochen', 90: 'letzte 3 Monate' };
+function quote(regel, mid) {
+  const ab = regel.tage ? plusTage(-regel.tage) : (alleTermine()[0]?.datum ?? heute);
+  const ev = alleTermine().filter(e => !e.abgesagt && e.datum < heute && e.datum >= ab && (regel.art === 'alle' || e.typ === 'training') && fuer(e, mid));
+  const da = ev.filter(e => ant(e.id, mid)?.status === 'y').length;
+  const pct = ev.length ? Math.round(100 * da / ev.length) : null;
+  return { da, n: ev.length, pct, ok: pct == null ? null : pct >= regel.min };
+}
+const quoteBadge = q => q.ok == null ? '<span class="hint">noch keine Termine</span>' : `<b class="${q.ok ? 'plus' : 'minus'}">${q.pct} % ${q.ok ? '✓' : '✗'}</b>`;
+const quoteMeter = (q, min) => `<div class="meter qm"><i style="width:${q.pct ?? 0}%;${q.ok === false ? 'background:var(--red)' : ''}"></i><s style="left:${min}%"></s></div>`;
+function quotenBlock() {
+  const rs = S.doc.quotenRegeln || [];
+  if (!rs.length && !S.admin) return '';
+  let h = `<h2 class="day">Anwesenheitsquote${S.admin ? ' <button class="btn alt small" data-act="quoten">Regeln</button>' : ''}</h2>`;
+  if (!rs.length) return h + '<div class="hint">Noch keine Regeln. Lege z. B. „Spielberechtigung: mind. 75 % der Trainings der letzten 6 Wochen“ an.</div>';
+  const zeile = r => `${esc(r.name)} <span class="hint">· mind. ${r.min} % ${r.art === 'alle' ? 'aller Termine' : 'der Trainings'}, ${QUOTE_ZEIT[r.tage] || `letzte ${r.tage} Tage`}</span>`;
+  if (S.me && (!S.admin || alleMitglieder().find(m => m.id === S.me)?.rolle === 'Spieler')) h += rs.map(r => { const q = quote(r, S.me); return `<div class="quote"><div>${zeile(r)}</div>${quoteMeter(q, r.min)}<div>${quoteBadge(q)} <span class="hint">${q.da} von ${q.n} ${r.art === 'alle' ? 'Terminen' : 'Trainings'} zugesagt${q.n ? `, nötig sind ${Math.ceil(r.min * q.n / 100)}` : ''}</span></div></div>`; }).join('');
+  if (S.admin) {
+    const ms = aktive().filter(m => m.rolle === 'Spieler');
+    h += `<table class="qt"><tr><th>Name</th>${rs.map(r => `<th class="r">${esc(r.name)}<br><span class="hint">≥ ${r.min} %</span></th>`).join('')}</tr>
+      ${ms.map(m => `<tr${m.id === S.me ? ' class="ich"' : ''}><td>${esc(m.name)}</td>${rs.map(r => { const q = quote(r, m.id); return `<td class="r">${quoteBadge(q)}<br><span class="hint">${q.da}/${q.n}</span></td>`; }).join('')}</tr>`).join('')}</table>
+      <p class="hint">Spieler sehen hier nur ihre eigene Quote.</p>`;
+  }
+  return h;
+}
+function dQuoten() {
+  const rs = S.doc.quotenRegeln || [];
+  zeige('Regeln für die Anwesenheitsquote', `${rs.map(r => `<div class="row"><span class="nm"><b>${esc(r.name)}</b> · mind. ${r.min} % ${r.art === 'alle' ? 'aller Termine' : 'der Trainings'}, ${QUOTE_ZEIT[r.tage] || r.tage + ' Tage'}</span><button class="btn alt small" data-del-quote="${esc(r.id)}">✕</button></div>`).join('') || '<div class="hint">Noch keine Regeln.</div>'}
+    <form id="qf" class="f" style="margin-top:12px">
+      <label class="w">Name<input name="name" required maxlength="40" placeholder="z. B. Spielberechtigung, Startformation"></label>
+      <label>Mindestens (%)<input name="min" type="number" min="1" max="100" required value="75"></label>
+      <label>Zeitraum<select name="tage">${Object.entries(QUOTE_ZEIT).map(([k, t]) => `<option value="${k}"${k === '42' ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>zählt<select name="art"><option value="training">nur Trainings</option><option value="alle">alle Termine</option></select></label>
+      <div class="w"><button class="btn">Regel hinzufügen</button></div></form>
+    <p class="hint">Gezählt wird, wer zugesagt hat, bei vergangenen, nicht ausgefallenen Terminen. Mehrere Regeln gehen, z. B. als Stufen. Jeder Spieler sieht seine eigene Quote unter „Statistik“, du siehst alle.</p>`);
+}
+
 function rStatistik() {
   const f = S.stat, [von, bis] = statZeitraum();
   const ev = alleTermine().filter(e => !e.abgesagt && e.datum >= von && e.datum <= bis && passtArt(e, f.art));
@@ -223,7 +268,7 @@ function rStatistik() {
   const zukunft = ev.filter(e => e.datum >= heute).length;
   rows.sort((a, b) => b.y - a.y || a.n - b.n || a.m.name.localeCompare(b.m.name));
   const sel = (id, opts, v) => `<select id="${id}">${Object.entries(opts).map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-  let h = `<div class="filters statf">
+  let h = quotenBlock() + `${(S.doc.quotenRegeln || []).length || S.admin ? '<h2 class="day">Zu- und Absagen</h2>' : ''}<div class="filters statf">
     ${sel('st-preset', STAT_PRESETS, f.preset)}
     ${f.preset === 'frei' ? `<input type="date" id="st-von" value="${esc(von)}"><input type="date" id="st-bis" value="${esc(bis)}">` : ''}
     ${sel('st-art', { alle: 'alle Termine', spiel: 'nur Spiele', training: 'nur Trainings', extra: 'nur Extras' }, f.art)}
@@ -627,6 +672,8 @@ document.addEventListener('click', async ev => {
     if (a === 'kalender') return dKalender();
     if (a === 'katalog') return dKatalog();
     if (a === 'aufgaben') return dAufgaben();
+    if (a === 'quoten') return dQuoten();
+    if (t.dataset.delQuote) { S.doc.quotenRegeln = (S.doc.quotenRegeln || []).filter(x => x.id !== t.dataset.delQuote); await saveDoc({ quotenRegeln: S.doc.quotenRegeln }); render(); return dQuoten(); }
     if (t.dataset.aufg) { await aufgabeSetzen(t.dataset.aufg, { mid: t.dataset.tun === 'nehmen' ? S.me : null, erledigt: false }); render(); return dTermin(S.offenId); }
     if (t.dataset.aufgWeg) { await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', t.dataset.aufgWeg)); delete S.aufg[t.dataset.aufgWeg]; render(); return dTermin(S.offenId); }
     if (t.dataset.delTyp) { if (!confirm('Aufgabe entfernen? Bereits eingetragene Personen bleiben gespeichert, werden aber nicht mehr angezeigt.')) return; S.doc.aufgabenTypen = (S.doc.aufgabenTypen || []).filter(x => x.id !== t.dataset.delTyp); await saveDoc({ aufgabenTypen: S.doc.aufgabenTypen }); render(); return dAufgaben(); }
@@ -722,6 +769,10 @@ document.addEventListener('submit', async ev => {
     }
     if (ev.target.id === 'xf') {
       if (await speichereExtra(ev.target, f)) { dlg.close(); render(); }
+    }
+    if (ev.target.id === 'qf') {
+      S.doc.quotenRegeln = [...(S.doc.quotenRegeln || []), { id: uid(), name: f.name.trim(), min: Math.max(1, Math.min(100, Number(f.min))), tage: Number(f.tage), art: f.art }];
+      await saveDoc({ quotenRegeln: S.doc.quotenRegeln }); render(); return dQuoten();
     }
     if (ev.target.id === 'atf') {
       S.doc.aufgabenTypen = [...(S.doc.aufgabenTypen || []), { id: uid(), titel: f.titel.trim(), fuer: f.fuer, anzahl: Math.max(1, Math.min(10, Number(f.anzahl) || 1)) }];

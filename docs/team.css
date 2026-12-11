@@ -106,3 +106,8 @@ a.btn{text-decoration:none;display:inline-block}
 .aufg i{font-style:normal;color:#b9770e}
 a.row-link{color:inherit}
 header h1 .logo{height:1.35em;width:1.35em;vertical-align:-.3em;margin-right:.3em}
+.quote{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.meter.qm{position:relative;margin:6px 0}
+.meter.qm s{position:absolute;top:-3px;bottom:-3px;width:2px;background:#111}
+table.qt td,table.qt th{white-space:nowrap}
+.meter.qm{overflow:visible} .meter.qm i{background:#1e8449;border-radius:4px}
