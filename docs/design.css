@@ -183,3 +183,4 @@ details.klapp > summary h2.day { flex:1; min-width:0; }
 details.klapp > summary .kp { flex:none; width:28px; height:28px; border-radius:50%; background:#fff; box-shadow:var(--shadow); display:grid; place-items:center; color:var(--muted); font-size:14px; margin-top:14px; transition:transform .15s; }
 details.klapp:not([open]) > summary .kp { transform:rotate(-90deg); }
 .day .btn.small { font-size:13px; padding:4px 10px; letter-spacing:.3px; }
+.menu.links .mp small { display:block; font-size:12px; color:var(--muted); font-weight:400; text-transform:none; letter-spacing:0; }

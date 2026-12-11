@@ -3,7 +3,7 @@
 //   npx firebase emulators:exec --only firestore --project demo-wp "node tests/regeln.test.mjs"
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'fs';
-import { doc, getDoc, setDoc, deleteField, collection, getDocs, writeBatch, Timestamp, query, where, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, deleteField, collection, getDocs, writeBatch, Timestamp, query, where, deleteDoc, updateDoc } from 'firebase/firestore';
 const env = await initializeTestEnvironment({ projectId: 'demo-wp', firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 } });
 await env.withSecurityRulesDisabled(async c => {
   const db = c.firestore();
@@ -27,6 +27,8 @@ await env.withSecurityRulesDisabled(async c => {
   await setDoc(doc(db, 'teams/1/termine/g5'), { d: '2026-12-20', a: { c: { status: 'y' } } });
   await setDoc(doc(db, 'teams/1/extras/geheim/tage/2026-12-20'), { a: { c: { status: 'y' } } });
   await setDoc(doc(db, 'teams/1/einladungen/gut'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + 864e5) });
+  await setDoc(doc(db, 'teams/1/einladungen/coach'), { aktiv: true, rolle: 'trainer', ablauf: Timestamp.fromMillis(Date.now() + 864e5) });
+  await setDoc(doc(db, 'teams/1/einladungen/coach2'), { aktiv: true, rolle: 'trainer', ablauf: Timestamp.fromMillis(Date.now() + 864e5) });
   await setDoc(doc(db, 'teams/1/einladungen/alt'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() - 864e5) });
   await setDoc(doc(db, 'teams/1/einladungen/aus'), { aktiv: false, ablauf: Timestamp.fromMillis(Date.now() + 864e5) });
 });
@@ -96,6 +98,27 @@ await T('Wieder-Beitritt nach Entzug mit gültigem Link', beitritt(as('a1@x.de')
 await T('Fremder liest Beitritte nicht', getDocs(collection(fremd, 'teams/1/beitritte')), false);
 await T('Trainer erzeugt Einladung', setDoc(doc(tom, 'teams/1/einladungen/neu'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + 864e5) }), true);
 await T('Mitglied erzeugt keine Einladung', setDoc(doc(max, 'teams/1/einladungen/frech'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + 864e5) }), false);
+// --- Trainer-Einladung ---
+const trainerBeitritt = (db, mail, code, entwerten = true, rolleB = 'Trainer') => { const b = writeBatch(db), mid = 'link-' + mail;
+  b.set(doc(db, `teams/1/zugang/${mail}`), { email: mail, rolle: 'trainer', mitglied: mid, einladung: code });
+  b.set(doc(db, `teams/1/beitritte/${mid}`), { name: 'Coach', nr: '', rolle: rolleB });
+  b.set(doc(db, `users/${mail}/teams/1`), { rolle: 'trainer', mitglied: mid });
+  if (entwerten) b.update(doc(db, `teams/1/einladungen/${code}`), { aktiv: false, genutzt: mail });
+  return b.commit(); };
+await T('Trainer-Rolle mit normalem Link abgelehnt', trainerBeitritt(as('c1@x.de'), 'c1@x.de', 'gut', false), false);
+await T('Mitglied-Rolle mit Trainer-Link abgelehnt', beitritt(as('c2@x.de'), 'c2@x.de', 'coach'), false);
+await T('Beitritt als Trainer mit Trainer-Link (entwertet ihn)', trainerBeitritt(as('c3@x.de'), 'c3@x.de', 'coach'), true);
+await T('Neuer Trainer darf Team bearbeiten', setDoc(doc(as('c3@x.de'), 'teams/1'), { x: 1 }, { merge: true }), true);
+await T('Trainer-Link nur einmal nutzbar', trainerBeitritt(as('c4@x.de'), 'c4@x.de', 'coach'), false);
+await T('Beitritt-Rolle Trainer nur mit Trainer-Zugang', beitritt(as('c5@x.de'), 'c5@x.de', 'gut', { extra: { rolle: 'Trainer' } }), false);
+await T('Fremder entwertet Trainer-Link nicht', updateDoc(doc(fremd, 'teams/1/einladungen/coach2'), { aktiv: false, genutzt: 'fremd@x.de' }), false);
+// --- Admin-Verwaltung ---
+await T('Admin sieht Admin-Liste', getDocs(collection(boss, 'admins')), true);
+await T('Admin ernennt Admin', setDoc(doc(boss, 'admins/neuadmin@x.de'), { name: 'N', von: 'boss@x.de' }), true);
+await T('Admin entfernt anderen Admin', deleteDoc(doc(boss, 'admins/neuadmin@x.de')), true);
+await T('Admin entfernt sich nicht selbst', deleteDoc(doc(boss, 'admins/boss@x.de')), false);
+await T('Trainer ernennt keinen Admin', setDoc(doc(tom, 'admins/tom@x.de'), { name: 'T' }), false);
+await T('Trainer entfernt keinen Admin', deleteDoc(doc(tom, 'admins/boss@x.de')), false);
 // --- Extras mit eingeschränktem Personenkreis ---
 await T('Mitglied liest offenes Extra', getDoc(doc(max, 'teams/1/extras/offen')), true);
 await T('Mitglied liest eingeschränktes Extra nicht', getDoc(doc(max, 'teams/1/extras/geheim')), false);

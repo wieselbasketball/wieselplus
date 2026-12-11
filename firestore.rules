@@ -43,6 +43,10 @@ service cloud.firestore {
       let e = get(/databases/$(database)/documents/teams/$(t)/einladungen/$(code));
       return e.data.aktiv == true && e.data.ablauf > request.time;
     }
+    // Rolle, die ein Einladungslink vergibt: 'mitglied' (Standard) oder 'trainer' (Trainer-Link, nur einmal nutzbar)
+    function einladungRolle(t, code) {
+      return get(/databases/$(database)/documents/teams/$(t)/einladungen/$(code)).data.get('rolle', 'mitglied');
+    }
     // Beitritt per Link: die Person war vorher nicht im Team und legt im selben Schritt
     // ihren eigenen Zugang (nur Rolle 'mitglied', mit gültigem Code) an
     function zugNachher(t) { return /databases/$(database)/documents/teams/$(t)/zugang/$(email()); }
@@ -58,7 +62,7 @@ service cloud.firestore {
       allow write: if trainer(t);
       allow create, update: if e == email() && tritBei(t)
         && request.resource.data.keys().hasOnly(['rolle', 'mitglied'])
-        && request.resource.data.rolle == 'mitglied'
+        && request.resource.data.rolle == getAfter(zugNachher(t)).data.rolle
         && request.resource.data.mitglied == getAfter(zugNachher(t)).data.mitglied;
     }
     // Push-Geräte: push/{id} {email, token, ziele, erinnerung, ausfall, aufgaben, geraet, geaendert}. Nur die Person selbst;
@@ -77,9 +81,13 @@ service cloud.firestore {
     match /intern/{x} {
       allow read, write: if false;
     }
+    // Admins (alle Teams): sehen und pflegen die Liste; niemand kann sich selbst entfernen (so bleibt immer mindestens einer)
     match /admins/{e} {
-      allow get: if ok() && e == email();
-      allow list, write: if false;
+      allow get: if ok() && (e == email() || admin());
+      allow list: if admin();
+      allow create: if admin() && e == e.lower() && request.resource.data.keys().hasOnly(['name', 'von']);
+      allow update: if false;
+      allow delete: if admin() && e != email();
     }
     match /teams/{t} {
       allow read: if darfSehen(t);
@@ -88,11 +96,11 @@ service cloud.firestore {
         // eigener Eintrag: jeder Angemeldete; alle Einträge (mit E-Mail-Adressen): nur Trainer/Admin
         allow read: if trainer(t) || (ok() && e == email());
         allow write: if trainer(t);
-        // Selbst-Eintrag per Einladungslink: nur eigene Adresse, nur Mitglied, gültiger Code
+        // Selbst-Eintrag per Einladungslink: nur eigene Adresse, Rolle genau wie im Link (Mitglied oder Trainer), gültiger Code
         allow create: if ok() && e == email()
           && request.resource.data.keys().hasOnly(['email', 'rolle', 'mitglied', 'einladung'])
           && request.resource.data.email == email()
-          && request.resource.data.rolle == 'mitglied'
+          && request.resource.data.rolle == einladungRolle(t, request.resource.data.einladung)
           // eigene, feste Mitglieds-ID: kann nie die eines anderen Spielers sein
           && request.resource.data.mitglied == 'link-' + request.auth.uid
           && einladungGueltig(t, request.resource.data.einladung);
@@ -161,6 +169,11 @@ service cloud.firestore {
       // Einladungslinks verwalten nur Trainer
       match /einladungen/{code} {
         allow read, write: if trainer(t);
+        // Trainer-Link wird beim Beitritt im selben Schritt entwertet (nur einmal nutzbar)
+        allow update: if tritBei(t) && code == getAfter(zugNachher(t)).data.einladung
+          && resource.data.get('rolle', 'mitglied') == 'trainer'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aktiv', 'genutzt'])
+          && request.resource.data.aktiv == false && request.resource.data.genutzt == email();
       }
       // Per Link Beigetretene (Name, Nummer); später übernimmt der Trainer sie in den Kader
       match /beitritte/{mid} {
@@ -168,7 +181,9 @@ service cloud.firestore {
         allow delete: if trainer(t);
         allow create, update: if trainer(t) || (tritBei(t)
           && getAfter(zugNachher(t)).data.mitglied == mid
-          && request.resource.data.keys().hasOnly(['name', 'nr'])
+          && request.resource.data.keys().hasOnly(['name', 'nr', 'rolle'])
+          && request.resource.data.get('rolle', 'Spieler') in ['Spieler', 'Trainer']
+          && (request.resource.data.get('rolle', 'Spieler') == 'Spieler' || getAfter(zugNachher(t)).data.rolle == 'trainer')
           && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
           && request.resource.data.nr is string && request.resource.data.nr.size() <= 3);
       }

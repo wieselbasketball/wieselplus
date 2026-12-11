@@ -6,7 +6,7 @@ export const LOCALE = () => SPRACHE() === 'en' ? 'en-GB' : 'de-DE';
 
 const W = {
   // Navigation, Kopf, Grundbegriffe
-  'Termine': 'Events', 'Kader': 'Squad', 'Kasse': 'Team fund', 'Erfolge': 'Achievements', 'Statistik': 'Stats', 'Menü': 'Menu',
+  'Termine': 'Events', 'Kader': 'Squad', 'Kasse': 'Team fund', 'Erfolge': 'Achievements', 'Verein': 'Club', 'Links': 'Links', 'Teamseite': 'Team page', 'Vereinsseite': 'Club website', 'alle Spiele des Vereins': 'all club games', 'für Heimspiele (Trainer)': 'for home games (coach)', 'Coaching-Tool (Trainer)': 'coaching tool (coach)', 'Wiesel-Spielplan': 'Wiesel schedule', 'Admins verwalten': 'Manage admins', 'Aus dem Kader entfernen': 'Remove from squad', 'Trainer einladen': 'Invite a coach', 'Trainer-Link erzeugen': 'Create coach link', 'Als Admin hinzufügen': 'Add as admin', 'Login-E-Mail': 'Login e-mail', 'Name (optional)': 'Name (optional)', 'Entfernen': 'Remove', 'du': 'you', 'Statistik': 'Stats', 'Menü': 'Menu',
   'lädt …': 'loading …', 'Meine Teams': 'My teams', '‹ Meine Teams': '‹ My teams', 'Nächste Termine': 'Upcoming events', 'Alle Teams (Admin)': 'All teams (admin)',
   'Alle': 'All', 'Spiele': 'Games', 'Training': 'Training', 'Extras': 'Extras', 'Vergangene': 'Past', 'Trainer': 'Coach', 'Spieler': 'Player', 'Team': 'Team',
   'Zusage': 'Yes', 'Vielleicht': 'Maybe', 'Absage': 'No', 'Zusagen': 'Yes', 'Absagen': 'No', 'Keine Antwort': 'No reply', 'fällt aus': 'cancelled', 'Fällt aus': 'Cancelled',

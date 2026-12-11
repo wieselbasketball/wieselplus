@@ -11,11 +11,12 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=36';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=1';
+import { firebaseConfig } from './firebase-config.js?v=38';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=2';
 starteSprache();
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
+const SR_QUITTUNG = '/sr-quittung/', SPIELPLAN_SEITE = '/wiesel-spielplan/';
 const ASSISTR = 'http://assistr.weddinger-wiesel.de/'; // Coaching-Tool des Vereins, Link nur für Trainer // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const TAGE = SPRACHE() === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -110,7 +111,7 @@ const alleTermine = (c = S) => [...spielTermine(c), ...trainingTermine(c), ...ex
 const alleMitglieder = () => {
   const ids = new Set(S.doc.mitglieder.map(m => m.id));
   return [...S.doc.mitglieder, ...Object.entries(S.beitritte).filter(([id]) => !ids.has(id))
-    .map(([id, b]) => ({ id, name: b.name, nr: b.nr || '', rolle: 'Spieler', perLink: true }))];
+    .map(([id, b]) => ({ id, name: b.name, nr: b.nr || '', rolle: b.rolle || 'Spieler', perLink: true }))];
 };
 const aktive = () => alleMitglieder().filter(m => !m.inaktiv);
 const teilnehmer = e => aktive().filter(m => fuer(e, m.id));
@@ -145,7 +146,7 @@ const view = () => location.hash.startsWith('#termin=') ? 'termine' : ['termine'
 // Einklappbare Abschnitte: jeder Abschnitt beginnt mit <h2 class="day">; welche einklappbar sind und ob sie anfangs offen sind,
 // steht hier. Der Zustand wird je Gerät gemerkt.
 const KLAPP = {
-  erfolge: [['Team-Erfolge', 'teamerf', true], ['Manuelle Abzeichen', 'manabz', false], ['Deine Erfolge', 'meinerf', true], ['Abzeichen im Team', 'abzteam', false], ['Preise', 'preise', false], ['Längste Serien', 'serien', true]],
+  erfolge: [['Links', 'links', true], ['Team-Erfolge', 'teamerf', true], ['Manuelle Abzeichen', 'manabz', false], ['Deine Erfolge', 'meinerf', true], ['Abzeichen im Team', 'abzteam', false], ['Preise', 'preise', false], ['Längste Serien', 'serien', true]],
   kasse: [['Strafenkatalog', 'strafen', false], ['Deine Buchungen', 'buchungen', true]],
   statistik: [['Anwesenheitsquote', 'quote', true]],
 };
@@ -625,9 +626,19 @@ function dPreise() {
       <div class="w"><button class="btn">Preis hinzufügen</button></div></form>
     <p class="hint">Wer einen Preis erreicht, siehst du unter Statistik und vergibst ihn dort. Mit Gutschrift wird der Betrag beim Vergeben automatisch im Kassenkonto gutgeschrieben.</p>`);
 }
+function vereinLinks() {
+  const tr = S.admin || S.istAdmin, l = (href, icon, text, sub) => `<a class="mp" href="${href}" target="_blank" rel="noopener">${ICON[icon]}<span>${text}${sub ? `<small>${sub}</small>` : ''}</span></a>`;
+  return `<h2 class="day">Links</h2><div class="menu links">
+    ${l(SPIELPLAN_SEITE, 'kal', 'Wiesel-Spielplan', 'alle Spiele des Vereins')}
+    ${S.quelle ? l(S.quelle, 'link', 'Teamseite', 'weddinger-wiesel.de') : ''}
+    ${l('https://weddinger-wiesel.de/', 'teams', 'Weddinger Wiesel', 'Vereinsseite')}
+    ${tr ? l(SR_QUITTUNG, 'liste', 'SR-Quittung', 'für Heimspiele (Trainer)') : ''}
+    ${tr ? l(ASSISTR, 'pfeife', 'Assistr', 'Coaching-Tool (Trainer)') : ''}
+  </div>`;
+}
 function rErfolge() {
   const spieler = aktive().filter(m => m.rolle === 'Spieler');
-  let h = '';
+  let h = vereinLinks();
   const te = teamErfolge();
   if (te.length) h += `<h2 class="day">Team-Erfolge</h2><div class="abz team">${te.map(a => `<div class="ab${a.ok ? ' ok' : ''}"><i>${esc(a.icon)}</i><b>${esc(a.name)}</b><span>${esc(a.text)}</span>
     ${`<div class="meter qm"><i style="width:${Math.min(100, Math.round(100 * a.ist / a.wert))}%"></i></div><span>${a.ist}${a.art === 'teamQuote' ? ' %' : ''} von ${a.wert}${a.art === 'teamQuote' ? ' %' : ''}</span>`}
@@ -677,6 +688,7 @@ function dMenu() {
       <a class="mp" href="./?wahl">${ICON.teams}<span>Meine Teams</span></a>
       ${menuPunkt('push', 'glocke', 'Benachrichtigungen')}
       ${S.team ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
+ ${S.istAdmin ? menuPunkt('admins', 'teams', 'Admins verwalten') : ''}
       ${trainer ? `<a class="mp" href="${ASSISTR}" target="_blank" rel="noopener">${ICON.link}<span>Assistr</span></a>` : ''}
       ${istApp ? '' : menuPunkt('installieren', 'app', 'Als App installieren')}
       <button class="mp" data-act="sprache">${ICON.app}<span>${SPRACHE() === 'en' ? 'Deutsch' : 'English'}</span></button>
@@ -841,6 +853,7 @@ function dTermin(id) {
   zeige(e.typ === 'training' ? `Training ${e.ort || ''}` : e.titel, `${e.art === 'kg' ? '<div class="hint">Kampfgericht-Einteilung automatisch aus dem Spielplan-Portal.</div>' : ''}
     <table class="info">${info.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>
     ${e.typ === 'spiel' ? '<div class="hint" style="margin-top:6px">Spieldaten automatisch von basketball-bund.net.</div>' : ''}
+    ${S.admin && e.typ === 'spiel' && e.heimspiel ? `<p><a class="btn alt" href="${SR_QUITTUNG}" target="_blank" rel="noopener">${ICON.link} SR-Quittung</a></p>` : ''}
     ${e.typ === 'training' && e.spielAmTag ? '<div class="note" style="margin-top:8px">An diesem Tag ist auch ein Spiel.</div>' : ''}
     ${my && !e.abgesagt && !verg ? `<div class="f" style="margin-top:12px"><label class="w">Meine Antwort<span class="mine" style="margin:0">${['y', 'm', 'n'].map(s => `<button class="${s}${my.status === s ? ' on' : ''}" data-rs="${s}" data-ev="${id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}</span>${zu ? '<span class="hint">Die Zusagefrist ist abgelaufen – Änderungen nur noch über den Trainer.</span>' : vl ? '<span class="hint">Alle Plätze sind vergeben.</span>' : ''}</label>
       <label class="w">Kommentar zu meiner Antwort (optional)<textarea id="grund" rows="2" maxlength="200" placeholder="z. B. komme 15 Min. später, krank, bringe Bälle mit">${esc(my.grund)}</textarea><span class="saved" id="grund-ok"></span></label></div>` : ''}
@@ -1008,7 +1021,8 @@ function dMitglied(id, vorlage = null) {
     ${m.id ? `<label class="w chk"><input type="checkbox" name="inaktiv"${m.inaktiv ? ' checked' : ''}> inaktiv (taucht nicht mehr in Listen auf, Statistik bleibt)</label>` : ''}
     <div class="w"><button class="btn">Speichern</button></div>
     <input type="hidden" name="mid" value="${esc(m.id)}"></form>
-    <p class="hint">Die E-Mail-Adresse sehen nur Trainer. Inaktive verlieren ihren Zugang.</p>`);
+    <p class="hint">Die E-Mail-Adresse sehen nur Trainer. Inaktive verlieren ihren Zugang.</p>
+    ${m.id ? `<p><button class="btn alt" data-act="m-weg" data-id="${esc(m.id)}">Aus dem Kader entfernen</button></p><p class="hint">Entfernen nimmt der Person sofort den Zugang zum Team. Ihre bisherigen Zu-/Absagen bleiben gespeichert, tauchen aber in Listen nicht mehr auf. Wer nur pausiert, besser „inaktiv“ setzen.</p>` : ''}`);
 }
 
 function dTrainings() {
@@ -1119,7 +1133,10 @@ document.addEventListener('click', async ev => {
       await loescheExtra(t.dataset.id); dlg.close(); return render();
     }
     if (t.dataset.art) { S.art = t.dataset.art; return render(); }
-    if (a === 'link-neu') return neueEinladung(Number(t.dataset.tage));
+    if (a === 'link-neu') return neueEinladung(Number(t.dataset.tage), t.dataset.rolle || 'mitglied');
+    if (a === 'm-weg') return mitgliedEntfernen(t.dataset.id);
+    if (a === 'admins') return dAdmins();
+    if (t.dataset.adminWeg) { if (!confirm(`${t.dataset.adminWeg} als Admin entfernen?`)) return; await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'admins', t.dataset.adminWeg)); return dAdmins(); }
     if (a === 'link-aus') { await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'einladungen', t.dataset.code), { aktiv: false }); return; }
     if (a === 'link-kopieren') { await navigator.clipboard.writeText(t.dataset.url); t.textContent = 'Kopiert ✓'; return; }
     if (a === 'ausfall' && XRE.test(S.offenId)) {
@@ -1222,6 +1239,10 @@ document.addEventListener('submit', async ev => {
     if (ev.target.id === 'atf') {
       S.doc.aufgabenTypen = [...(S.doc.aufgabenTypen || []), { id: uid(), titel: f.titel.trim(), fuer: f.fuer, anzahl: Math.max(1, Math.min(10, Number(f.anzahl) || 1)) }];
       await saveDoc({ aufgabenTypen: S.doc.aufgabenTypen }); render(); return dAufgaben();
+    }
+    if (ev.target.id === 'adf') {
+      const em = f.email.trim().toLowerCase(); if (!em.includes('@')) return;
+      await fb.fs.setDoc(fb.fs.doc(fb.db, 'admins', em), { name: f.name.trim(), von: S.email }); return dAdmins();
     }
     if (ev.target.id === 'ptf') {
       const fd = new FormData(ev.target), aus = {}, texte = {};
@@ -1440,10 +1461,32 @@ document.addEventListener('click', async ev => {
 // Der Trainer erzeugt teams/{team}/einladungen/{code} (zufälliger, langer Code, Ablaufdatum, aktiv).
 // Wer den Link öffnet und sich anmeldet, trägt sich selbst als Spieler ein – die Regeln prüfen den Code,
 // das Ablaufdatum, dass es nur dieses Team betrifft und dass niemals Trainerrechte entstehen.
-const linkVon = code => `${location.origin}${location.pathname}?team=${encodeURIComponent(S.team.slug)}&einladung=${code}`;
+const linkVon = (code, rolle) => `${location.origin}${location.pathname}?team=${encodeURIComponent(S.team.slug)}&einladung=${code}${rolle === 'trainer' ? '&als=trainer' : ''}`;
+// Mitglied ganz entfernen: aus Kader bzw. Beitritten, Zugang und „Meine Teams“ der Person löschen
+async function mitgliedEntfernen(id) {
+  const m = alleMitglieder().find(x => x.id === id); if (!m) return;
+  if (!confirm(`${m.name} aus dem Kader entfernen? Die Person verliert sofort den Zugang zu ${S.team.name}.`)) return;
+  const { doc, writeBatch } = fb.fs, b = writeBatch(fb.db), z = zugVon(id);
+  S.doc.mitglieder = S.doc.mitglieder.filter(x => x.id !== id);
+  b.set(doc(fb.db, 'teams', TEAM), { mitglieder: S.doc.mitglieder }, { merge: true });
+  if (S.beitritte[id]) b.delete(doc(fb.db, 'teams', TEAM, 'beitritte', id));
+  if (z?.email) { b.delete(doc(fb.db, 'teams', TEAM, 'zugang', z.email)); b.delete(doc(fb.db, 'users', z.email, 'teams', TEAM)); }
+  try { await b.commit(); delete S.beitritte[id]; dlg.close(); render(); } catch (e) { fehler(e); }
+}
+// Admins (alle Teams) verwalten – nur für Admins; sich selbst kann man nicht entfernen
+async function dAdmins() {
+  let liste = [];
+  try { liste = (await fb.fs.getDocs(fb.fs.collection(fb.db, 'admins'))).docs.map(d => ({ id: d.id, ...d.data() })); }
+  catch (e) { return zeige('Admins', '<div class="note">Die Admin-Liste kann erst gelesen werden, wenn die neuen Firestore-Regeln in Firebase eingefügt sind.</div>'); }
+  zeige('Admins verwalten', `<p class="hint">Admins sehen und bearbeiten alle Teams. Für ein einzelnes Team reicht es, die Person dort im Kader mit Trainer-Rechten einzutragen (oder per Trainer-Link).</p>
+    ${liste.map(x => `<div class="row"><span class="nm"><b>${esc(x.name || x.id)}</b>${x.name ? `<br><span class="hint">${esc(x.id)}</span>` : ''}</span>${x.id === S.email ? '<span class="hint">du</span>' : `<button class="btn alt small" data-admin-weg="${esc(x.id)}">Entfernen</button>`}</div>`).join('')}
+    <form id="adf" class="f" style="margin-top:12px"><label class="w">Login-E-Mail<input name="email" type="email" required placeholder="name@gmail.com"></label>
+      <label class="w">Name (optional)<input name="name" maxlength="60"></label><div class="w"><button class="btn">Als Admin hinzufügen</button></div></form>`);
+}
 const gueltig = e => e.aktiv && e.ablauf?.toMillis?.() > Date.now();
 function dEinladung() {
-  const akt = S.einladungen.filter(gueltig).sort((a, b) => b.ablauf.toMillis() - a.ablauf.toMillis());
+  const alle = S.einladungen.filter(gueltig).sort((a, b) => b.ablauf.toMillis() - a.ablauf.toMillis());
+  const akt = alle.filter(e => (e.rolle || 'mitglied') === 'mitglied'), tr = alle.filter(e => e.rolle === 'trainer');
   const fmt = e => e.ablauf.toDate().toLocaleDateString(LOCALE());
   zeige('Einladungslink', `<div id="einl">
     <p class="hint">Wer den Link öffnet, meldet sich an (Google oder E-Mail), gibt seinen Namen ein und steht dann als Spieler im Kader von <b>${esc(S.team.name)}</b>.
@@ -1456,19 +1499,28 @@ function dEinladung() {
         <button data-act="link-aus" data-code="${esc(e.code)}">Deaktivieren</button></p></div>`).join('') || '<p>Gerade gibt es keinen gültigen Link.</p>'}
     <div class="grp"><h3>Neuen Link erzeugen</h3>
       <p class="mine" style="margin:0"><button data-act="link-neu" data-tage="7">7 Tage gültig</button><button data-act="link-neu" data-tage="30">30 Tage gültig</button></p>
-      <p class="hint">Ein neuer Link ersetzt die alten. Wer schon beigetreten ist, bleibt im Team.</p></div></div>`);
+      <p class="hint">Ein neuer Link ersetzt die alten. Wer schon beigetreten ist, bleibt im Team.</p></div>
+    <h3>Trainer einladen</h3>
+    <p class="hint">Gibt Trainer-Rechte für ${esc(S.team.name)}. Gilt 48 Stunden und nur für eine Person: Nach dem ersten Beitritt ist der Link verbraucht.</p>
+    ${tr.map(e => `<div class="grp"><h3>Trainer-Link, gültig bis ${fmt(e)}</h3>
+      <input class="linkfeld" readonly value="${esc(linkVon(e.code, 'trainer'))}" onclick="this.select()">
+      <p class="mine" style="margin:6px 0 0"><button data-act="link-kopieren" data-url="${esc(linkVon(e.code, 'trainer'))}">Link kopieren</button>
+        <a class="btn alt small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Du bist als Trainer bei WieselPlus für ${S.team.name} eingeladen: ${linkVon(e.code, 'trainer')}`)}">Per WhatsApp teilen</a>
+        <button data-act="link-aus" data-code="${esc(e.code)}">Deaktivieren</button></p></div>`).join('')}
+    <p class="mine" style="margin:0"><button data-act="link-neu" data-tage="2" data-rolle="trainer">Trainer-Link erzeugen</button></p></div>`);
 }
-async function neueEinladung(tage) {
+async function neueEinladung(tage, rolle = 'mitglied') {
   const { doc, writeBatch, Timestamp, serverTimestamp } = fb.fs, b = writeBatch(fb.db);
   const code = [...crypto.getRandomValues(new Uint8Array(18))].map(x => x.toString(16).padStart(2, '0')).join('');
-  for (const e of S.einladungen.filter(gueltig)) b.update(doc(fb.db, 'teams', TEAM, 'einladungen', e.code), { aktiv: false });
-  b.set(doc(fb.db, 'teams', TEAM, 'einladungen', code), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + tage * 864e5), erstellt: serverTimestamp(), von: S.email });
+  for (const e of S.einladungen.filter(gueltig).filter(e => (e.rolle || 'mitglied') === rolle)) b.update(doc(fb.db, 'teams', TEAM, 'einladungen', e.code), { aktiv: false });
+  b.set(doc(fb.db, 'teams', TEAM, 'einladungen', code), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + tage * 864e5), erstellt: serverTimestamp(), von: S.email, ...(rolle === 'trainer' ? { rolle } : {}) });
   await b.commit();
 }
 function showBeitritt(user, msg = '') {
   zeigeBereich('app'); $('#nav').hidden = true;
-  $('#app').innerHTML = `<div class="login"><h2>${esc(S.team.name)} beitreten</h2>
-    <p>Du wurdest zu <b>${esc(S.team.name)}</b> eingeladen. Angemeldet als <b>${esc(S.email)}</b>.</p>
+  const alsTrainer = QS.get('als') === 'trainer';
+  $('#app').innerHTML = `<div class="login"><h2>${esc(S.team.name)} beitreten${alsTrainer ? ' (Trainer)' : ''}</h2>
+    <p>Du wurdest ${alsTrainer ? 'als <b>Trainer</b> ' : ''}zu <b>${esc(S.team.name)}</b> eingeladen. Angemeldet als <b>${esc(S.email)}</b>.</p>
     <form id="bf" class="f"><label class="w">Dein Name<input name="name" required value="${esc(user.displayName || '')}" autocomplete="name"></label>
     <label class="w">Trikotnummer (optional)<input name="nr" inputmode="numeric"></label>
     <div class="w err">${esc(msg)}</div>
@@ -1477,12 +1529,14 @@ function showBeitritt(user, msg = '') {
     e.preventDefault(); e.stopPropagation();
     const f = Object.fromEntries(new FormData(e.target)), name = f.name.trim().slice(0, 60), nr = f.nr.trim().slice(0, 3);
     const { doc, writeBatch } = fb.fs, b = writeBatch(fb.db), mid = 'link-' + user.uid, code = QS.get('einladung');
-    b.set(doc(fb.db, 'teams', TEAM, 'zugang', S.email), { email: S.email, rolle: 'mitglied', mitglied: mid, einladung: code });
-    b.set(doc(fb.db, 'teams', TEAM, 'beitritte', mid), { name, nr });
-    b.set(doc(fb.db, 'users', S.email, 'teams', TEAM), { rolle: 'mitglied', mitglied: mid });
+    const rolle = alsTrainer ? 'trainer' : 'mitglied';
+    b.set(doc(fb.db, 'teams', TEAM, 'zugang', S.email), { email: S.email, rolle, mitglied: mid, einladung: code });
+    b.set(doc(fb.db, 'teams', TEAM, 'beitritte', mid), { name, nr, ...(alsTrainer ? { rolle: 'Trainer' } : {}) });
+    b.set(doc(fb.db, 'users', S.email, 'teams', TEAM), { rolle, mitglied: mid });
+    if (alsTrainer) b.update(doc(fb.db, 'teams', TEAM, 'einladungen', code), { aktiv: false, genutzt: S.email });
     try {
       await b.commit();
-      QS.delete('einladung'); history.replaceState(null, '', '?' + QS.toString());
+      QS.delete('einladung'); QS.delete('als'); history.replaceState(null, '', '?' + QS.toString());
       angemeldet(user);
     } catch (err) {
       console.error(err);
