@@ -1,0 +1,212 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Weddinger Wiesel//WieselPlus//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wiesel mU18
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:g2964841@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260920T180000
+DTEND;TZID=Europe/Berlin:20260920T200000
+SUMMARY:🏀 Hellas Basket 1 – Weddinger Wiesel 1 (0:20)
+LOCATION:Gritznerstraße\, oben\, Gritznerstraße 21\, 12163 Berlin
+DESCRIPTION:mu18 Bezirksliga A · 2. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964853@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260927T170000
+DTEND;TZID=Europe/Berlin:20260927T190000
+SUMMARY:🏀 Weddinger Wiesel 1 – Berlin Tiger 3 (105:48)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu18 Bezirksliga A · 3. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964869@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261011T140000
+DTEND;TZID=Europe/Berlin:20261011T160000
+SUMMARY:🏀 Weddinger Wiesel 1 – BG Zehlendorf 3 (59:69)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu18 Bezirksliga A · 5. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964874@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261018T120000
+DTEND;TZID=Europe/Berlin:20261018T140000
+SUMMARY:🏀 SC Siemensstadt 1 – Weddinger Wiesel 1 (77:74)
+LOCATION:Goldbeckweg\, Goldbeckweg 8-14\, 13599 Berlin
+DESCRIPTION:mu18 Bezirksliga A · 7. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964871@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261108T170000
+DTEND;TZID=Europe/Berlin:20261108T190000
+SUMMARY:🏀 Weddinger Wiesel 1 – Berlin Baskets 2 (103:48)
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:mu18 Bezirksliga A · 6. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964878@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261121T180000
+DTEND;TZID=Europe/Berlin:20261121T200000
+SUMMARY:🏀 TuS Lichterfelde 2 – Weddinger Wiesel 1 (0:20)
+LOCATION:Ringstraße (Lichterfelde)\, Ringstraße 2\, 12203 Berlin
+DESCRIPTION:mu18 Bezirksliga A · 8. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964882@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261129T100000
+DTEND;TZID=Europe/Berlin:20261129T120000
+SUMMARY:🏀 Weddinger Wiesel 1 – Hellas Basket 1 (139:38)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu18 Bezirksliga A · 9. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964888@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261206T170000
+DTEND;TZID=Europe/Berlin:20261206T190000
+SUMMARY:🏀 Berlin Tiger 3 – Weddinger Wiesel 1 (69:89)
+LOCATION:Nostitzstraße (unten)\, Nostitzstraße 60\, 10961 Berlin
+DESCRIPTION:mu18 Bezirksliga A · 10. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964890@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261213T140000
+DTEND;TZID=Europe/Berlin:20261213T160000
+SUMMARY:ABGESAGT: 🏀 Weddinger Wiesel 1 – TSV Rudow 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu18 Bezirksliga A · 11. Spieltag · Heimspiel
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963410@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270109T190000
+DTEND;TZID=Europe/Berlin:20270109T210000
+SUMMARY:🏀 Weddinger Wiesel 1 – DBV Charlottenburg 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu18 Landesliga B · 13. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963425@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270117T140000
+DTEND;TZID=Europe/Berlin:20270117T160000
+SUMMARY:🏀 FREIBEUTER 2010 2 – Weddinger Wiesel 1
+LOCATION:Pufendorfstraße\, Pufendorfstraße 10\, 10249 Berlin
+DESCRIPTION:mu18 Landesliga B · 14. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963437@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270124T180000
+DTEND;TZID=Europe/Berlin:20270124T200000
+SUMMARY:🏀 BBC 90 Köpenick 1 – Weddinger Wiesel 1
+LOCATION:Helmholtzstraße\, Helmholtzstraße 37\, 12459 Berlin
+DESCRIPTION:mu18 Landesliga B · 15. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963464@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270214T120000
+DTEND;TZID=Europe/Berlin:20270214T140000
+SUMMARY:🏀 Weddinger Wiesel 1 – Berlin Baskets 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu18 Landesliga B · 16. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963467@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270219T200000
+DTEND;TZID=Europe/Berlin:20270219T220000
+SUMMARY:🏀 Einheit Pankow 1 – Weddinger Wiesel 1
+LOCATION:Arnouxstraße\, Arnouxstraße 18\, 13127 Berlin
+DESCRIPTION:mu18 Landesliga B · 17. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963485@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270228T120000
+DTEND;TZID=Europe/Berlin:20270228T140000
+SUMMARY:🏀 Weddinger Wiesel 1 – TuS Neukölln 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu18 Landesliga B · 18. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963353@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270307T173000
+DTEND;TZID=Europe/Berlin:20270307T193000
+SUMMARY:🏀 ALBA Gropiusstadt 4 – Weddinger Wiesel 1
+LOCATION:Efeuweg (oben)\, Efeuweg 28\, 12357 Berlin
+DESCRIPTION:mu18 Landesliga B · 10. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963385@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270314T170000
+DTEND;TZID=Europe/Berlin:20270314T190000
+SUMMARY:🏀 Weddinger Wiesel 1 – Basket Dragons Marzahn 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu18 Landesliga B · 11. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963395@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270410T160000
+DTEND;TZID=Europe/Berlin:20270410T180000
+SUMMARY:🏀 BASS Südwest 1 – Weddinger Wiesel 1
+LOCATION:Seydlitzstraße\, Seydlitzstraße 30\, 12249 Berlin
+DESCRIPTION:mu18 Landesliga B · 12. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:omu18-1-1-1830-Pankstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261214T183000
+DTEND;TZID=Europe/Berlin:20261214T200000
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Training mU18
+LOCATION:Pankstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:omu18-1-3-1900-Wiesenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261216T190000
+DTEND;TZID=Europe/Berlin:20261216T203000
+RRULE:FREQ=WEEKLY;BYDAY=WE
+SUMMARY:Training mU18
+LOCATION:Wiesenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+END:VCALENDAR

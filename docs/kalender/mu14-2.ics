@@ -1,0 +1,212 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Weddinger Wiesel//WieselPlus//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wiesel mU14-2
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:g2966224@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260913T120000
+DTEND;TZID=Europe/Berlin:20260913T140000
+SUMMARY:🏀 Weddinger Wiesel 2 – VfL Lichtenrade 1 (0:20)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu14 Landesliga B · 1. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966246@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260927T130000
+DTEND;TZID=Europe/Berlin:20260927T150000
+SUMMARY:🏀 Weddinger Wiesel 2 – Berlin Baskets 1 (77:42)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu14 Landesliga B · 3. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966250@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261004T130000
+DTEND;TZID=Europe/Berlin:20261004T150000
+SUMMARY:🏀 Berlin Tiger 3 – Weddinger Wiesel 2 (52:62)
+LOCATION:Geibelstraße\, Geibelstraße 12\, 10961 Berlin
+DESCRIPTION:mu14 Landesliga B · 4. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966264@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261010T110000
+DTEND;TZID=Europe/Berlin:20261010T130000
+SUMMARY:🏀 Weddinger Wiesel 2 – ALBA Gropiusstadt 7 (45:51)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu14 Landesliga B · 5. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966234@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261101T120000
+DTEND;TZID=Europe/Berlin:20261101T140000
+SUMMARY:🏀 SSV Lok Bernau 2 – Weddinger Wiesel 2 (96:41)
+LOCATION:Erich-Wünsch-Halle\, Heinersdorfer Str. 52\, 16321 Bernau
+DESCRIPTION:mu14 Landesliga B · 2. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966270@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261108T110000
+DTEND;TZID=Europe/Berlin:20261108T130000
+SUMMARY:🏀 Friedenauer TSC 1 – Weddinger Wiesel 2 (104:23)
+LOCATION:Münchener Straße\, oben\, Münchener Straße 49\, 10779 Berlin
+DESCRIPTION:mu14 Landesliga B · 6. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966282@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261114T100000
+DTEND;TZID=Europe/Berlin:20261114T120000
+SUMMARY:🏀 Weddinger Wiesel 2 – BASS Südwest 2 (40:53)
+LOCATION:Lippstädter Straße 5\, unten\, Lippstädter Straße 5\, 12207 B
+ erlin
+DESCRIPTION:mu14 Landesliga B · 7. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966298@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261122T090000
+DTEND;TZID=Europe/Berlin:20261122T110000
+SUMMARY:🏀 Weddinger Wiesel 2 – BC Lions Moabit 1 (52:72)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu14 Landesliga B · 8. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966300@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261128T140000
+DTEND;TZID=Europe/Berlin:20261128T160000
+SUMMARY:🏀 ALBA Berlin 6 (wbl.) – Weddinger Wiesel 2 (44:81)
+LOCATION:Knaackstraße\, Knaackstraße 67\, 10435 Berlin
+DESCRIPTION:mu14 Landesliga B · 9. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966341@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261219T130000
+DTEND;TZID=Europe/Berlin:20261219T150000
+SUMMARY:🏀 Berlin Baskets 1 – Weddinger Wiesel 2
+LOCATION:Mittelstraße\, Mittelstraße 11\, 13055 Berlin
+DESCRIPTION:mu14 Landesliga B · 12. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966347@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270110T120000
+DTEND;TZID=Europe/Berlin:20270110T140000
+SUMMARY:🏀 Weddinger Wiesel 2 – Berlin Tiger 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu14 Landesliga B · 13. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966369@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270117T153000
+DTEND;TZID=Europe/Berlin:20270117T173000
+SUMMARY:🏀 ALBA Gropiusstadt 7 – Weddinger Wiesel 2
+LOCATION:Efeuweg (oben)\, Efeuweg 28\, 12357 Berlin
+DESCRIPTION:mu14 Landesliga B · 14. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966378@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270123T120000
+DTEND;TZID=Europe/Berlin:20270123T140000
+SUMMARY:🏀 Weddinger Wiesel 2 – TuS Lichterfelde 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu14 Landesliga B · 15. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966390@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270213T140000
+DTEND;TZID=Europe/Berlin:20270213T160000
+SUMMARY:🏀 BASS Südwest 2 – Weddinger Wiesel 2
+LOCATION:Barbarastraße\, Barbarastraße 9\, 12249 Berlin
+DESCRIPTION:mu14 Landesliga B · 16. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966407@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270220T140000
+DTEND;TZID=Europe/Berlin:20270220T160000
+SUMMARY:🏀 BC Lions Moabit 1 – Weddinger Wiesel 2
+LOCATION:Gerhardtstraße\, Gerhardtstraße 3\, 10557 Berlin
+DESCRIPTION:mu14 Landesliga B · 17. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966409@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270227T160000
+DTEND;TZID=Europe/Berlin:20270227T180000
+SUMMARY:🏀 Weddinger Wiesel 2 – ALBA Berlin 6 (wbl.)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu14 Landesliga B · 18. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966314@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270307T100000
+DTEND;TZID=Europe/Berlin:20270307T120000
+SUMMARY:🏀 VfL Lichtenrade 1 – Weddinger Wiesel 2
+LOCATION:Lutherstraße 30\, oben\, Lutherstraße 30\, 12305 Berlin
+DESCRIPTION:mu14 Landesliga B · 10. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966324@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270313T140000
+DTEND;TZID=Europe/Berlin:20270313T160000
+SUMMARY:🏀 Weddinger Wiesel 2 – BBC 90 Köpenick 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu14 Landesliga B · 11. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:omu14-2-1-1830-ReinickendorferStrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261214T183000
+DTEND;TZID=Europe/Berlin:20261214T200000
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Training mU14-2
+LOCATION:Reinickendorfer Straße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:omu14-2-3-1700-SwinemnderStrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261216T170000
+DTEND;TZID=Europe/Berlin:20261216T183000
+RRULE:FREQ=WEEKLY;BYDAY=WE
+SUMMARY:Training mU14-2
+LOCATION:Swinemünder Straße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,187 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Weddinger Wiesel//WieselPlus//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wiesel mU10 N
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:g2967767@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260912T110000
+DTEND;TZID=Europe/Berlin:20260912T130000
+SUMMARY:🏀 Weddinger Wiesel 2 – Berlin Tiger 2
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u10 Anfänger 2 · 1. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2967770@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260920T100000
+DTEND;TZID=Europe/Berlin:20260920T120000
+SUMMARY:🏀 FREIBEUTER 2010 1 – Weddinger Wiesel 2
+LOCATION:Palisadenstraße\, oben\, Palisadenstraße 76\, 10243 Berlin
+DESCRIPTION:Mini u10 Anfänger 2 · 2. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2967782@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260927T113000
+DTEND;TZID=Europe/Berlin:20260927T133000
+SUMMARY:🏀 Weddinger Wiesel 2 – Viktoria Mitte 2
+LOCATION:Adalbertstraße\, oben\, Adalbertstraße 53\, 10179 Berlin
+DESCRIPTION:Mini u10 Anfänger 2 · 4. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2967777@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261004T150000
+DTEND;TZID=Europe/Berlin:20261004T170000
+SUMMARY:🏀 Einheit Pankow 2 – Weddinger Wiesel 2
+LOCATION:Hauptstraße (Halle 2)\, Hauptstraße 66\, 13127 Berlin
+DESCRIPTION:Mini u10 Anfänger 2 · 3. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2967792@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261108T140000
+DTEND;TZID=Europe/Berlin:20261108T160000
+SUMMARY:🏀 SSV Lok Bernau 2 – Weddinger Wiesel 2
+LOCATION:Bernau - Zepernicker Chaussee\, Zepernicker Chaussee 22\, 16321 B
+ ernau bei Berlin
+DESCRIPTION:Mini u10 Anfänger 2 · 5. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2967794@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261114T110000
+DTEND;TZID=Europe/Berlin:20261114T130000
+SUMMARY:🏀 Weddinger Wiesel 2 – Weddinger Wiesel 3 (wbl.)
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u10 Anfänger 2 · 6. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2967800@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261122T113000
+DTEND;TZID=Europe/Berlin:20261122T133000
+SUMMARY:🏀 Berlin Baskets 1 – Weddinger Wiesel 2
+LOCATION:Bernhard-Bästlein-Straße\, Bernhard-Bästlein-Straße 56\, 1036
+ 7 Berlin
+DESCRIPTION:Mini u10 Anfänger 2 · 7. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2967807@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261128T090000
+DTEND;TZID=Europe/Berlin:20261128T110000
+SUMMARY:🏀 Weddinger Wiesel 2 – Viktoria Mitte 3
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u10 Anfänger 2 · 8. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2967812@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261205T113000
+DTEND;TZID=Europe/Berlin:20261205T133000
+SUMMARY:🏀 TuS Neukölln 1 – Weddinger Wiesel 2
+LOCATION:Albert-Schweitzer-Platz\, Karl-Marx-Straße 14\, 12043 Berlin
+DESCRIPTION:Mini u10 Anfänger 2 · 9. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968324@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270109T110000
+DTEND;TZID=Europe/Berlin:20270109T130000
+SUMMARY:🏀 Weddinger Wiesel 2 – BBC 90 Köpenick 2
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u10 Neulinge · 10. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968332@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270116T133000
+DTEND;TZID=Europe/Berlin:20270116T153000
+SUMMARY:🏀 Berlin Baskets 2 – Weddinger Wiesel 2
+LOCATION:Bernhard-Bästlein-Straße\, Bernhard-Bästlein-Straße 56\, 1036
+ 7 Berlin
+DESCRIPTION:Mini u10 Neulinge · 11. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968338@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270123T090000
+DTEND;TZID=Europe/Berlin:20270123T110000
+SUMMARY:🏀 Weddinger Wiesel 2 – DBV Charlottenburg 4
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u10 Neulinge · 12. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968346@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270213T110000
+DTEND;TZID=Europe/Berlin:20270213T130000
+SUMMARY:🏀 Weddinger Wiesel 2 – CITY Basket Berlin 2 (wbl.)
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u10 Neulinge · 13. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968352@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270221T110000
+DTEND;TZID=Europe/Berlin:20270221T130000
+SUMMARY:🏀 Berlin Tiger 3 – Weddinger Wiesel 2
+LOCATION:Nostitzstraße (unten)\, Nostitzstraße 60\, 10961 Berlin
+DESCRIPTION:Mini u10 Neulinge · 14. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968354@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270227T120000
+DTEND;TZID=Europe/Berlin:20270227T140000
+SUMMARY:🏀 BBC 90 Köpenick 2 – Weddinger Wiesel 2
+LOCATION:Helmholtzstraße\, Helmholtzstraße 37\, 12459 Berlin
+DESCRIPTION:Mini u10 Neulinge · 15. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:omu10-n-1-1600-Boyenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261214T160000
+DTEND;TZID=Europe/Berlin:20261214T173000
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Training mU10 N
+LOCATION:Boyenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:omu10-n-1-1600-PutbusserStrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261214T160000
+DTEND;TZID=Europe/Berlin:20261214T173000
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Training mU10 N
+LOCATION:Putbusser Straße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+END:VCALENDAR

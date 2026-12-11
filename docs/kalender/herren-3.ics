@@ -1,0 +1,220 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Weddinger Wiesel//WieselPlus//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wiesel Herren 3
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:g2962357@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260927T183000
+DTEND;TZID=Europe/Berlin:20260927T203000
+SUMMARY:🏀 Vgg. Adler 1912 1 – Weddinger Wiesel 3 (62:48)
+LOCATION:Manteuffelstraße 79\, Manteuffelstraße 79\, 10999 Berlin
+DESCRIPTION:Herren Bezirksliga A · 3. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962375@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261004T160000
+DTEND;TZID=Europe/Berlin:20261004T180000
+SUMMARY:🏀 BC ASKA 1 – Weddinger Wiesel 3 (84:62)
+LOCATION:Burgemeisterstraße\, Burgemeisterstraße 70\, 12103 Berlin
+DESCRIPTION:Herren Bezirksliga A · 4. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962397@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261011T160000
+DTEND;TZID=Europe/Berlin:20261011T180000
+SUMMARY:🏀 Weddinger Wiesel 3 – BG Zehlendorf 4 (40:58)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Bezirksliga A · 5. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962422@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261108T160000
+DTEND;TZID=Europe/Berlin:20261108T180000
+SUMMARY:🏀 DBV Charlottenburg 7 – Weddinger Wiesel 3 (63:94)
+LOCATION:Leistikowstraße\, Leistikowstraße 7\, 14050 Berlin
+DESCRIPTION:Herren Bezirksliga A · 6. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962449@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261115T180000
+DTEND;TZID=Europe/Berlin:20261115T200000
+SUMMARY:🏀 Weddinger Wiesel 3 – BC Lions Moabit 4 (92:50)
+LOCATION:Wichertstraße\, oben\, Wichertstraße 25\, 10439 Berlin
+DESCRIPTION:Herren Bezirksliga A · 7. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962479@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261122T160000
+DTEND;TZID=Europe/Berlin:20261122T180000
+SUMMARY:🏀 Hellas Basket 1 – Weddinger Wiesel 3 (78:57)
+LOCATION:Gritznerstraße\, oben\, Gritznerstraße 21\, 12163 Berlin
+DESCRIPTION:Herren Bezirksliga A · 8. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962507@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261129T160000
+DTEND;TZID=Europe/Berlin:20261129T180000
+SUMMARY:🏀 Weddinger Wiesel 3 – Berlin Tiger 2 (85:74)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Bezirksliga A · 9. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962536@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261206T160000
+DTEND;TZID=Europe/Berlin:20261206T180000
+SUMMARY:🏀 Weddinger Wiesel 3 – SV Neukölln 09 2 (74:54)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Bezirksliga A · 10. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962565@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261212T120000
+DTEND;TZID=Europe/Berlin:20261212T140000
+SUMMARY:🏀 Pfeffersport 2 – Weddinger Wiesel 3
+LOCATION:Malmöer Straße\, Malmöer Straße 8\, 10439 Berlin
+DESCRIPTION:Herren Bezirksliga A · 11. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962624@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270110T160000
+DTEND;TZID=Europe/Berlin:20270110T180000
+SUMMARY:🏀 Weddinger Wiesel 3 – BC ASKA 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Bezirksliga A · 13. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962654@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270117T193000
+DTEND;TZID=Europe/Berlin:20270117T213000
+SUMMARY:🏀 BG Zehlendorf 4 – Weddinger Wiesel 3
+LOCATION:Teltower Damm (alt)\, Teltower Damm 87\, 14167 Berlin
+DESCRIPTION:Herren Bezirksliga A · 14. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962682@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270124T160000
+DTEND;TZID=Europe/Berlin:20270124T180000
+SUMMARY:🏀 Weddinger Wiesel 3 – DBV Charlottenburg 7
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Bezirksliga A · 15. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962337@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270207T160000
+DTEND;TZID=Europe/Berlin:20270207T180000
+SUMMARY:🏀 Weddinger Wiesel 3 – Pfeffersport 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Bezirksliga A · 2. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962704@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270214T133000
+DTEND;TZID=Europe/Berlin:20270214T153000
+SUMMARY:🏀 BC Lions Moabit 4 – Weddinger Wiesel 3
+LOCATION:Alt-Moabit\, Alt-Moabit 10\, 10557 Berlin
+DESCRIPTION:Herren Bezirksliga A · 16. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962723@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270221T160000
+DTEND;TZID=Europe/Berlin:20270221T180000
+SUMMARY:🏀 Weddinger Wiesel 3 – Hellas Basket 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Bezirksliga A · 17. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962741@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270228T170000
+DTEND;TZID=Europe/Berlin:20270228T190000
+SUMMARY:🏀 Berlin Tiger 2 – Weddinger Wiesel 3
+LOCATION:Geibelstraße\, Geibelstraße 12\, 10961 Berlin
+DESCRIPTION:Herren Bezirksliga A · 18. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962318@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270306T120000
+DTEND;TZID=Europe/Berlin:20270306T140000
+SUMMARY:🏀 SV Neukölln 09 2 – Weddinger Wiesel 3
+LOCATION:Drorystraße\, Drorystraße 3\, 12055 Berlin
+DESCRIPTION:Herren Bezirksliga A · 1. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962596@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270320T180000
+DTEND;TZID=Europe/Berlin:20270320T200000
+SUMMARY:🏀 Weddinger Wiesel 3 – Vgg. Adler 1912 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Bezirksliga A · 12. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:k2963774@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261213T190000
+DTEND;TZID=Europe/Berlin:20261213T210000
+SUMMARY:Kampfgericht: Weddinger Wiesel 4 – Berlin Tiger 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Kreisliga B)
+END:VEVENT
+BEGIN:VEVENT
+UID:oherren-3-2-2000-Pankstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261215T200000
+DTEND;TZID=Europe/Berlin:20261215T213000
+RRULE:FREQ=WEEKLY;BYDAY=TU
+SUMMARY:Training Herren 3
+LOCATION:Pankstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:oherren-3-5-2030-Wiesenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261211T203000
+DTEND;TZID=Europe/Berlin:20261211T220000
+RRULE:FREQ=WEEKLY;BYDAY=FR
+SUMMARY:Training Herren 3
+LOCATION:Wiesenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,231 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Weddinger Wiesel//WieselPlus//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wiesel Herren 4
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:g2963617@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260927T193000
+DTEND;TZID=Europe/Berlin:20260927T213000
+SUMMARY:🏀 BG Zehlendorf 5 – Weddinger Wiesel 4 (44:63)
+LOCATION:Teltower Damm (alt)\, Teltower Damm 87\, 14167 Berlin
+DESCRIPTION:Herren Kreisliga B · 3. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963640@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261003T170000
+DTEND;TZID=Europe/Berlin:20261003T190000
+SUMMARY:🏀 Weddinger Wiesel 4 – SV Neukölln 09 3 (44:56)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Kreisliga B · 4. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963653@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261010T200000
+DTEND;TZID=Europe/Berlin:20261010T220000
+SUMMARY:🏀 ALBA Berlin 7 – Weddinger Wiesel 4 (67:46)
+LOCATION:Adalbertstraße\, unten\, Adalbertstraße 53\, 10179 Berlin
+DESCRIPTION:Herren Kreisliga B · 5. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963702@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261122T180000
+DTEND;TZID=Europe/Berlin:20261122T200000
+SUMMARY:🏀 BC ASKA 2 – Weddinger Wiesel 4 (57:74)
+LOCATION:Burgemeisterstraße\, Burgemeisterstraße 70\, 12103 Berlin
+DESCRIPTION:Herren Kreisliga B · 8. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963737@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261128T160000
+DTEND;TZID=Europe/Berlin:20261128T180000
+SUMMARY:🏀 Weddinger Wiesel 4 – Pfeffersport 4 (0:20)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Kreisliga B · 9. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963752@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261205T120000
+DTEND;TZID=Europe/Berlin:20261205T140000
+SUMMARY:ABGESAGT: 🏀 TSV Rudow 2 – Weddinger Wiesel 4
+LOCATION:Lipschitzallee\, Lipschitzallee 25\, 12351 Berlin
+DESCRIPTION:Herren Kreisliga B · 10. Spieltag · Auswärtsspiel
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963774@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261213T190000
+DTEND;TZID=Europe/Berlin:20261213T210000
+SUMMARY:🏀 Weddinger Wiesel 4 – Berlin Tiger 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Kreisliga B · 11. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963794@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261219T160000
+DTEND;TZID=Europe/Berlin:20261219T180000
+SUMMARY:🏀 Weddinger Wiesel 4 – Berliner SV 92 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Kreisliga B · 12. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963824@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270116T150000
+DTEND;TZID=Europe/Berlin:20270116T170000
+SUMMARY:🏀 Weddinger Wiesel 4 – BG Zehlendorf 5
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Kreisliga B · 14. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963847@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270123T140000
+DTEND;TZID=Europe/Berlin:20270123T160000
+SUMMARY:🏀 SV Neukölln 09 3 – Weddinger Wiesel 4
+LOCATION:Drorystraße\, Drorystraße 3\, 12055 Berlin
+DESCRIPTION:Herren Kreisliga B · 15. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963676@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270131T140000
+DTEND;TZID=Europe/Berlin:20270131T160000
+SUMMARY:🏀 Weddinger Wiesel 4 – SCB Friedrichsfelde 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Kreisliga B · 6. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963859@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270206T140000
+DTEND;TZID=Europe/Berlin:20270206T160000
+SUMMARY:🏀 Weddinger Wiesel 4 – ALBA Berlin 7
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Kreisliga B · 16. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963883@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270221T160000
+DTEND;TZID=Europe/Berlin:20270221T180000
+SUMMARY:🏀 SCB Friedrichsfelde 1 – Weddinger Wiesel 4
+LOCATION:Erich-Kurz-Straße\, Erich-Kurz-Straße 6\, 10319 Berlin
+DESCRIPTION:Herren Kreisliga B · 17. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963900@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270228T180000
+DTEND;TZID=Europe/Berlin:20270228T200000
+SUMMARY:🏀 Weddinger Wiesel 4 – BC Lions Moabit 6
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Kreisliga B · 18. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963917@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270307T180000
+DTEND;TZID=Europe/Berlin:20270307T200000
+SUMMARY:🏀 Weddinger Wiesel 4 – BC ASKA 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Kreisliga B · 19. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963961@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270313T153000
+DTEND;TZID=Europe/Berlin:20270313T173000
+SUMMARY:🏀 Pfeffersport 4 – Weddinger Wiesel 4
+LOCATION:Malmöer Straße\, Malmöer Straße 8\, 10439 Berlin
+DESCRIPTION:Herren Kreisliga B · 20. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963690@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270320T160000
+DTEND;TZID=Europe/Berlin:20270320T180000
+SUMMARY:🏀 BC Lions Moabit 6 – Weddinger Wiesel 4
+LOCATION:Alt-Moabit\, Alt-Moabit 10\, 10557 Berlin
+DESCRIPTION:Herren Kreisliga B · 7. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963984@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270410T160000
+DTEND;TZID=Europe/Berlin:20270410T180000
+SUMMARY:ABGESAGT: 🏀 Weddinger Wiesel 4 – TSV Rudow 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Kreisliga B · 21. Spieltag · Heimspiel
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964019@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270418T190000
+DTEND;TZID=Europe/Berlin:20270418T210000
+SUMMARY:🏀 Berlin Tiger 3 – Weddinger Wiesel 4
+LOCATION:Nostitzstraße (unten)\, Nostitzstraße 60\, 10961 Berlin
+DESCRIPTION:Herren Kreisliga B · 22. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963588@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270425T170000
+DTEND;TZID=Europe/Berlin:20270425T190000
+SUMMARY:🏀 Berliner SV 92 1 – Weddinger Wiesel 4
+LOCATION:Emser Straße\, oben\, Emser Straße 52\, 10719 Berlin
+DESCRIPTION:Herren Kreisliga B · 1. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:oherren-4-1-2030-Boyenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261214T203000
+DTEND;TZID=Europe/Berlin:20261214T220000
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Training Herren 4
+LOCATION:Boyenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:oherren-4-3-2000-Pankstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261216T200000
+DTEND;TZID=Europe/Berlin:20261216T213000
+RRULE:FREQ=WEEKLY;BYDAY=WE
+SUMMARY:Training Herren 4
+LOCATION:Pankstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+END:VCALENDAR

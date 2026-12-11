@@ -42,3 +42,8 @@ E-Mail-Adressen sehen nur Trainer und Admins.
 6. Projekteinstellungen → Allgemein → Meine Apps → Web-App (`</>`) registrieren → das `firebaseConfig`-Objekt in `docs/firebase-config.js` statt `null` eintragen.
 
 Danach: App öffnen, mit derselben Adresse wie in Schritt 5 anmelden, Team wählen, unter „Kader“ die Trainer mit E-Mail und Trainer-Haken eintragen. Die Trainer tragen dann ihre Spieler ein.
+
+## Kalender-Abo und App
+
+- `ical.mjs` schreibt nach jedem Abruf `docs/kalender/<kürzel>.ics` (Spiele, Trainingszeiten, Kampfgericht – nur öffentliche Daten). In der App unter Termine → „Kalender“.
+- WieselPlus ist eine installierbare Web-App (`manifest.webmanifest`, `sw.js`): oben „App“ zeigt, wie man sie auf den Startbildschirm legt.

@@ -1,0 +1,249 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Weddinger Wiesel//WieselPlus//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wiesel Damen 3
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:g2961890@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260927T190000
+DTEND;TZID=Europe/Berlin:20260927T210000
+SUMMARY:🏀 Weddinger Wiesel 3 – Vgg. Adler 1912 2 (27:74)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Damen Bezirksliga · 3. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2961902@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261010T130000
+DTEND;TZID=Europe/Berlin:20261010T150000
+SUMMARY:🏀 Weddinger Wiesel 3 – BC ASKA 1 (63:25)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Damen Bezirksliga · 5. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2961891@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261018T170000
+DTEND;TZID=Europe/Berlin:20261018T190000
+SUMMARY:🏀 Friedenauer TSC 2 – Weddinger Wiesel 3 (23:35)
+LOCATION:Baumeisterstraße\, Otzenstraße 16\, 12159 Berlin
+DESCRIPTION:Damen Bezirksliga · 4. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2961882@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261101T180000
+DTEND;TZID=Europe/Berlin:20261101T200000
+SUMMARY:🏀 BC Lichterfelde 1 – Weddinger Wiesel 3 (62:36)
+LOCATION:Moltkestraße\, Moltkestraße 25\, 12203 Berlin
+DESCRIPTION:Damen Bezirksliga · 2. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2961909@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261108T150000
+DTEND;TZID=Europe/Berlin:20261108T170000
+SUMMARY:🏀 Weddinger Wiesel 3 – TSC Spandau 1 (27:36)
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Damen Bezirksliga · 6. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2961917@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261115T163000
+DTEND;TZID=Europe/Berlin:20261115T183000
+SUMMARY:🏀 Vgg. Adler 1912 3 – Weddinger Wiesel 3 (39:34)
+LOCATION:Manteuffelstraße 79\, Manteuffelstraße 79\, 10999 Berlin
+DESCRIPTION:Damen Bezirksliga · 7. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2961936@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261122T190000
+DTEND;TZID=Europe/Berlin:20261122T210000
+SUMMARY:🏀 Weddinger Wiesel 3 – SV Neukölln 09 1 (43:16)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Damen Bezirksliga · 8. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2961942@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261129T183000
+DTEND;TZID=Europe/Berlin:20261129T203000
+SUMMARY:🏀 CITY Basket Berlin 3 – Weddinger Wiesel 3 (70:35)
+LOCATION:Schillerstraße\, oben\, Schillerstraße 121\, 10625 Berlin
+DESCRIPTION:Damen Bezirksliga · 9. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2961967@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261205T140000
+DTEND;TZID=Europe/Berlin:20261205T160000
+SUMMARY:🏀 Weddinger Wiesel 3 – BC Lions Moabit 2 (44:20)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Damen Bezirksliga · 10. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2961976@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261213T120000
+DTEND;TZID=Europe/Berlin:20261213T140000
+SUMMARY:🏀 BASS Berlin 3 – Weddinger Wiesel 3
+LOCATION:Lippstädter Straße 5\, oben\, Lippstädter Straße 5\, 12207 Be
+ rlin
+DESCRIPTION:Damen Bezirksliga · 11. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962003@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261220T140000
+DTEND;TZID=Europe/Berlin:20261220T160000
+SUMMARY:ABGESAGT: 🏀 TuS Lichterfelde 3 – Weddinger Wiesel 3
+LOCATION:Moltkestraße\, Moltkestraße 25\, 12203 Berlin
+DESCRIPTION:Damen Bezirksliga · 12. Spieltag · Auswärtsspiel
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962016@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270110T180000
+DTEND;TZID=Europe/Berlin:20270110T200000
+SUMMARY:🏀 Weddinger Wiesel 3 – BC Lichterfelde 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Damen Bezirksliga · 13. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962040@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270117T183000
+DTEND;TZID=Europe/Berlin:20270117T203000
+SUMMARY:🏀 Vgg. Adler 1912 2 – Weddinger Wiesel 3
+LOCATION:Manteuffelstraße 79\, Manteuffelstraße 79\, 10999 Berlin
+DESCRIPTION:Damen Bezirksliga · 14. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962043@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270123T160000
+DTEND;TZID=Europe/Berlin:20270123T180000
+SUMMARY:🏀 Weddinger Wiesel 3 – Friedenauer TSC 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Damen Bezirksliga · 15. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962077@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270214T140000
+DTEND;TZID=Europe/Berlin:20270214T160000
+SUMMARY:🏀 BC ASKA 1 – Weddinger Wiesel 3
+LOCATION:Burgemeisterstraße\, Burgemeisterstraße 70\, 12103 Berlin
+DESCRIPTION:Damen Bezirksliga · 16. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962092@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270220T154500
+DTEND;TZID=Europe/Berlin:20270220T174500
+SUMMARY:🏀 TSC Spandau 1 – Weddinger Wiesel 3
+LOCATION:Staakener Feldstraße\, Staakener Feldstraße 6-8\, 13591 Berlin
+DESCRIPTION:Damen Bezirksliga · 17. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962106@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270227T180000
+DTEND;TZID=Europe/Berlin:20270227T200000
+SUMMARY:🏀 Weddinger Wiesel 3 – Vgg. Adler 1912 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Damen Bezirksliga · 18. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962139@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270306T100000
+DTEND;TZID=Europe/Berlin:20270306T120000
+SUMMARY:🏀 SV Neukölln 09 1 – Weddinger Wiesel 3
+LOCATION:Drorystraße\, Drorystraße 3\, 12055 Berlin
+DESCRIPTION:Damen Bezirksliga · 19. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962151@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270314T190000
+DTEND;TZID=Europe/Berlin:20270314T210000
+SUMMARY:🏀 Weddinger Wiesel 3 – CITY Basket Berlin 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Damen Bezirksliga · 20. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962188@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270403T160000
+DTEND;TZID=Europe/Berlin:20270403T180000
+SUMMARY:🏀 Weddinger Wiesel 3 – BASS Berlin 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Damen Bezirksliga · 22. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2962179@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270410T173000
+DTEND;TZID=Europe/Berlin:20270410T193000
+SUMMARY:🏀 BC Lions Moabit 2 – Weddinger Wiesel 3
+LOCATION:Alt-Moabit\, Alt-Moabit 10\, 10557 Berlin
+DESCRIPTION:Damen Bezirksliga · 21. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2961878@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270424T160000
+DTEND;TZID=Europe/Berlin:20270424T180000
+SUMMARY:🏀 Weddinger Wiesel 3 – BASS Südwest 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Damen Bezirksliga · 1. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:odamen-3-1-2030-Boyenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261214T203000
+DTEND;TZID=Europe/Berlin:20261214T220000
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Training Damen 3
+LOCATION:Boyenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:odamen-3-3-2000-ZechlinerStrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261216T200000
+DTEND;TZID=Europe/Berlin:20261216T213000
+RRULE:FREQ=WEEKLY;BYDAY=WE
+SUMMARY:Training Damen 3
+LOCATION:Zechliner Straße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+END:VCALENDAR

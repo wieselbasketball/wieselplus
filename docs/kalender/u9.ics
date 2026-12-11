@@ -1,0 +1,263 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Weddinger Wiesel//WieselPlus//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wiesel U9
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:g2966553@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260926T090000
+DTEND;TZID=Europe/Berlin:20260926T110000
+SUMMARY:🏀 Berliner SC 2 – Weddinger Wiesel 1
+LOCATION:Eisenzahnstraße\, oben\, Eisenzahnstraße 47-48\, 10709 Berlin
+DESCRIPTION:Mini u9 Anfänger · 2. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966580@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261108T120000
+DTEND;TZID=Europe/Berlin:20261108T140000
+SUMMARY:ABGESAGT: 🏀 DBV Charlottenburg 3 – Weddinger Wiesel 1
+LOCATION:Hanns-Braun-Straße (neu)\, Hanns-Braun-Straße 1\, 14053 Berlin
+DESCRIPTION:Mini u9 Anfänger · 5. Spieltag · Auswärtsspiel
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966601@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261114T090000
+DTEND;TZID=Europe/Berlin:20261114T110000
+SUMMARY:🏀 Weddinger Wiesel 1 – RedHawks Potsdam 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u9 Anfänger · 6. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966627@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261122T090000
+DTEND;TZID=Europe/Berlin:20261122T110000
+SUMMARY:🏀 VfB Hermsdorf 1 – Weddinger Wiesel 1
+LOCATION:Heidenheimer Straße\, Heidenheimer Straße 53-55\, 13467 Berlin
+DESCRIPTION:Mini u9 Anfänger · 7. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966639@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261128T090000
+DTEND;TZID=Europe/Berlin:20261128T110000
+SUMMARY:🏀 Weddinger Wiesel 1 – BC Lions Moabit 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u9 Anfänger · 8. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966663@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261205T100000
+DTEND;TZID=Europe/Berlin:20261205T120000
+SUMMARY:🏀 Basket Dragons Marzahn 1 – Weddinger Wiesel 1
+LOCATION:Liebensteiner Straße\, Liebensteiner Straße 24\, 12687 Berlin
+DESCRIPTION:Mini u9 Anfänger · 9. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966560@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261212T110000
+DTEND;TZID=Europe/Berlin:20261212T130000
+SUMMARY:🏀 Weddinger Wiesel 1 – Berlin Tiger 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u9 Anfänger · 3. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966542@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270110T140000
+DTEND;TZID=Europe/Berlin:20270110T160000
+SUMMARY:🏀 SSV Lok Bernau 2 – Weddinger Wiesel 1
+LOCATION:Bernau - Wasserturm\, Oranienburger Straße 1\, 16321 Bernau bei 
+ Berlin
+DESCRIPTION:Mini u9 Anfänger · 1. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966741@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270117T100000
+DTEND;TZID=Europe/Berlin:20270117T120000
+SUMMARY:ABGESAGT: 🏀 SSV Lok Bernau 3 – Weddinger Wiesel 1
+LOCATION:Bernau - Zepernicker Chaussee\, Zepernicker Chaussee 22\, 16321 B
+ ernau bei Berlin
+DESCRIPTION:Mini u9 Anfänger · 11. Spieltag · Auswärtsspiel
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966773@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270123T090000
+DTEND;TZID=Europe/Berlin:20270123T110000
+SUMMARY:🏀 Weddinger Wiesel 1 – CITY Basket Berlin 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u9 Anfänger · 12. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966815@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270214T120000
+DTEND;TZID=Europe/Berlin:20270214T140000
+SUMMARY:🏀 DBV Charlottenburg 2 – Weddinger Wiesel 1
+LOCATION:Schillerstraße\, oben\, Schillerstraße 121\, 10625 Berlin
+DESCRIPTION:Mini u9 Anfänger · 13. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966857@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270220T090000
+DTEND;TZID=Europe/Berlin:20270220T110000
+SUMMARY:🏀 Weddinger Wiesel 1 – SSV Lok Bernau 2
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u9 Anfänger · 14. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966913@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270227T110000
+DTEND;TZID=Europe/Berlin:20270227T130000
+SUMMARY:🏀 Weddinger Wiesel 1 – Berliner SC 2
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u9 Anfänger · 15. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966956@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270306T150000
+DTEND;TZID=Europe/Berlin:20270306T170000
+SUMMARY:🏀 Berlin Tiger 1 – Weddinger Wiesel 1
+LOCATION:Nostitzstraße (unten)\, Nostitzstraße 60\, 10961 Berlin
+DESCRIPTION:Mini u9 Anfänger · 16. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966996@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270314T140000
+DTEND;TZID=Europe/Berlin:20270314T160000
+SUMMARY:🏀 SV Empor Berlin 1 – Weddinger Wiesel 1
+LOCATION:Wichertstraße\, Wichertstraße 25\, 10439 Berlin
+DESCRIPTION:Mini u9 Anfänger · 17. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2967021@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270410T090000
+DTEND;TZID=Europe/Berlin:20270410T110000
+SUMMARY:ABGESAGT: 🏀 Weddinger Wiesel 1 – DBV Charlottenburg 3
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u9 Anfänger · 18. Spieltag · Heimspiel
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+UID:g2966687@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270417T110000
+DTEND;TZID=Europe/Berlin:20270417T130000
+SUMMARY:🏀 Weddinger Wiesel 1 – Einheit Pankow 2
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u9 Anfänger · 10. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:k2966560@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261212T110000
+DTEND;TZID=Europe/Berlin:20261212T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – Berlin Tiger 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini u9 Anfänger)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2966773@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270123T090000
+DTEND;TZID=Europe/Berlin:20270123T110000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – CITY Basket Berlin 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini u9 Anfänger)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2966857@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270220T090000
+DTEND;TZID=Europe/Berlin:20270220T110000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – SSV Lok Bernau 2
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini u9 Anfänger)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2966913@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270227T110000
+DTEND;TZID=Europe/Berlin:20270227T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – Berliner SC 2
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini u9 Anfänger)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2967021@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270410T090000
+DTEND;TZID=Europe/Berlin:20270410T110000
+SUMMARY:ABGESAGT: Kampfgericht: Weddinger Wiesel 1 – DBV Charlottenburg 
+ 3
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini u9 Anfänger)
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+UID:k2966687@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270417T110000
+DTEND;TZID=Europe/Berlin:20270417T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – Einheit Pankow 2
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini u9 Anfänger)
+END:VEVENT
+BEGIN:VEVENT
+UID:ou9-1-1600-PutbusserStrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261214T160000
+DTEND;TZID=Europe/Berlin:20261214T173000
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Training U9
+LOCATION:Putbusser Straße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:ou9-3-1600-Wiesenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261216T160000
+DTEND;TZID=Europe/Berlin:20261216T173000
+RRULE:FREQ=WEEKLY;BYDAY=WE
+SUMMARY:Training U9
+LOCATION:Wiesenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+END:VCALENDAR

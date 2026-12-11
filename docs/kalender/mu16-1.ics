@@ -1,0 +1,241 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Weddinger Wiesel//WieselPlus//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wiesel mU16-1
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:g2968912@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260916T180000
+DTEND;TZID=Europe/Berlin:20260916T200000
+SUMMARY:🏀 Basket Dragons Marzahn 1 – Weddinger Wiesel 1 (91:55)
+LOCATION:Liebensteiner Straße\, Liebensteiner Straße 24\, 12687 Berlin
+DESCRIPTION:mu16 Oberliga Vorrunde · 1. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968919@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260919T160000
+DTEND;TZID=Europe/Berlin:20260919T180000
+SUMMARY:🏀 Weddinger Wiesel 1 – ALBA Berlin 2 (58:95)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu16 Oberliga Vorrunde · 2. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968922@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260926T150000
+DTEND;TZID=Europe/Berlin:20260926T170000
+SUMMARY:🏀 JSG Berlin Tiger/DBV 1 – Weddinger Wiesel 1 (103:73)
+LOCATION:Geibelstraße\, Geibelstraße 12\, 10961 Berlin
+DESCRIPTION:mu16 Oberliga Vorrunde · 3. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968929@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261003T150000
+DTEND;TZID=Europe/Berlin:20261003T170000
+SUMMARY:🏀 Weddinger Wiesel 1 – Friedenauer TSC 1 (81:89)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu16 Oberliga Vorrunde · 4. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968936@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261010T170000
+DTEND;TZID=Europe/Berlin:20261010T190000
+SUMMARY:🏀 BG Zehlendorf 1 – Weddinger Wiesel 1 (88:89)
+LOCATION:Lippstädter Straße 9\, Lippstädter Straße 9\, 12207 Berlin
+DESCRIPTION:mu16 Oberliga Vorrunde · 5. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968938@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261107T160000
+DTEND;TZID=Europe/Berlin:20261107T180000
+SUMMARY:🏀 DBV Charlottenburg 1 – Weddinger Wiesel 1 (104:72)
+LOCATION:Leistikowstraße\, Leistikowstraße 7\, 14050 Berlin
+DESCRIPTION:mu16 Oberliga Vorrunde · 6. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968949@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261112T181500
+DTEND;TZID=Europe/Berlin:20261112T201500
+SUMMARY:🏀 ALBA Berlin 1 – Weddinger Wiesel 1 (100:58)
+LOCATION:Charlottenburger Straße\, Charlottenburger Straße 119\, 13086 B
+ erlin
+DESCRIPTION:mu16 Oberliga Vorrunde · 8. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968945@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261119T183000
+DTEND;TZID=Europe/Berlin:20261119T203000
+SUMMARY:🏀 Weddinger Wiesel 1 – RSV Eintracht 1 (84:64)
+LOCATION:Swinemünder Straße\, Swinemünder Straße 66\, 13355 Berlin
+DESCRIPTION:mu16 Oberliga Vorrunde · 7. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968954@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261128T140000
+DTEND;TZID=Europe/Berlin:20261128T160000
+SUMMARY:🏀 Weddinger Wiesel 1 – TuS Lichterfelde 1 (43:76)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu16 Oberliga Vorrunde · 9. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995861@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261212T100000
+DTEND;TZID=Europe/Berlin:20261212T120000
+SUMMARY:🏀 Weddinger Wiesel 1 – ALBA Berlin 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu16 Oberliga 2 · 1. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995867@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270109T170000
+DTEND;TZID=Europe/Berlin:20270109T190000
+SUMMARY:🏀 Weddinger Wiesel 1 – ALBA Berlin 5
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu16 Oberliga 2 · 3. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995875@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270116T113000
+DTEND;TZID=Europe/Berlin:20270116T133000
+SUMMARY:🏀 ALBA Berlin 3 – Weddinger Wiesel 1
+LOCATION:Max-Schmeling-Halle A\, Am Falkplatz 1\, 10437 Berlin
+DESCRIPTION:mu16 Oberliga 2 · 4. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995877@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270122T183000
+DTEND;TZID=Europe/Berlin:20270122T203000
+SUMMARY:🏀 Weddinger Wiesel 1 – BG Zehlendorf 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu16 Oberliga 2 · 5. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995863@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270128T180000
+DTEND;TZID=Europe/Berlin:20270128T200000
+SUMMARY:🏀 Berlin Tiger 2 – Weddinger Wiesel 1
+LOCATION:Blücherstraße (rechts)\, Blücherstraße 46\, 10961 Berlin
+DESCRIPTION:mu16 Oberliga 2 · 2. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995897@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270212T183000
+DTEND;TZID=Europe/Berlin:20270212T203000
+SUMMARY:🏀 Weddinger Wiesel 1 – JSG Empor/Pankow 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu16 Oberliga 2 · 9. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995885@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270213T150000
+DTEND;TZID=Europe/Berlin:20270213T170000
+SUMMARY:🏀 Berliner SC 1 – Weddinger Wiesel 1
+LOCATION:Eisenzahnstraße\, unten\, Eisenzahnstraße 47-48\, 10709 Berlin
+DESCRIPTION:mu16 Oberliga 2 · 6. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995887@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270220T100000
+DTEND;TZID=Europe/Berlin:20270220T120000
+SUMMARY:🏀 Weddinger Wiesel 1 – RSV Eintracht 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:mu16 Oberliga 2 · 7. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995892@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270227T130000
+DTEND;TZID=Europe/Berlin:20270227T150000
+SUMMARY:🏀 VfB Hermsdorf 1 – Weddinger Wiesel 1
+LOCATION:Am Freibad\, Am Freibad 2\, 13469 Berlin
+DESCRIPTION:mu16 Oberliga 2 · 8. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:k2963534@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261212T120000
+DTEND;TZID=Europe/Berlin:20261212T140000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – ALBA Berlin 4
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu14 Bezirksliga A)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2964614@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261212T160000
+DTEND;TZID=Europe/Berlin:20261212T180000
+SUMMARY:Kampfgericht: Weddinger Wiesel 3 – BC ASKA 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu14 Bezirksliga B)
+END:VEVENT
+BEGIN:VEVENT
+UID:omu16-1-2-1830-Schulstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261215T183000
+DTEND;TZID=Europe/Berlin:20261215T200000
+RRULE:FREQ=WEEKLY;BYDAY=TU
+SUMMARY:Training mU16-1
+LOCATION:Schulstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:omu16-1-4-1830-SwinemnderStrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261217T183000
+DTEND;TZID=Europe/Berlin:20261217T200000
+RRULE:FREQ=WEEKLY;BYDAY=TH
+SUMMARY:Training mU16-1
+LOCATION:Swinemünder Straße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:omu16-1-5-1900-Wiesenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261211T190000
+DTEND;TZID=Europe/Berlin:20261211T203000
+RRULE:FREQ=WEEKLY;BYDAY=FR
+SUMMARY:Training mU16-1
+LOCATION:Wiesenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+END:VCALENDAR

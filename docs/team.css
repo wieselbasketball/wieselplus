@@ -97,3 +97,5 @@ tr.ich td { background:#fff5f6; font-weight:600; }
 fieldset.kreis{border:1px solid var(--line,#ddd);border-radius:8px;padding:8px 10px;margin:0}
 fieldset.kreis legend{font-size:.85em;padding:0 4px}
 fieldset.kreis .personen{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px;margin-top:6px;max-height:220px;overflow:auto}
+.schritte{padding-left:20px;line-height:1.6}
+a.btn{text-decoration:none;display:inline-block}

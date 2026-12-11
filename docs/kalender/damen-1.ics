@@ -1,0 +1,214 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Weddinger Wiesel//WieselPlus//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wiesel Damen 1
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:g2860748@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261010T173000
+DTEND;TZID=Europe/Berlin:20261010T193000
+SUMMARY:🏀 Weddinger Wiesel – USC Magdeburg (51:45)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Damen Ost · 3. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860738@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261024T170000
+DTEND;TZID=Europe/Berlin:20261024T190000
+SUMMARY:🏀 Weddinger Wiesel – City Basket Berlin 2 (49:51)
+LOCATION:Schillerstraße\, oben\, Schillerstraße 121\, 10625 Berlin
+DESCRIPTION:2. Regionalliga Damen Ost · 1. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860754@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261031T160000
+DTEND;TZID=Europe/Berlin:20261031T180000
+SUMMARY:🏀 BASS BERLIN – Weddinger Wiesel (74:62)
+LOCATION:Lippstädter Straße 5\, oben\, Lippstädter Straße 5\, 12207 Be
+ rlin
+DESCRIPTION:2. Regionalliga Damen Ost · 4. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860756@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261107T163000
+DTEND;TZID=Europe/Berlin:20261107T183000
+SUMMARY:🏀 SSV Lok Bernau – Weddinger Wiesel (42:49)
+LOCATION:Sporthalle am Wasserturm\, Oranienburger Ecke Schönower Str\, 16
+ 321 Bernau
+DESCRIPTION:2. Regionalliga Damen Ost · 5. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860763@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261114T193000
+DTEND;TZID=Europe/Berlin:20261114T213000
+SUMMARY:🏀 Weddinger Wiesel – Türkiyemspor Berlin (38:65)
+LOCATION:Nostitzstraße (oben)\, Nostitzstraße 60\, 10961 Berlin
+DESCRIPTION:2. Regionalliga Damen Ost · 6. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860770@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261121T150000
+DTEND;TZID=Europe/Berlin:20261121T170000
+SUMMARY:🏀 ALBA BERLIN Basketballteam 2 – Weddinger Wiesel (61:51)
+LOCATION:ALBA Berlin Trainingszentrum\, Schützenstr. 51\, 10117 Berlin
+DESCRIPTION:2. Regionalliga Damen Ost · 7. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860773@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261205T190000
+DTEND;TZID=Europe/Berlin:20261205T210000
+SUMMARY:🏀 Weddinger Wiesel – KINGS&QUEENS Basketball Potsdam (64:21)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Damen Ost · 8. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860778@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261212T180000
+DTEND;TZID=Europe/Berlin:20261212T200000
+SUMMARY:🏀 TuS Lichterfelde 2 – Weddinger Wiesel
+LOCATION:Moltkestraße\, Moltkestraße 25\, 12203 Berlin
+DESCRIPTION:2. Regionalliga Damen Ost · 9. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860786@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270116T200000
+DTEND;TZID=Europe/Berlin:20270116T220000
+SUMMARY:🏀 Weddinger Wiesel – Berlin Dreams DBV Charlottenburg
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Damen Ost · 11. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860793@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270124T160000
+DTEND;TZID=Europe/Berlin:20270124T180000
+SUMMARY:🏀 USC Magdeburg – Weddinger Wiesel
+LOCATION:Hegelgymnasium\, Geißlerstr. 4\, 39104 Magdeburg
+DESCRIPTION:2. Regionalliga Damen Ost · 12. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860783@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270131T160000
+DTEND;TZID=Europe/Berlin:20270131T180000
+SUMMARY:🏀 City Basket Berlin 2 – Weddinger Wiesel
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Damen Ost · 10. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860799@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270206T190000
+DTEND;TZID=Europe/Berlin:20270206T210000
+SUMMARY:🏀 Weddinger Wiesel – BASS BERLIN
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Damen Ost · 13. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860741@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270216T200000
+DTEND;TZID=Europe/Berlin:20270216T220000
+SUMMARY:🏀 Berlin Dreams DBV Charlottenburg – Weddinger Wiesel
+LOCATION:Schillerstraße\, oben\, Schillerstraße 121\, 10625 Berlin
+DESCRIPTION:2. Regionalliga Damen Ost · 2. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860801@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270220T173000
+DTEND;TZID=Europe/Berlin:20270220T193000
+SUMMARY:🏀 Weddinger Wiesel – SSV Lok Bernau
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Damen Ost · 14. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860808@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270227T170000
+DTEND;TZID=Europe/Berlin:20270227T190000
+SUMMARY:🏀 Türkiyemspor Berlin – Weddinger Wiesel
+LOCATION:Nostitzstraße (oben)\, Nostitzstraße 60\, 10961 Berlin
+DESCRIPTION:2. Regionalliga Damen Ost · 15. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860815@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270306T190000
+DTEND;TZID=Europe/Berlin:20270306T210000
+SUMMARY:🏀 Weddinger Wiesel – ALBA BERLIN Basketballteam 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Damen Ost · 16. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860818@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270313T160000
+DTEND;TZID=Europe/Berlin:20270313T180000
+SUMMARY:🏀 KINGS&QUEENS Basketball Potsdam – Weddinger Wiesel
+LOCATION:Grundschule im Bornstedter Feld\, Jacob-v.-Gundling-Str. 25\, 144
+ 69 Potsdam
+DESCRIPTION:2. Regionalliga Damen Ost · 17. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2860823@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270320T190000
+DTEND;TZID=Europe/Berlin:20270320T210000
+SUMMARY:🏀 Weddinger Wiesel – TuS Lichterfelde 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Damen Ost · 18. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:odamen-1-2-2000-Schulstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261215T200000
+DTEND;TZID=Europe/Berlin:20261215T214500
+RRULE:FREQ=WEEKLY;BYDAY=TU
+SUMMARY:Training Damen 1
+LOCATION:Schulstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:odamen-1-4-2030-Wiesenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261217T203000
+DTEND;TZID=Europe/Berlin:20261217T220000
+RRULE:FREQ=WEEKLY;BYDAY=TH
+SUMMARY:Training Damen 1
+LOCATION:Wiesenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+END:VCALENDAR

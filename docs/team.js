@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=14';
+import { firebaseConfig } from './firebase-config.js?v=15';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -149,7 +149,7 @@ function rTermine() {
   if (S.vergangen) liste.reverse();
   const arten = { alle: 'Alle', spiel: 'Spiele', training: 'Training', extra: 'Extras' };
   let h = `<div class="bar arten">${Object.entries(arten).map(([k, t]) => `<button class="chip${(S.art || 'alle') === k ? ' on' : ''}" data-art="${k}">${t}</button>`).join('')}</div>
-  <div class="bar"><label class="chip"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''}> Vergangene</label><span class="sp"></span>${S.me || S.admin ? '<button class="btn alt" data-act="zeitraum">Zeitraum zu-/absagen</button>' : ''}${S.admin ? ' <button class="btn alt" data-act="trainings">Trainingszeiten</button> <button class="btn alt" data-act="extra-neu">+ Extra</button>' : ''}</div>`;
+  <div class="bar"><label class="chip"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''}> Vergangene</label><span class="sp"></span>${S.me || S.admin ? '<button class="btn alt" data-act="zeitraum">Zeitraum zu-/absagen</button>' : ''} <button class="btn alt" data-act="kalender">Kalender</button>${S.admin ? ' <button class="btn alt" data-act="trainings">Trainingszeiten</button> <button class="btn alt" data-act="extra-neu">+ Extra</button>' : ''}</div>`;
   if (!S.me && !S.admin) h += `<div class="note">Deine E-Mail-Adresse ist noch keinem Spieler zugeordnet. Bitte den Trainer, sie bei dir im Kader einzutragen.</div>`;
   if (!S.me && S.admin) h += `<div class="note">Du bist in diesem Team noch nicht im Kader – deshalb siehst du keine Zu-/Absage- und Kommentar-Knöpfe. <button class="btn small" data-act="selbst">Mich in den Kader eintragen</button></div>`;
   if (!aktive().length) h += `<div class="note">Noch kein Kader angelegt. ${S.admin ? 'Unter „Kader“ Spieler hinzufügen.' : 'Das macht der Trainer.'}</div>`;
@@ -314,6 +314,17 @@ async function speichereZeitraum(f) {
   return liste.length;
 }
 
+// Kalender-Abo: öffentliche Teamtermine (Spiele, Trainings, Kampfgericht) als .ics, täglich aktualisiert von ical.mjs
+function dKalender() {
+  const https = new URL(`kalender/${S.team.slug}.ics`, location.href.split('#')[0].split('?')[0]).href, webcal = https.replace(/^https?:/, 'webcal:');
+  zeige('Kalender abonnieren', `<p>Spiele, Trainingszeiten und Kampfgericht-Dienste von <b>${esc(S.team.name)}</b> automatisch im Handy- oder Computer-Kalender.</p>
+    <p><a class="btn" href="${esc(webcal)}">Kalender abonnieren</a></p>
+    <ul class="schritte"><li><b>iPhone/Mac:</b> Knopf oben antippen und „Abonnieren“ bestätigen.</li>
+    <li><b>Google Kalender:</b> am Computer unter „Weitere Kalender → Per URL“ diese Adresse einfügen:</li></ul>
+    <input class="linkfeld" readonly value="${esc(https)}" onclick="this.select()"><p><button class="btn alt small" data-act="link-kopieren" data-url="${esc(https)}">Adresse kopieren</button></p>
+    <p class="hint">Enthält nur die öffentlichen Termine des Teams, keine Zu-/Absagen und keine Extras. Ausgefallene Trainings siehst du nur hier in der App. Kalender-Apps holen Änderungen meist alle paar Stunden.</p>`);
+}
+
 function dExtra(id) {
   const alt = (S.doc.extras || []).find(y => y.id === id);
   const x = S.extras[id] || alt || { titel: '', datum: heute, von: '', bis: '', ort: '', info: '', wiederholung: 'keine', alle: true, personen: [] };
@@ -458,6 +469,7 @@ document.addEventListener('click', async ev => {
     if (a === 'selbst') return dMitglied('', { name: fb.authObj.currentUser?.displayName || '', email: S.email, trainer: true, rolle: S.istAdmin ? 'Trainer' : 'Spieler' });
     if (a === 'einladen') return dEinladung();
     if (a === 'zeitraum') return dZeitraum();
+    if (a === 'kalender') return dKalender();
     if (a === 'extra-neu') return dExtra('');
     if (a === 'extra-bearb') return dExtra(t.dataset.id);
     if (a === 'extra-weg') {
@@ -749,7 +761,7 @@ function showBeitritt(user, msg = '') {
 async function angemeldet(user) {
   fb.unsubs.forEach(u => u()); fb.unsubs = [];
   S.email = (user.email || '').toLowerCase();
-  $('#stand').innerHTML = `<span id="wer"></span> <a href="./?wahl" title="Meine Teams">Meine Teams</a><button id="logout">Abmelden</button>`;
+  $('#stand').innerHTML = `<span id="wer"></span> <a href="./?wahl" title="Meine Teams">Meine Teams</a>${istApp ? '' : ' <a href="#" data-act="installieren">App</a>'}<button id="logout">Abmelden</button>`;
   $('#logout').addEventListener('click', () => fb.auth.signOut(fb.authObj));
   const { fs } = fb;
   // Admin-Prüfung mit Diagnose: Fehler = Firestore-Regeln fehlen/alt, „nicht vorhanden“ = kein admins-Dokument für genau diese Adresse
@@ -850,4 +862,18 @@ async function start() {
     angemeldet(user);
   });
 }
+// ---------- App-Installation (PWA) ----------
+const istApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service Worker', e));
+async function installieren() {
+  if (installPrompt) { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  zeige('WieselPlus als App', ios
+    ? `<ol class="schritte"><li>Diese Seite in <b>Safari</b> öffnen.</li><li>Unten auf das <b>Teilen-Symbol</b> (Quadrat mit Pfeil nach oben) tippen.</li><li><b>„Zum Home-Bildschirm“</b> wählen und „Hinzufügen“.</li></ol><p class="hint">Danach startet WieselPlus wie eine App vom Startbildschirm, ohne Browserleiste.</p>`
+    : `<ol class="schritte"><li>Im Browser-Menü (⋮ oben rechts in Chrome) <b>„App installieren“</b> oder <b>„Zum Startbildschirm hinzufügen“</b> wählen.</li><li>Bestätigen.</li></ol><p class="hint">Am Computer geht das in Chrome oder Edge über das Installations-Symbol in der Adressleiste.</p>`);
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-act=installieren]')) { e.preventDefault(); e.stopImmediatePropagation(); installieren(); } }, true);
+
 start().catch(e => { zeigeBereich('app'); $('#app').innerHTML = `<div class="empty">Konnte nicht laden (${esc(e.message)}).</div>`; });

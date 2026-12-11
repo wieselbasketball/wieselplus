@@ -1,0 +1,127 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Weddinger Wiesel//WieselPlus//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wiesel wU10-A2
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:g2996935@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270109T110000
+DTEND;TZID=Europe/Berlin:20270109T130000
+SUMMARY:🏀 Weddinger Wiesel 2 – BASS Berlin 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini wu10 Anfänger Rückrunde · 6. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996910@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270116T120000
+DTEND;TZID=Europe/Berlin:20270116T140000
+SUMMARY:🏀 USV Potsdam 1 – Weddinger Wiesel 2
+LOCATION:Potsdam - Fritz-von-der-Lancken-Straße\, Fritz-von-der-Lancken-S
+ traße 2\, 14469 Potsdam
+DESCRIPTION:Mini wu10 Anfänger Rückrunde · 2. Spieltag · Auswärtsspie
+ l
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996919@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270220T100000
+DTEND;TZID=Europe/Berlin:20270220T120000
+SUMMARY:🏀 SSV Lok Bernau 1 – Weddinger Wiesel 2
+LOCATION:Bernau - Zepernicker Chaussee\, Zepernicker Chaussee 22\, 16321 B
+ ernau bei Berlin
+DESCRIPTION:Mini wu10 Anfänger Rückrunde · 4. Spieltag · Auswärtsspie
+ l
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996939@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270306T100000
+DTEND;TZID=Europe/Berlin:20270306T120000
+SUMMARY:🏀 Türkiyemspor Berlin 1 – Weddinger Wiesel 2
+LOCATION:Nostitzstraße (oben)\, Nostitzstraße 60\, 10961 Berlin
+DESCRIPTION:Mini wu10 Anfänger Rückrunde · 7. Spieltag · Auswärtsspie
+ l
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996948@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270410T110000
+DTEND;TZID=Europe/Berlin:20270410T130000
+SUMMARY:🏀 Weddinger Wiesel 2 – BG Zehlendorf 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini wu10 Anfänger Rückrunde · 8. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996951@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270411T120000
+DTEND;TZID=Europe/Berlin:20270411T140000
+SUMMARY:🏀 Basket Dragons Marzahn 1 – Weddinger Wiesel 2
+LOCATION:Liebensteiner Straße\, Liebensteiner Straße 24\, 12687 Berlin
+DESCRIPTION:Mini wu10 Anfänger Rückrunde · 9. Spieltag · Auswärtsspie
+ l
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996918@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270417T090000
+DTEND;TZID=Europe/Berlin:20270417T110000
+SUMMARY:🏀 Weddinger Wiesel 2 – SV Empor Berlin 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini wu10 Anfänger Rückrunde · 3. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996930@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270424T110000
+DTEND;TZID=Europe/Berlin:20270424T130000
+SUMMARY:🏀 Weddinger Wiesel 2 – BG Zehlendorf 2
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini wu10 Anfänger Rückrunde · 5. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:owu10-2-1-1600-PutbusserStrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261214T160000
+DTEND;TZID=Europe/Berlin:20261214T173000
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Training wU10-A2
+LOCATION:Putbusser Straße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:owu10-2-3-1600-Wiesenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261216T160000
+DTEND;TZID=Europe/Berlin:20261216T173000
+RRULE:FREQ=WEEKLY;BYDAY=WE
+SUMMARY:Training wU10-A2
+LOCATION:Wiesenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,261 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Weddinger Wiesel//WieselPlus//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wiesel Herren 1
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:g2861051@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260919T173000
+DTEND;TZID=Europe/Berlin:20260919T193000
+SUMMARY:🏀 USV Potsdam – Weddinger Wiesel (53:46)
+LOCATION:Leonardo-da-Vinci-Schule\, Esplanade 3\, 14469 Potsdam
+DESCRIPTION:2. Regionalliga Herren Ost · 1. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861061@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261003T150000
+DTEND;TZID=Europe/Berlin:20261003T170000
+SUMMARY:🏀 Rostock Seawolves 3 – Weddinger Wiesel (68:74)
+LOCATION:Trainingszentrum Bargeshagen\, Admannshäger Damm 19\, 18211 Adma
+ nnshagen-Bargeshagen
+DESCRIPTION:2. Regionalliga Herren Ost · 3. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861067@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261011T190000
+DTEND;TZID=Europe/Berlin:20261011T210000
+SUMMARY:🏀 Weddinger Wiesel – ALBA BERLIN Basketballteam 2 (79:69)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 4. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861055@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261025T183000
+DTEND;TZID=Europe/Berlin:20261025T203000
+SUMMARY:🏀 Weddinger Wiesel – RSV Eintracht 1949 2 (106:100)
+LOCATION:ALBA-Trainingshalle\, Schützenstr. 51 \, 10117 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 2. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861076@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261031T183000
+DTEND;TZID=Europe/Berlin:20261031T203000
+SUMMARY:🏀 SV Empor Berlin – Weddinger Wiesel (76:75)
+LOCATION:Wichertstraße\, Wichertstraße 25\, 10439 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 5. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861079@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261108T193000
+DTEND;TZID=Europe/Berlin:20261108T213000
+SUMMARY:🏀 Weddinger Wiesel – KINGS&QUEENS Basketball Potsdam (72:84)
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 6. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861086@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261114T193000
+DTEND;TZID=Europe/Berlin:20261114T213000
+SUMMARY:🏀 RedHawks Potsdam – Weddinger Wiesel (75:58)
+LOCATION:Pierre-de-Coubertin-Oberschule\, Gagarinstr. 5\, 14480 Potsdam
+DESCRIPTION:2. Regionalliga Herren Ost · 7. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861091@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261121T193000
+DTEND;TZID=Europe/Berlin:20261121T213000
+SUMMARY:🏀 Weddinger Wiesel – Berliner SC (71:70)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 8. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861097@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261128T190000
+DTEND;TZID=Europe/Berlin:20261128T210000
+SUMMARY:🏀 Weddinger Wiesel – Tiergarten ISC 99 (72:81)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 9. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861107@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261205T180000
+DTEND;TZID=Europe/Berlin:20261205T200000
+SUMMARY:🏀 USV Halle Rhinos – Weddinger Wiesel (69:73)
+LOCATION:Dreifelderhalle der Sportschulen Halle\, Robert-Koch-Str. 30\, 06
+ 110 Halle (Saale)
+DESCRIPTION:2. Regionalliga Herren Ost · 10. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861109@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261212T190000
+DTEND;TZID=Europe/Berlin:20261212T210000
+SUMMARY:🏀 Weddinger Wiesel – DBV Charlottenburg 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 11. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861117@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261219T190000
+DTEND;TZID=Europe/Berlin:20261219T210000
+SUMMARY:🏀 Weddinger Wiesel – USV Potsdam
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 12. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861121@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270109T190000
+DTEND;TZID=Europe/Berlin:20270109T210000
+SUMMARY:🏀 RSV Eintracht 1949 2 – Weddinger Wiesel
+LOCATION:GS Ernst von Stubenrauch\, Elbestraße 28\, 14513 Teltow
+DESCRIPTION:2. Regionalliga Herren Ost · 13. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861127@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270116T173000
+DTEND;TZID=Europe/Berlin:20270116T193000
+SUMMARY:🏀 Weddinger Wiesel – Rostock Seawolves 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 14. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861142@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270130T190000
+DTEND;TZID=Europe/Berlin:20270130T210000
+SUMMARY:🏀 Weddinger Wiesel – SV Empor Berlin
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 16. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861145@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270206T190000
+DTEND;TZID=Europe/Berlin:20270206T210000
+SUMMARY:🏀 KINGS&QUEENS Basketball Potsdam – Weddinger Wiesel
+LOCATION:Grundschule im Bornstedter Feld\, Jacob-v.-Gundling-Str. 25\, 144
+ 69 Potsdam
+DESCRIPTION:2. Regionalliga Herren Ost · 17. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861133@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270213T180000
+DTEND;TZID=Europe/Berlin:20270213T200000
+SUMMARY:🏀 ALBA BERLIN Basketballteam 2 – Weddinger Wiesel
+LOCATION:Max-Schmeling-Halle A\, Am Falkplatz 1\, 10437 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 15. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861152@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270220T200000
+DTEND;TZID=Europe/Berlin:20270220T220000
+SUMMARY:🏀 Weddinger Wiesel – RedHawks Potsdam
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 18. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861157@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270227T180000
+DTEND;TZID=Europe/Berlin:20270227T200000
+SUMMARY:🏀 Berliner SC – Weddinger Wiesel
+LOCATION:Eisenzahnstraße\, unten\, Eisenzahnstraße 47-48\, 10709 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 19. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861163@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270306T160000
+DTEND;TZID=Europe/Berlin:20270306T180000
+SUMMARY:🏀 Tiergarten ISC 99 – Weddinger Wiesel
+LOCATION:Rathenower Straße\, Rathenower Straße 18\, 10559 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 20. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861173@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270313T190000
+DTEND;TZID=Europe/Berlin:20270313T210000
+SUMMARY:🏀 Weddinger Wiesel – USV Halle Rhinos
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 21. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2861175@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270320T193000
+DTEND;TZID=Europe/Berlin:20270320T213000
+SUMMARY:🏀 DBV Charlottenburg 2 – Weddinger Wiesel
+LOCATION:Schillerstraße\, oben\, Schillerstraße 121\, 10625 Berlin
+DESCRIPTION:2. Regionalliga Herren Ost · 22. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:oherren-1-1-1900-Wiesenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261214T190000
+DTEND;TZID=Europe/Berlin:20261214T203000
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Training Herren 1
+LOCATION:Wiesenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:oherren-1-2-2030-Wiesenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261215T203000
+DTEND;TZID=Europe/Berlin:20261215T220000
+RRULE:FREQ=WEEKLY;BYDAY=TU
+SUMMARY:Training Herren 1
+LOCATION:Wiesenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:oherren-1-4-2000-SwinemnderStrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261217T200000
+DTEND;TZID=Europe/Berlin:20261217T214500
+RRULE:FREQ=WEEKLY;BYDAY=TH
+SUMMARY:Training Herren 1
+LOCATION:Swinemünder Straße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+END:VCALENDAR

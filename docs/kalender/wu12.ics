@@ -1,0 +1,203 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Weddinger Wiesel//WieselPlus//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wiesel wU12-1
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:g2964918@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260912T140000
+DTEND;TZID=Europe/Berlin:20260912T160000
+SUMMARY:🏀 Weddinger Wiesel 1 – Türkiyemspor Berlin 1 (77:51)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu12 Landesliga A · 1. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964926@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260920T094500
+DTEND;TZID=Europe/Berlin:20260920T114500
+SUMMARY:🏀 TSC Spandau 1 – Weddinger Wiesel 1 (32:94)
+LOCATION:Staakener Feldstraße\, Staakener Feldstraße 6-8\, 13591 Berlin
+DESCRIPTION:wu12 Landesliga A · 2. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964930@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261003T090000
+DTEND;TZID=Europe/Berlin:20261003T110000
+SUMMARY:🏀 Weddinger Wiesel 1 – Friedenauer TSC 1 (60:22)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu12 Landesliga A · 3. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964945@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261107T090000
+DTEND;TZID=Europe/Berlin:20261107T110000
+SUMMARY:🏀 Weddinger Wiesel 1 – DBV Charlottenburg 2 (64:22)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu12 Landesliga A · 5. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964959@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261115T110000
+DTEND;TZID=Europe/Berlin:20261115T130000
+SUMMARY:🏀 TuS Lichterfelde 1 – Weddinger Wiesel 1 (18:76)
+LOCATION:Moltkestraße\, Moltkestraße 25\, 12203 Berlin
+DESCRIPTION:wu12 Landesliga A · 6. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964969@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261121T110000
+DTEND;TZID=Europe/Berlin:20261121T130000
+SUMMARY:🏀 Weddinger Wiesel 1 – BG Zehlendorf 2 (69:10)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu12 Landesliga A · 7. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964981@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261128T130000
+DTEND;TZID=Europe/Berlin:20261128T150000
+SUMMARY:🏀 Türkiyemspor Berlin 1 – Weddinger Wiesel 1 (50:54)
+LOCATION:Nostitzstraße (oben)\, Nostitzstraße 60\, 10961 Berlin
+DESCRIPTION:wu12 Landesliga A · 8. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964989@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261205T120000
+DTEND;TZID=Europe/Berlin:20261205T140000
+SUMMARY:🏀 Weddinger Wiesel 1 – TSC Spandau 1 (55:47)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu12 Landesliga A · 9. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964943@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261206T140000
+DTEND;TZID=Europe/Berlin:20261206T160000
+SUMMARY:🏀 BASS Berlin 2 – Weddinger Wiesel 1 (18:83)
+LOCATION:Lippstädter Straße 5\, unten\, Lippstädter Straße 5\, 12207 B
+ erlin
+DESCRIPTION:wu12 Landesliga A · 4. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996351@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270116T094500
+DTEND;TZID=Europe/Berlin:20270116T114500
+SUMMARY:🏀 TSC Spandau 1 – Weddinger Wiesel 1
+LOCATION:Staakener Feldstraße\, Staakener Feldstraße 6-8\, 13591 Berlin
+DESCRIPTION:wu12 Oberliga Rückrunde · 2. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996359@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270124T100000
+DTEND;TZID=Europe/Berlin:20270124T120000
+SUMMARY:🏀 Weddinger Wiesel 1 – DBV Charlottenburg 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu12 Oberliga Rückrunde · 3. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996389@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270213T100000
+DTEND;TZID=Europe/Berlin:20270213T120000
+SUMMARY:🏀 Weddinger Wiesel 1 – ALBA Berlin 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu12 Oberliga Rückrunde · 8. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996371@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270220T120000
+DTEND;TZID=Europe/Berlin:20270220T140000
+SUMMARY:🏀 Weddinger Wiesel 1 – CITY Basket Berlin 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu12 Oberliga Rückrunde · 5. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996376@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270227T100000
+DTEND;TZID=Europe/Berlin:20270227T120000
+SUMMARY:🏀 Weddinger Wiesel 1 – BASS Berlin 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu12 Oberliga Rückrunde · 6. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996360@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270313T090000
+DTEND;TZID=Europe/Berlin:20270313T110000
+SUMMARY:🏀 Berliner SC 1 – Weddinger Wiesel 1
+LOCATION:Eisenzahnstraße\, unten\, Eisenzahnstraße 47-48\, 10709 Berlin
+DESCRIPTION:wu12 Oberliga Rückrunde · 4. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996392@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270410T140000
+DTEND;TZID=Europe/Berlin:20270410T160000
+SUMMARY:🏀 Einheit Pankow 1 – Weddinger Wiesel 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu12 Oberliga Rückrunde · 9. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996380@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270411T110000
+DTEND;TZID=Europe/Berlin:20270411T130000
+SUMMARY:🏀 BG Zehlendorf 1 – Weddinger Wiesel 1
+LOCATION:Teltower Damm (neu)\, Teltower Damm 87\, 14167 Berlin
+DESCRIPTION:wu12 Oberliga Rückrunde · 7. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:owu12-2-1630-PutbusserStrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261215T163000
+DTEND;TZID=Europe/Berlin:20261215T174500
+RRULE:FREQ=WEEKLY;BYDAY=TU
+SUMMARY:Training wU12-1
+LOCATION:Putbusser Straße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:owu12-4-1600-Wiesenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261217T160000
+DTEND;TZID=Europe/Berlin:20261217T173000
+RRULE:FREQ=WEEKLY;BYDAY=TH
+SUMMARY:Training wU12-1
+LOCATION:Wiesenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+END:VCALENDAR

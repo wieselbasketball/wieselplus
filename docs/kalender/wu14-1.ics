@@ -1,0 +1,234 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Weddinger Wiesel//WieselPlus//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wiesel wU14-1
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:g2963522@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260913T100000
+DTEND;TZID=Europe/Berlin:20260913T120000
+SUMMARY:🏀 Weddinger Wiesel 1 – RSV Eintracht 1 (82:24)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu14 Landesliga · 3. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963514@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260920T140000
+DTEND;TZID=Europe/Berlin:20260920T160000
+SUMMARY:🏀 BASS Berlin 2 – Weddinger Wiesel 1 (33:67)
+LOCATION:Lippstädter Straße 5\, oben\, Lippstädter Straße 5\, 12207 Be
+ rlin
+DESCRIPTION:wu14 Landesliga · 2. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963510@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260926T170000
+DTEND;TZID=Europe/Berlin:20260926T190000
+SUMMARY:🏀 Weddinger Wiesel 1 – ALBA Gropiusstadt 3 (76:49)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu14 Landesliga · 1. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963527@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261004T090000
+DTEND;TZID=Europe/Berlin:20261004T110000
+SUMMARY:🏀 Weddinger Wiesel 1 – ALBA Berlin 2 (85:37)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu14 Landesliga · 4. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963539@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261011T150000
+DTEND;TZID=Europe/Berlin:20261011T170000
+SUMMARY:🏀 VfB Hermsdorf 1 – Weddinger Wiesel 1 (28:76)
+LOCATION:Cyclopstraße\, Cyclopstraße 7\, 13437 Berlin
+DESCRIPTION:wu14 Landesliga · 5. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963559@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261119T183000
+DTEND;TZID=Europe/Berlin:20261119T203000
+SUMMARY:ABGESAGT: 🏀 FREIBEUTER 2010 1 – Weddinger Wiesel 1 (0:20)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu14 Landesliga · 7. Spieltag · Auswärtsspiel
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963570@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261122T130000
+DTEND;TZID=Europe/Berlin:20261122T150000
+SUMMARY:🏀 Weddinger Wiesel 1 – Pfeffersport 1 (77:46)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu14 Landesliga · 8. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963593@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261128T150000
+DTEND;TZID=Europe/Berlin:20261128T170000
+SUMMARY:🏀 Türkiyemspor Berlin 1 – Weddinger Wiesel 1 (39:88)
+LOCATION:Nostitzstraße (oben)\, Nostitzstraße 60\, 10961 Berlin
+DESCRIPTION:wu14 Landesliga · 9. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963551@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261129T140000
+DTEND;TZID=Europe/Berlin:20261129T160000
+SUMMARY:🏀 Weddinger Wiesel 1 – BC Lions Moabit 1 (83:43)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu14 Landesliga · 6. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995491@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261220T160000
+DTEND;TZID=Europe/Berlin:20261220T180000
+SUMMARY:🏀 Weddinger Wiesel 1 – TuS Lichterfelde 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu14 Oberliga 2 · 9. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995473@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270109T130000
+DTEND;TZID=Europe/Berlin:20270109T150000
+SUMMARY:🏀 Weddinger Wiesel 1 – SSV Lok Bernau 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu14 Oberliga 2 · 3. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995479@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270110T140000
+DTEND;TZID=Europe/Berlin:20270110T160000
+SUMMARY:🏀 Weddinger Wiesel 1 – Friedenauer TSC 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu14 Oberliga 2 · 5. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995476@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270116T150000
+DTEND;TZID=Europe/Berlin:20270116T170000
+SUMMARY:🏀 TuS Lichterfelde 1 – Weddinger Wiesel 1
+LOCATION:Ringstraße (Lichterfelde)\, Ringstraße 2\, 12203 Berlin
+DESCRIPTION:wu14 Oberliga 2 · 4. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995470@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270123T120000
+DTEND;TZID=Europe/Berlin:20270123T140000
+SUMMARY:🏀 Einheit Pankow 1 – Weddinger Wiesel 1
+LOCATION:Hauptstraße (Halle 1)\, Hauptstraße 66\, 13127 Berlin
+DESCRIPTION:wu14 Oberliga 2 · 2. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995494@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270124T170000
+DTEND;TZID=Europe/Berlin:20270124T190000
+SUMMARY:🏀 Friedenauer TSC 1 – Weddinger Wiesel 1
+LOCATION:Münchener Straße\, oben\, Münchener Straße 49\, 10779 Berlin
+DESCRIPTION:wu14 Oberliga 2 · 10. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995482@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270213T153000
+DTEND;TZID=Europe/Berlin:20270213T173000
+SUMMARY:🏀 BC Lions Moabit 1 – Weddinger Wiesel 1
+LOCATION:Alt-Moabit\, Alt-Moabit 10\, 10557 Berlin
+DESCRIPTION:wu14 Oberliga 2 · 6. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995467@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270214T140000
+DTEND;TZID=Europe/Berlin:20270214T160000
+SUMMARY:🏀 Weddinger Wiesel 1 – BC Lions Moabit 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu14 Oberliga 2 · 1. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995485@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270220T140000
+DTEND;TZID=Europe/Berlin:20270220T160000
+SUMMARY:🏀 Weddinger Wiesel 1 – Einheit Pankow 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:wu14 Oberliga 2 · 7. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2995488@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270228T140000
+DTEND;TZID=Europe/Berlin:20270228T160000
+SUMMARY:🏀 SSV Lok Bernau 1 – Weddinger Wiesel 1
+LOCATION:Bernau - Zepernicker Chaussee\, Zepernicker Chaussee 22\, 16321 B
+ ernau bei Berlin
+DESCRIPTION:wu14 Oberliga 2 · 8. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:owu14-1-1-1730-Wiesenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261214T173000
+DTEND;TZID=Europe/Berlin:20261214T190000
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Training wU14-1
+LOCATION:Wiesenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:owu14-1-4-1730-Wiesenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261217T173000
+DTEND;TZID=Europe/Berlin:20261217T190000
+RRULE:FREQ=WEEKLY;BYDAY=TH
+SUMMARY:Training wU14-1
+LOCATION:Wiesenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:owu14-1-5-1730-Wiesenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261211T173000
+DTEND;TZID=Europe/Berlin:20261211T190000
+RRULE:FREQ=WEEKLY;BYDAY=FR
+SUMMARY:Training wU14-1
+LOCATION:Wiesenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+END:VCALENDAR

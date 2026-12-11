@@ -1,0 +1,229 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Weddinger Wiesel//WieselPlus//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Wiesel Herren 2
+X-WR-TIMEZONE:Europe/Berlin
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:g2963742@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260920T193000
+DTEND;TZID=Europe/Berlin:20260920T213000
+SUMMARY:🏀 ALBA Berlin 4 – Weddinger Wiesel 2 (53:74)
+LOCATION:Knaackstraße\, Knaackstraße 67\, 10435 Berlin
+DESCRIPTION:Herren Landesliga A · 2. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963763@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20260926T150000
+DTEND;TZID=Europe/Berlin:20260926T170000
+SUMMARY:🏀 Weddinger Wiesel 2 – SSV Intercor 1 (68:61)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Landesliga A · 3. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963796@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261010T150000
+DTEND;TZID=Europe/Berlin:20261010T170000
+SUMMARY:🏀 Weddinger Wiesel 2 – Einheit Pankow 1 (56:47)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Landesliga A · 5. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963767@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261031T160000
+DTEND;TZID=Europe/Berlin:20261031T180000
+SUMMARY:🏀 DBV Charlottenburg 5 – Weddinger Wiesel 2 (68:83)
+LOCATION:Leistikowstraße\, Leistikowstraße 7\, 14050 Berlin
+DESCRIPTION:Herren Landesliga A · 4. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963840@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261121T170000
+DTEND;TZID=Europe/Berlin:20261121T190000
+SUMMARY:🏀 Weddinger Wiesel 2 – SV Neukölln 09 1 (77:44)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Landesliga A · 8. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963846@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261129T180000
+DTEND;TZID=Europe/Berlin:20261129T200000
+SUMMARY:🏀 Berliner TSC 1 – Weddinger Wiesel 2 (51:97)
+LOCATION:Max-Schmeling-Halle A\, Am Falkplatz 1\, 10437 Berlin
+DESCRIPTION:Herren Landesliga A · 9. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963870@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261205T160000
+DTEND;TZID=Europe/Berlin:20261205T180000
+SUMMARY:🏀 Weddinger Wiesel 2 – MBF Berlin 1 (72:54)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Landesliga A · 10. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963876@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261213T180000
+DTEND;TZID=Europe/Berlin:20261213T200000
+SUMMARY:🏀 Basket Dragons Marzahn 1 – Weddinger Wiesel 2
+LOCATION:Liebensteiner Straße\, Liebensteiner Straße 24\, 12687 Berlin
+DESCRIPTION:Herren Landesliga A · 11. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963950@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270116T120000
+DTEND;TZID=Europe/Berlin:20270116T140000
+SUMMARY:🏀 SSV Intercor 1 – Weddinger Wiesel 2
+LOCATION:Palisadenstraße\, oben\, Palisadenstraße 76\, 10243 Berlin
+DESCRIPTION:Herren Landesliga A · 14. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963955@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270123T180000
+DTEND;TZID=Europe/Berlin:20270123T200000
+SUMMARY:🏀 Weddinger Wiesel 2 – DBV Charlottenburg 5
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Landesliga A · 15. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963903@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270131T120000
+DTEND;TZID=Europe/Berlin:20270131T140000
+SUMMARY:🏀 Neukölln Minotaurs 1 – Weddinger Wiesel 2
+LOCATION:Drorystraße\, Drorystraße 3\, 12055 Berlin
+DESCRIPTION:Herren Landesliga A · 12. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963916@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270206T160000
+DTEND;TZID=Europe/Berlin:20270206T180000
+SUMMARY:🏀 Weddinger Wiesel 2 – ALBA Berlin 4
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Landesliga A · 13. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963998@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270213T170000
+DTEND;TZID=Europe/Berlin:20270213T190000
+SUMMARY:🏀 Einheit Pankow 1 – Weddinger Wiesel 2
+LOCATION:Arnouxstraße\, Arnouxstraße 18\, 13127 Berlin
+DESCRIPTION:Herren Landesliga A · 16. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964017@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270220T160000
+DTEND;TZID=Europe/Berlin:20270220T180000
+SUMMARY:🏀 RSV Eintracht 1 – Weddinger Wiesel 2
+LOCATION:Teltow - Elbestraße\, Elbestraße 34\, 14513 Teltow
+DESCRIPTION:Herren Landesliga A · 17. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964061@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270306T140000
+DTEND;TZID=Europe/Berlin:20270306T160000
+SUMMARY:🏀 SV Neukölln 09 1 – Weddinger Wiesel 2
+LOCATION:Drorystraße\, Drorystraße 3\, 12055 Berlin
+DESCRIPTION:Herren Landesliga A · 19. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964070@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270313T160000
+DTEND;TZID=Europe/Berlin:20270313T180000
+SUMMARY:🏀 Weddinger Wiesel 2 – Berliner TSC 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Landesliga A · 20. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963732@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270320T160000
+DTEND;TZID=Europe/Berlin:20270320T180000
+SUMMARY:🏀 Weddinger Wiesel 2 – Neukölln Minotaurs 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Landesliga A · 1. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2963808@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270403T140000
+DTEND;TZID=Europe/Berlin:20270403T160000
+SUMMARY:🏀 Weddinger Wiesel 2 – RSV Eintracht 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Landesliga A · 6. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964109@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270411T160000
+DTEND;TZID=Europe/Berlin:20270411T180000
+SUMMARY:🏀 MBF Berlin 1 – Weddinger Wiesel 2
+LOCATION:Paster-Behrens-Straße\, Paster-Behrens-Straße 81\, 12359 Berlin
+DESCRIPTION:Herren Landesliga A · 21. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2964119@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20270417T160000
+DTEND;TZID=Europe/Berlin:20270417T180000
+SUMMARY:🏀 Weddinger Wiesel 2 – Basket Dragons Marzahn 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Herren Landesliga A · 22. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:oherren-2-1-2000-Pankstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261214T200000
+DTEND;TZID=Europe/Berlin:20261214T213000
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Training Herren 2
+LOCATION:Pankstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+BEGIN:VEVENT
+UID:oherren-2-3-2030-Wiesenstrae@wieselplus
+DTSTAMP:20261211T172904Z
+DTSTART;TZID=Europe/Berlin:20261216T203000
+DTEND;TZID=Europe/Berlin:20261216T220000
+RRULE:FREQ=WEEKLY;BYDAY=WE
+SUMMARY:Training Herren 2
+LOCATION:Wiesenstraße
+DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
+  in WieselPlus.
+END:VEVENT
+END:VCALENDAR
