@@ -3,7 +3,12 @@ name: Push-Benachrichtigungen
 on:
   schedule:
     - cron: '7 5-21 * * *'   # stündlich ca. 6–23 Uhr (Berlin)
-  workflow_dispatch: {}       # manuell startbar unter „Actions“
+  workflow_dispatch:           # manuell startbar unter „Actions“
+    inputs:
+      test:
+        description: 'Test-Nachricht an alle Admin-Geräte schicken'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,8 +27,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - run: npm install --no-save --no-audit --no-fund firebase-admin@13
       - run: node push.mjs
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          TEST: ${{ inputs.test }}

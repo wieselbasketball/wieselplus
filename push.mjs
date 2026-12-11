@@ -153,5 +153,16 @@ for (const team of teams) {
   }
   if (offen.length) console.log(`${team.name}: ${offen.length} neue Meldungen${erstLauf ? ' (erster Lauf: Ausfälle/Aufgaben nur vorgemerkt)' : ''}`);
 }
-console.log(`Push fertig: ${gesendet} gesendet, ${fehler} Fehler.`);
+// Testlauf (Actions → „Run workflow“ mit test = true): Test-Nachricht an alle Geräte der Admins. Keine Adressen im Log (Repo ist öffentlich).
+if (process.env.TEST === 'true') {
+  const admins = new Set((await db.collection('admins').get()).docs.map(d => d.id));
+  let n = 0;
+  for (const em of admins) for (const d of (await db.collection('push').where('email', '==', em).get()).docs) {
+    try { await fcm.send({ token: d.data().token, data: { title: 'WieselPlus Test', body: 'Push vom Server kommt an ✓', url: BASIS, tag: 'wp-test' } }); n++; }
+    catch (err) { console.warn('Test fehlgeschlagen:', err.code || err.message); }
+  }
+  console.log(`Test: ${n} Admin-Geräte angeschrieben.`);
+}
+const anzahl = (await db.collection('push').count().get()).data().count;
+console.log(`Push fertig: ${gesendet} gesendet, ${fehler} Fehler, ${anzahl} Geräte angemeldet.`);
 process.exit(0);
