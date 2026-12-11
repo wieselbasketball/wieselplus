@@ -23,6 +23,15 @@ service cloud.firestore {
       let e = get(/databases/$(database)/documents/teams/$(t)/extras/$(x)).data;
       return e.alle == true || meinMid(t) in e.personen;
     }
+    // Gebündelte Antworten: ein Dokument je Termin mit a: {mitgliedId: {status, grund, geaendert}}.
+    // Mitglieder dürfen darin nur ihren eigenen Eintrag ändern.
+    function eigeneAntwortMap(t) {
+      let mid = meinMid(t);
+      let alt = resource == null ? {} : resource.data.get('a', {});
+      let neu = request.resource.data.get('a', {});
+      return neu is map && neu.diff(alt).affectedKeys().hasOnly([mid])
+        && (!(mid in neu) || (neu[mid] is map && neu[mid].keys().hasOnly(['status', 'grund', 'geaendert'])));
+    }
     function nurEigeneAntwort(t, id) {
       return hat(t)
         && id.matches('.*__' + get(zugPfad(t)).data.mitglied)
@@ -80,6 +89,12 @@ service cloud.firestore {
         allow create, update: if trainer(t)
           && request.resource.data.alle is bool && request.resource.data.personen is list;
         allow delete: if trainer(t);
+        match /tage/{datum} {
+          allow read: if trainer(t) || (hat(t) && extraSichtbar(t, x));
+          allow create, update: if trainer(t) || (hat(t) && extraSichtbar(t, x)
+            && request.resource.data.keys().hasOnly(['a']) && eigeneAntwortMap(t));
+          allow delete: if trainer(t);
+        }
         match /antworten/{id} {
           allow read: if trainer(t) || (hat(t) && extraSichtbar(t, x));
           allow create, update: if trainer(t) || (hat(t) && extraSichtbar(t, x)
@@ -140,6 +155,15 @@ service cloud.firestore {
           && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
           && request.resource.data.nr is string && request.resource.data.nr.size() <= 3);
       }
+      match /termine/{ev} {
+        allow read: if darfSehen(t);
+        allow create, update: if trainer(t) || (hat(t)
+          && request.resource.data.keys().hasOnly(['a', 'd'])
+          && (resource == null || request.resource.data.get('d', null) == resource.data.get('d', null))
+          && eigeneAntwortMap(t));
+        allow delete: if trainer(t);
+      }
+      // alte Einzel-Antworten (bis Dez. 2026); werden beim Öffnen durch Trainer in /termine überführt
       match /antworten/{id} {
         allow read: if darfSehen(t);
         allow create, update: if trainer(t) || nurEigeneAntwort(t, id);

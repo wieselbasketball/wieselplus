@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=25';
+import { firebaseConfig } from './firebase-config.js?v=26';
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
 const ASSISTR = 'http://assistr.weddinger-wiesel.de/'; // Coaching-Tool des Vereins, Link nur für Trainer // GitHub Pages von wieselbasketball/wiesel-spielplan
@@ -32,7 +32,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString('de-DE'
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, bilder: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null };
+const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, tant: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, bilder: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null };
 let fb = null;
 
 // ---------- Termine ----------
@@ -98,7 +98,9 @@ const fristEnde = e => e.frist == null ? null : new Date(new Date(`${e.datum}T${
 const fristVorbei = e => { const f = fristEnde(e); return !!f && Date.now() > f; };
 const fmtFrist = e => { const f = fristEnde(e); return `${TAGE[f.getDay()]} ${f.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} ${f.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`; };
 const XRE = /^x([a-z0-9]+)_(\d{4}-\d{2}-\d{2})$/;
-const zusagen = (c, e) => { const x = XRE.exec(e.id); return x ? Object.entries(c.xant?.[x[1]] || {}).filter(([k, v]) => k.startsWith(x[2] + '__') && v.status === 'y').length : 0; };
+const zusagen = (c, e) => { const x = XRE.exec(e.id); if (!x) return 0;
+  const alle = { ...Object.fromEntries(Object.entries(c.xantAlt?.[x[1]] || {}).filter(([k]) => k.startsWith(x[2] + '__')).map(([k, v]) => [k.slice(12), v])), ...(c.xant?.[x[1]]?.[x[2]] || {}) };
+  return Object.values(alle).filter(v => v.status === 'y').length; };
 const voll = (c, e, mid) => e.max != null && zusagen(c, e) >= e.max && antVon(c, e.id, mid)?.status !== 'y';
 const passtArt = (e, art) => !art || art === 'alle' || e.typ === art;
 const alleTermine = (c = S) => [...spielTermine(c), ...trainingTermine(c), ...extraTermine(c)].sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
@@ -110,16 +112,24 @@ const alleMitglieder = () => {
 };
 const aktive = () => alleMitglieder().filter(m => !m.inaktiv);
 const teilnehmer = e => aktive().filter(m => fuer(e, m.id));
-// Antworten: normal in teams/{t}/antworten/{eventId__mid}, bei Extras in teams/{t}/extras/{xid}/antworten/{datum__mid}
-function antVon(c, evId, mid) { const x = XRE.exec(evId); return x ? c.xant?.[x[1]]?.[`${x[2]}__${mid}`] : c.ant[`${evId}__${mid}`]; }
+// Antworten gebündelt je Termin (spart Lesezugriffe): teams/{t}/termine/{eventId} {d: datum, a: {mid: {status, grund, geaendert}}},
+// bei Extras teams/{t}/extras/{xid}/tage/{datum} {a: {…}}. Alte Einzel-Dokumente (antworten/{eventId__mid}) werden noch mitgelesen,
+// bis ein Trainer das Team öffnet und sie überführt.
+function antVon(c, evId, mid) {
+  const x = XRE.exec(evId);
+  return x ? c.xant?.[x[1]]?.[x[2]]?.[mid] ?? c.xantAlt?.[x[1]]?.[`${x[2]}__${mid}`] : c.tant?.[evId]?.[mid] ?? c.ant?.[`${evId}__${mid}`];
+}
 const ant = (e, m) => antVon(S, e, m);
-function antRef(team, evId, mid) {
-  const { doc } = fb.fs, x = XRE.exec(evId);
-  return x ? doc(fb.db, 'teams', team, 'extras', x[1], 'antworten', `${x[2]}__${mid}`) : doc(fb.db, 'teams', team, 'antworten', `${evId}__${mid}`);
+const datumVon = (c, evId) => /_(\d{4}-\d{2}-\d{2})$/.exec(evId)?.[1] || alleTermine(c).find(e => e.id === evId)?.datum || '';
+function antSchreiben(c, team, evId, mid, patch, batch = null) {
+  const { doc, setDoc } = fb.fs, x = XRE.exec(evId);
+  const ref = x ? doc(fb.db, 'teams', team, 'extras', x[1], 'tage', x[2]) : doc(fb.db, 'teams', team, 'termine', evId);
+  const daten = x ? { a: { [mid]: patch } } : { d: datumVon(c, evId), a: { [mid]: patch } };
+  return batch ? batch.set(ref, daten, { merge: true }) : setDoc(ref, daten, { merge: true });
 }
 function antMerken(c, evId, mid, patch) {
-  const x = XRE.exec(evId), tab = x ? ((c.xant ??= {})[x[1]] ??= {}) : c.ant, k = x ? `${x[2]}__${mid}` : `${evId}__${mid}`;
-  tab[k] = { ...(tab[k] || {}), ...patch };
+  const x = XRE.exec(evId), tab = x ? (((c.xant ??= {})[x[1]] ??= {})[x[2]] ??= {}) : ((c.tant ??= {})[evId] ??= {});
+  tab[mid] = { ...(antVon(c, evId, mid) || {}), ...patch };
 }
 
 function zaehle(e) {
@@ -771,7 +781,7 @@ async function speichereZeitraum(f) {
   for (const e of liste) {
     const d = { status: f.status, grund: f.grund.trim(), geaendert: serverTimestamp() };
     antMerken(S, e.id, f.mid, d);
-    b.set(antRef(TEAM, e.id, f.mid), d, { merge: true });
+    antSchreiben(S, TEAM, e.id, f.mid, d, b);
   }
   await b.commit();
   return liste.length;
@@ -828,10 +838,8 @@ async function speichereExtra(form, f) {
   if (f.altid) {
     // altes Extra aus dem Team-Dokument übernehmen, inkl. Antworten und Ausfall
     if (S.doc.ausfall?.[f.altid]) x.ausfall = { [x.datum]: true };
-    for (const [k, a] of Object.entries(S.ant)) if (k.startsWith(f.altid + '__')) {
-      const mid = k.slice(f.altid.length + 2), d = { status: a.status ?? null, grund: a.grund ?? '', geaendert: serverTimestamp() };
-      b.set(doc(fb.db, 'teams', TEAM, 'extras', xid, 'antworten', `${x.datum}__${mid}`), d);
-    }
+    const alteA = { ...Object.fromEntries(Object.entries(S.ant).filter(([k]) => k.startsWith(f.altid + '__')).map(([k, v]) => [k.slice(f.altid.length + 2), v])), ...(S.tant[f.altid] || {}) };
+    if (Object.keys(alteA).length) b.set(doc(fb.db, 'teams', TEAM, 'extras', xid, 'tage', x.datum), { a: Object.fromEntries(Object.entries(alteA).map(([mid, a]) => [mid, { status: a.status ?? null, grund: a.grund ?? '', geaendert: serverTimestamp() }])) });
     S.doc.extras = (S.doc.extras || []).filter(y => y.id !== f.altid);
     b.set(doc(fb.db, 'teams', TEAM), { extras: S.doc.extras }, { merge: true });
   }
@@ -845,12 +853,27 @@ async function loescheExtra(id) {
   const { doc, writeBatch } = fb.fs;
   if (!S.extras[id]) { S.doc.extras = (S.doc.extras || []).filter(x => x.id !== id); return saveDoc({ extras: S.doc.extras }); }
   const b = writeBatch(fb.db);
-  for (const k of Object.keys(S.xant[id] || {}).slice(0, 480)) b.delete(doc(fb.db, 'teams', TEAM, 'extras', id, 'antworten', k));
+  for (const k of Object.keys(S.xant[id] || {}).slice(0, 240)) b.delete(doc(fb.db, 'teams', TEAM, 'extras', id, 'tage', k));
+  for (const k of Object.keys(S.xantAlt?.[id] || {}).slice(0, 240)) b.delete(doc(fb.db, 'teams', TEAM, 'extras', id, 'antworten', k));
   b.delete(doc(fb.db, 'teams', TEAM, 'extras', id));
   await b.commit();
   const { [id]: _, ...rest } = S.extras; S.extras = rest;
 }
 
+// alte Extra-Antworten (extras/{x}/antworten/{datum__mid}) einmal je Browser und Extra in /tage überführen (nur Trainer)
+async function altExtraUeberfuehren(team, xid) {
+  const k = `wp-xmig-${team}-${xid}`; if (localStorage.getItem(k)) return;
+  try {
+    const { collection, getDocs, doc, writeBatch } = fb.fs, snap = await getDocs(collection(fb.db, 'teams', team, 'extras', xid, 'antworten'));
+    if (!snap.empty) {
+      const b = writeBatch(fb.db), tage = {};
+      snap.forEach(d => { const [datum, mid] = [d.id.slice(0, 10), d.id.slice(12)]; (tage[datum] ??= {})[mid] = d.data(); b.delete(d.ref); });
+      for (const [datum, a] of Object.entries(tage)) b.set(doc(fb.db, 'teams', team, 'extras', xid, 'tage', datum), { a }, { merge: true });
+      await b.commit();
+    }
+    localStorage.setItem(k, '1');
+  } catch (e) { console.warn('Extra-Überführung', xid, e.code); }
+}
 // Extras abonnieren: Trainer/Admin die ganze Sammlung, Mitglieder nur offene und die, in deren Personenkreis sie stehen
 // (mehr lassen die Firestore-Regeln auch gar nicht zu). Dazu je Extra die Antworten.
 function extrasAbo(c, team, istTrainer, mid, neu) {
@@ -858,13 +881,14 @@ function extrasAbo(c, team, istTrainer, mid, neu) {
   const col = fs.collection(fb.db, 'teams', team, 'extras');
   const qs = istTrainer ? [col] : [fs.query(col, fs.where('alle', '==', true)), ...(mid ? [fs.query(col, fs.where('personen', 'array-contains', mid))] : [])];
   const teile = qs.map(() => null);
-  c.extras = {}; c.xant = {}; c.xGeladen = false;
+  c.extras = {}; c.xant = {}; c.xantAlt = {}; c.xGeladen = false;
   const setze = () => {
     c.extras = Object.assign({}, ...teile.map(t => t || {}));
     c.xGeladen = teile.every(Boolean);
     for (const xid of Object.keys(antAbo)) if (!c.extras[xid]) { antAbo[xid](); delete antAbo[xid]; delete c.xant[xid]; }
-    for (const xid of Object.keys(c.extras)) if (!antAbo[xid]) antAbo[xid] = fs.onSnapshot(fs.collection(fb.db, 'teams', team, 'extras', xid, 'antworten'),
-      s => { c.xant[xid] = {}; s.forEach(d => { c.xant[xid][d.id] = d.data(); }); neu(); }, e => console.warn('Extra-Antworten', xid, e.code));
+    for (const xid of Object.keys(c.extras)) if (!antAbo[xid]) antAbo[xid] = fs.onSnapshot(fs.collection(fb.db, 'teams', team, 'extras', xid, 'tage'),
+      s => { c.xant[xid] = {}; s.forEach(d => { c.xant[xid][d.id] = d.data().a || {}; }); neu(); }, e => console.warn('Extra-Antworten', xid, e.code));
+    if (istTrainer && c === S) for (const xid of Object.keys(c.extras)) altExtraUeberfuehren(team, xid);
     neu();
   };
   qs.forEach((q, i) => unsubs.push(fs.onSnapshot(q, s => { teile[i] = {}; s.forEach(d => { teile[i][d.id] = d.data(); }); setze(); },
@@ -914,7 +938,7 @@ async function saveDoc(patch) {
 async function saveAnt(evId, mId, patch) {
   const { setDoc, serverTimestamp } = fb.fs;
   antMerken(S, evId, mId, patch);
-  await setDoc(antRef(TEAM, evId, mId), { ...patch, geaendert: serverTimestamp() }, { merge: true });
+  await antSchreiben(S, TEAM, evId, mId, { ...patch, geaendert: serverTimestamp() });
 }
 const fehler = e => { console.error(e); alert('Speichern fehlgeschlagen: ' + (e.code || e.message)); };
 
@@ -1188,10 +1212,15 @@ function uebersichtAbo() {
     for (const id of Object.keys(S.uebersicht)) if (!S.meine[id]) { S.uebersicht[id].unsubs.forEach(u => u()); delete S.uebersicht[id]; }
     for (const id of Object.keys(S.meine)) {
       if (S.uebersicht[id] || !teamVon(id)) continue;
-      const t = teamVon(id), o = S.uebersicht[id] = { t, doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, unsubs: [],
+      const t = teamVon(id), o = S.uebersicht[id] = { t, doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, tant: {}, unsubs: [],
         spiele: S.alleSpiele.filter(s => String(s.teamId) === id), offiziell: offizielleTrainings(t), teamName: t.name };
       o.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', id), d2 => { o.doc = { ...o.doc, ...(d2.data() || {}) }; showUebersicht(); }, e => console.warn(id, e.code)));
-      o.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', id, 'antworten'), snap => { o.ant = {}; snap.forEach(x => { o.ant[x.id] = x.data(); }); showUebersicht(); }, e => console.warn(id, e.code)));
+      ueTermineAbo(o, id);
+      // alte Einzel-Antworten mitlesen, solange noch kein Trainer das Team geöffnet (und überführt) hat
+      fs.getDocs(fs.query(fs.collection(fb.db, 'teams', id, 'antworten'), fs.limit(1))).then(s => {
+        if (s.empty || !S.uebersicht[id]) return;
+        o.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', id, 'antworten'), snap => { o.ant = {}; snap.forEach(x => { o.ant[x.id] = x.data(); }); showUebersicht(); }, () => {}));
+      }, () => {});
       o.unsubs.push(extrasAbo(o, id, S.istAdmin || S.meine[id].rolle === 'trainer', S.meine[id].mitglied, showUebersicht));
     }
     fb.unsubs.push(() => Object.values(S.uebersicht).forEach(o => o.unsubs.forEach(u => u())));
@@ -1201,6 +1230,15 @@ function uebersichtAbo() {
     showUebersicht();
   }, e => { console.error(e); showUebersicht(); }));
 }
+// Antworten der Übersicht: nur das angezeigte Zeitfenster laden („Weitere Termine“ vergrößert es)
+function ueTermineAbo(o, id) {
+  const { fs } = fb;
+  o.tAbo?.();
+  o.tAbo = fs.onSnapshot(fs.query(fs.collection(fb.db, 'teams', id, 'termine'), fs.where('d', '>=', heute), fs.where('d', '<=', ds(new Date(Date.now() + (S.ueTage + 1) * 864e5)))),
+    snap => { o.tant = {}; snap.forEach(x => { o.tant[x.id] = x.data().a || {}; }); showUebersicht(); }, e => console.warn(id, e.code));
+  if (!o.unsubs.includes(o.tAboEnde)) o.unsubs.push(o.tAboEnde = () => o.tAbo?.());
+}
+S.ueTage = 21;
 function showUebersicht() {
   zeigeBereich('app'); $('#nav').hidden = true;
   $('#teamName').textContent = '';
@@ -1215,7 +1253,7 @@ function showUebersicht() {
       : `<div class="note">Du bist mit <b>${esc(S.email)}</b> angemeldet, aber noch in keinem Team eingetragen. Bitte deinen Trainer, genau diese Adresse bei dir im Kader einzutragen.<br><span class="hint">Admins: In Firestore fehlt das Dokument <code>admins/${esc(S.email)}</code> – die Dokument-ID muss genau so lauten.</span></div>`);
   h += '</div>';
   // gemeinsame Terminliste: die nächsten 3 Wochen aller eigenen Teams
-  const bis = ds(new Date(Date.now() + 21 * 864e5));
+  const bis = ds(new Date(Date.now() + S.ueTage * 864e5));
   const liste = [];
   for (const id of ids) {
     const o = S.uebersicht[id]; if (!o) continue;
@@ -1236,7 +1274,8 @@ function showUebersicht() {
         ${e.mid && !e.abgesagt && fuer(e, e.mid) ? `<div class="mine">${['y', 'm', 'n'].map(x => `<button class="${x}${e.my === x ? ' on' : ''}" data-urs="${x}" data-team="${e.teamId}" data-ev="${e.id}" data-mid="${esc(e.mid)}"${e.zu || (x === 'y' && e.vl) ? ' disabled' : ''}>${ST[x]}</button>`).join('')}</div>` : ''}
       </div>`;
     }
-    if (!liste.length) h += '<div class="empty">Keine Termine in den nächsten drei Wochen.</div>';
+    if (!liste.length) h += `<div class="empty">Keine Termine in den nächsten ${S.ueTage / 7} Wochen.</div>`;
+    h += `<p class="mehr"><button class="btn alt" data-uemehr>Weitere Termine laden (bis ${fmtDay(ds(new Date(Date.now() + (S.ueTage + 28) * 864e5)))})</button></p>`;
   }
   if (S.istAdmin) {
     h += '<h2 class="day">Alle Teams (Admin)</h2><div class="picker">' + S.teams.map(t => `<a href="?team=${encodeURIComponent(t.slug)}">${esc(t.name)}<small>${esc(t.ligen?.[0] ?? t.liga ?? t.kategorie ?? '')}</small></a>`).join('') + '</div>';
@@ -1244,6 +1283,7 @@ function showUebersicht() {
   $('#app').innerHTML = h;
 }
 document.addEventListener('click', async ev => {
+  if (ev.target.closest('[data-uemehr]')) { S.ueTage += 28; for (const [id, o] of Object.entries(S.uebersicht)) ueTermineAbo(o, id); showUebersicht(); return; }
   const t = ev.target.closest('[data-urs],[data-geh]'); if (!t) return;
   ev.stopImmediatePropagation();
   if (t.dataset.geh && !ev.target.closest('button')) { location.href = `?team=${encodeURIComponent(t.dataset.geh)}#termin=${encodeURIComponent(t.dataset.eid)}`; return; }
@@ -1251,7 +1291,7 @@ document.addEventListener('click', async ev => {
   const { setDoc, serverTimestamp } = fb.fs, o = S.uebersicht[t.dataset.team];
   antMerken(o, t.dataset.ev, t.dataset.mid, { status: t.dataset.urs });
   showUebersicht();
-  try { await setDoc(antRef(t.dataset.team, t.dataset.ev, t.dataset.mid), { status: t.dataset.urs, geaendert: serverTimestamp() }, { merge: true }); }
+  try { await antSchreiben(o, t.dataset.team, t.dataset.ev, t.dataset.mid, { status: t.dataset.urs, geaendert: serverTimestamp() }); }
   catch (e) { fehler(e); }
 }, true);
 
@@ -1376,8 +1416,10 @@ async function angemeldet(user) {
     if (!dlg.open) render();
   }, e => console.warn('Bilder', e.code)));
   fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM, 'kassenkonfig', 'main'), d => { S.kkonf = d.data() || {}; if (!dlg.open) render(); }, e => console.warn('Kassenkonfig', e.code)));
+  let zugFertig; const zugGeladen = new Promise(r => { zugFertig = r; });
   fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM, 'zugang', S.email), d => {
     if (d.exists()) S.zug[S.email] = d.data(); else delete S.zug[S.email];
+    zugFertig();
     extrasStart(); kasseStart();
     if (!dlg.open) render();
   }, keinZugang));
@@ -1387,10 +1429,18 @@ async function angemeldet(user) {
     if (eigen && !S.zug[S.email]) S.zug[S.email] = eigen;
     if (!dlg.open) render();
   }, () => { /* kein Trainer: Liste nicht lesbar, ist so gewollt */ }));
-  fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'antworten'), snap => {
-    S.ant = {}; snap.forEach(d => { S.ant[d.id] = d.data(); });
+  fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'termine'), snap => {
+    S.tant = {}; snap.forEach(d => { S.tant[d.id] = d.data().a || {}; });
     if (!dlg.open) render();
   }, keinZugang));
+  // alte Einzel-Antworten: 1 Lesezugriff zur Prüfung; Trainer überführen sie, alle anderen lesen sie bis dahin mit
+  fs.getDocs(fs.query(fs.collection(fb.db, 'teams', TEAM, 'antworten'), fs.limit(1))).then(async snap => {
+    if (snap.empty) return;
+    await Promise.all([adminCheck, zugGeladen]);
+    const z = S.zug[S.email];
+    if (S.istAdmin || z?.rolle === 'trainer') return altUeberfuehren();
+    fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'antworten'), s2 => { S.ant = {}; s2.forEach(d => { S.ant[d.id] = d.data(); }); if (!dlg.open) render(); }, () => {}));
+  }).catch(e => console.warn('Altdaten', e.code));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'beitritte'), snap => {
     S.beitritte = {}; snap.forEach(d => { S.beitritte[d.id] = d.data(); });
     if (!dlg.open) render();
@@ -1399,6 +1449,22 @@ async function angemeldet(user) {
     S.einladungen = []; snap.forEach(d => S.einladungen.push({ code: d.id, ...d.data() }));
     if (dlg.open && $('#einl')) dEinladung();
   }, () => { /* nur Trainer */ }));
+}
+
+async function altUeberfuehren() {
+  const { collection, getDocs, doc, writeBatch } = fb.fs, snap = await getDocs(collection(fb.db, 'teams', TEAM, 'antworten'));
+  const je = {}; snap.forEach(d => { const i = d.id.lastIndexOf('__'); (je[d.id.slice(0, i)] ??= {})[d.id.slice(i + 2)] = { ...d.data() }; });
+  for (const a of Object.values(je)) for (const v of Object.values(a)) delete v.anwesend;
+  const refs = snap.docs.map(d => d.ref), evs = Object.entries(je);
+  // in Paketen: je Termin 1 Schreibvorgang, je altes Dokument 1 Löschung (max. 500 pro Paket)
+  while (evs.length || refs.length) {
+    const b = writeBatch(fb.db); let n = 0;
+    while (evs.length && n < 200) { const [evId, a] = evs.shift(); const neu = S.tant[evId] || {}; b.set(doc(fb.db, 'teams', TEAM, 'termine', evId), { d: datumVon(S, evId), a: { ...a, ...neu } }, { merge: true }); n++; }
+    while (refs.length && n < 450) { b.delete(refs.shift()); n++; }
+    await b.commit();
+  }
+  S.ant = {};
+  console.info(`WieselPlus: ${snap.size} alte Antworten in ${Object.keys(je).length} Termin-Dokumente überführt.`);
 }
 
 const offizielleTrainings = team => (team.trainings || []).map(t => ({ ...t, id: `o${t.tag}-${t.von.replace(':', '')}-${t.halle.toLowerCase().replace(/[^a-z0-9]+/g, '')}` }));
@@ -1431,7 +1497,11 @@ async function start() {
   }
   const [{ initializeApp }, auth, fs] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
   const app = initializeApp(firebaseConfig);
-  fb = { auth, fs, authObj: auth.getAuth(app), db: fs.getFirestore(app), unsubs: [] };
+  // Offline-Speicher: Daten bleiben im Browser, die App startet schneller und Firestore muss weniger neu lesen
+  let db;
+  try { db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); }
+  catch (e) { console.warn('Offline-Speicher nicht verfügbar', e); db = fs.getFirestore(app); }
+  fb = { auth, fs, authObj: auth.getAuth(app), db, unsubs: [] };
   auth.onAuthStateChanged(fb.authObj, user => {
     fb.unsubs.forEach(u => u()); fb.unsubs = [];
     if (!user) { $('#stand').textContent = ''; return showLogin(); }

@@ -24,6 +24,8 @@ await env.withSecurityRulesDisabled(async c => {
   await setDoc(doc(db, 'teams/1/kassenkonfig/main'), { strafen: [{ id: 's1', text: 'zu spät', betrag: 500 }] });
   await setDoc(doc(db, 'teams/1/aufgaben/frei'), { evId: 'g5', typ: 'f', titel: 'Fahrdienst', datum: '2026-12-20', mid: null, erledigt: false });
   await setDoc(doc(db, 'teams/1/aufgaben/vonc'), { evId: 'g5', typ: 'w', titel: 'Trikots', datum: '2026-12-20', mid: 'c', erledigt: false });
+  await setDoc(doc(db, 'teams/1/termine/g5'), { d: '2026-12-20', a: { c: { status: 'y' } } });
+  await setDoc(doc(db, 'teams/1/extras/geheim/tage/2026-12-20'), { a: { c: { status: 'y' } } });
   await setDoc(doc(db, 'teams/1/einladungen/gut'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + 864e5) });
   await setDoc(doc(db, 'teams/1/einladungen/alt'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() - 864e5) });
   await setDoc(doc(db, 'teams/1/einladungen/aus'), { aktiv: false, ablauf: Timestamp.fromMillis(Date.now() + 864e5) });
@@ -162,4 +164,23 @@ await T('Trainer setzt Bild für Spieler', setDoc(doc(tom, 'teams/1/bilder/a'), 
 await T('Team sieht Profilbilder', getDocs(collection(max, 'teams/1/bilder')), true);
 await T('Fremder sieht Profilbilder nicht', getDocs(collection(fremd, 'teams/1/bilder')), false);
 await T('Mitglied löscht eigenes Bild', deleteDoc(doc(max, 'teams/1/bilder/a')), true);
+// Gebündelte Antworten je Termin
+await T('Mitglied liest Termin-Antworten', getDocs(collection(max, 'teams/1/termine')), true);
+await T('Mitglied: Abfrage ab Datum', getDocs(query(collection(max, 'teams/1/termine'), where('d', '>=', '2026-12-01'))), true);
+await T('Mitglied sagt im Bündel für sich zu', setDoc(doc(max, 'teams/1/termine/g5'), { a: { a: { status: 'y', grund: 'komme' } } }, { merge: true }), true);
+await T('Mitglied ändert eigene Antwort', setDoc(doc(max, 'teams/1/termine/g5'), { a: { a: { status: 'n' } } }, { merge: true }), true);
+await T('Mitglied legt neuen Termin mit eigener Antwort an', setDoc(doc(max, 'teams/1/termine/t1_2026-12-22'), { d: '2026-12-22', a: { a: { status: 'y' } } }, { merge: true }), true);
+await T('Mitglied ändert Antwort anderer nicht', setDoc(doc(max, 'teams/1/termine/g5'), { a: { c: { status: 'n' } } }, { merge: true }), false);
+await T('Mitglied löscht Antworten anderer nicht', setDoc(doc(max, 'teams/1/termine/g5'), { a: { a: { status: 'y' } } }), false);
+await T('Mitglied ändert Datum nicht', setDoc(doc(max, 'teams/1/termine/g5'), { d: '2027-01-01' }, { merge: true }), false);
+await T('Mitglied: keine Zusatzfelder in Antwort', setDoc(doc(max, 'teams/1/termine/g5'), { a: { a: { status: 'y', anwesend: true } } }, { merge: true }), false);
+await T('Mitglied: keine Zusatzfelder im Dokument', setDoc(doc(max, 'teams/1/termine/g5'), { x: 1 }, { merge: true }), false);
+await T('Trainer trägt für andere ein', setDoc(doc(tom, 'teams/1/termine/g5'), { a: { a: { status: 'm' } } }, { merge: true }), true);
+await T('Fremder liest Termin-Antworten nicht', getDocs(collection(fremd, 'teams/1/termine')), false);
+await T('Fremder schreibt nicht', setDoc(doc(fremd, 'teams/1/termine/g5'), { a: { x: { status: 'y' } } }, { merge: true }), false);
+await T('Mitglied liest Extra-Tage nicht (eingeschränkt)', getDocs(collection(max, 'teams/1/extras/geheim/tage')), false);
+await T('Mitglied antwortet nicht auf eingeschränktes Extra (Tage)', setDoc(doc(max, 'teams/1/extras/geheim/tage/2026-12-20'), { a: { a: { status: 'y' } } }, { merge: true }), false);
+await T('Mitglied antwortet auf offenes Extra (Tage)', setDoc(doc(max, 'teams/1/extras/offen/tage/2026-12-20'), { a: { a: { status: 'y' } } }, { merge: true }), true);
+await T('Mitglied antwortet nicht für andere (Extra-Tage)', setDoc(doc(max, 'teams/1/extras/offen/tage/2026-12-20'), { a: { c: { status: 'y' } } }, { merge: true }), false);
+await T('Trainer liest eingeschränkte Extra-Tage', getDocs(collection(tom, 'teams/1/extras/geheim/tage')), true);
 await env.cleanup();
