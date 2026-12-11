@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-11T14:12:11.352Z",
+ "stand": "2026-12-11T15:53:02.552Z",
  "websiteStand": "2026-12-11T14:10:54",
  "teams": [
   {
@@ -611,19 +611,6 @@
    ]
   },
   {
-   "teamId": 313390,
-   "slug": "mu11-1",
-   "name": "mU11-1",
-   "kategorie": null,
-   "ligen": [
-    "Mini u11 Anfänger 2",
-    "Mini u11 Fortgeschrittene 3 Rückrunde"
-   ],
-   "liga": null,
-   "quelle": null,
-   "trainings": []
-  },
-  {
    "teamId": 313339,
    "slug": "mu10-f",
    "name": "mU10 F",
@@ -676,23 +663,13 @@
    ]
   },
   {
-   "teamId": 323436,
-   "slug": "mu10-3",
-   "name": "mU10-3",
-   "kategorie": null,
-   "ligen": [
-    "Mini u10 Anfänger 2"
-   ],
-   "liga": null,
-   "quelle": null,
-   "trainings": []
-  },
-  {
    "teamId": 318122,
    "slug": "wu10-1",
    "name": "wU10-A1",
    "kategorie": "Minis",
-   "ligen": [],
+   "ligen": [
+    "Mini wu10 Anfänger Rückrunde"
+   ],
    "liga": "A-Liga",
    "quelle": "https://weddinger-wiesel.de/teams/wu10-1/",
    "trainings": [
@@ -715,7 +692,9 @@
    "slug": "wu10-2",
    "name": "wU10-A2",
    "kategorie": "Minis",
-   "ligen": [],
+   "ligen": [
+    "Mini wu10 Anfänger Rückrunde"
+   ],
    "liga": null,
    "quelle": "https://weddinger-wiesel.de/teams/wu10-2/",
    "trainings": [
