@@ -8,7 +8,7 @@
 //   teams/{teamId}                                   { mitglieder:[{id,name,nr,rolle,inaktiv?}], trainings:[…], ausfall:{eventId:true} }
 //   teams/{teamId}/zugang/{email}                    { email, rolle:'trainer'|'mitglied', mitglied:<mitgliedId> }
 //   teams/{teamId}/antworten/{eventId__mitgliedId}   { status:'y'|'n'|'m', grund (= Kommentar zur Antwort) }
-import { firebaseConfig } from './firebase-config.js?v=10';
+import { firebaseConfig } from './firebase-config.js?v=11';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -91,6 +91,7 @@ function rTermine() {
   if (S.vergangen) liste.reverse();
   let h = `<div class="bar"><label class="chip"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''}> Vergangene</label><span class="sp"></span>${S.me || S.admin ? '<button class="btn alt" data-act="zeitraum">Zeitraum zu-/absagen</button>' : ''}${S.admin ? ' <button class="btn alt" data-act="trainings">Trainingszeiten</button>' : ''}</div>`;
   if (!S.me && !S.admin) h += `<div class="note">Deine E-Mail-Adresse ist noch keinem Spieler zugeordnet. Bitte den Trainer, sie bei dir im Kader einzutragen.</div>`;
+  if (!S.me && S.admin) h += `<div class="note">Du bist in diesem Team noch nicht im Kader – deshalb siehst du keine Zu-/Absage- und Kommentar-Knöpfe. <button class="btn small" data-act="selbst">Mich in den Kader eintragen</button></div>`;
   if (!aktive().length) h += `<div class="note">Noch kein Kader angelegt. ${S.admin ? 'Unter „Kader“ Spieler hinzufügen.' : 'Das macht der Trainer.'}</div>`;
   if (!S.offiziell.length && !(S.doc.trainings || []).length) h += `<div class="note">Noch keine Trainingszeiten hinterlegt${S.admin ? ' – oben auf „Trainingszeiten“.' : '.'}</div>`;
   let tag = '';
@@ -237,9 +238,9 @@ async function speichereZeitraum(f) {
 }
 
 const zugVon = mId => Object.values(S.zug).find(z => z.mitglied === mId);
-function dMitglied(id) {
-  const m = alleMitglieder().find(x => x.id === id) || { id: '', name: '', nr: '', rolle: 'Spieler' };
-  const z = zugVon(m.id);
+function dMitglied(id, vorlage = null) {
+  const m = alleMitglieder().find(x => x.id === id) || { id: '', name: vorlage?.name || '', nr: '', rolle: vorlage?.rolle || 'Spieler' };
+  const z = zugVon(m.id) || (vorlage ? { email: vorlage.email, rolle: vorlage.trainer ? 'trainer' : 'mitglied' } : null);
   zeige(m.id ? 'Mitglied bearbeiten' : 'Neues Mitglied', `<form id="mf" class="f">
     <label class="w">Name<input name="name" required value="${esc(m.name)}"></label>
     <label>Trikotnummer<input name="nr" inputmode="numeric" value="${esc(m.nr)}"></label>
@@ -293,6 +294,7 @@ document.addEventListener('click', async ev => {
     if (a === 'zu') return dlg.close();
     if (a === 'trainings') return dTrainings();
     if (a === 'neu') return dMitglied('');
+    if (a === 'selbst') return dMitglied('', { name: fb.authObj.currentUser?.displayName || '', email: S.email, trainer: true, rolle: S.istAdmin ? 'Trainer' : 'Spieler' });
     if (a === 'einladen') return dEinladung();
     if (a === 'zeitraum') return dZeitraum();
     if (a === 'link-neu') return neueEinladung(Number(t.dataset.tage));
