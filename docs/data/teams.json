@@ -1,0 +1,328 @@
+{
+ "stand": "2026-12-11T12:30:35.616Z",
+ "teams": [
+  {
+   "teamId": 262378,
+   "slug": "herren-1",
+   "name": "Herren 1",
+   "ligen": [
+    "2. Regionalliga Herren Ost"
+   ],
+   "spiele": 22
+  },
+  {
+   "teamId": 313394,
+   "slug": "herren-2",
+   "name": "Herren 2",
+   "ligen": [
+    "Herren Landesliga A"
+   ],
+   "spiele": 20,
+   "trainings": [
+    {
+     "tag": 3,
+     "von": "10:00",
+     "bis": "22:00",
+     "halle": "Pankstraße"
+    },
+    {
+     "tag": 3,
+     "von": "20:30",
+     "bis": "22:00",
+     "halle": "Wiesenstraße"
+    }
+   ],
+   "quelle": "https://weddinger-wiesel.de/teams/herren-2/"
+  },
+  {
+   "teamId": 313426,
+   "slug": "herren-3",
+   "name": "Herren 3",
+   "ligen": [
+    "Herren Bezirksliga A"
+   ],
+   "spiele": 18
+  },
+  {
+   "teamId": 321031,
+   "slug": "herren-4",
+   "name": "Herren 4",
+   "ligen": [
+    "Herren Kreisliga B"
+   ],
+   "spiele": 20
+  },
+  {
+   "teamId": 158933,
+   "slug": "damen-1",
+   "name": "Damen 1",
+   "ligen": [
+    "2. Regionalliga Damen Ost"
+   ],
+   "spiele": 18
+  },
+  {
+   "teamId": 167907,
+   "slug": "damen-2",
+   "name": "Damen 2",
+   "ligen": [
+    "Damen Oberliga"
+   ],
+   "spiele": 18
+  },
+  {
+   "teamId": 321062,
+   "slug": "damen-3",
+   "name": "Damen 3",
+   "ligen": [
+    "Damen Bezirksliga"
+   ],
+   "spiele": 22
+  },
+  {
+   "teamId": 321928,
+   "slug": "damen-4",
+   "name": "Damen 4",
+   "ligen": [
+    "Damen BBV-Pokal"
+   ],
+   "spiele": 2
+  },
+  {
+   "teamId": 313477,
+   "slug": "mu18-1",
+   "name": "mU18-1",
+   "ligen": [
+    "mu18 Bezirksliga A",
+    "mu18 Landesliga B"
+   ],
+   "spiele": 18
+  },
+  {
+   "teamId": 313615,
+   "slug": "mu16-1",
+   "name": "mU16-1",
+   "ligen": [
+    "mu16 Oberliga Vorrunde",
+    "mu16 Oberliga 2"
+   ],
+   "spiele": 18
+  },
+  {
+   "teamId": 316665,
+   "slug": "mu16-2",
+   "name": "mU16-2",
+   "ligen": [
+    "mu16 Landesliga C"
+   ],
+   "spiele": 18
+  },
+  {
+   "teamId": 321038,
+   "slug": "mu16-3",
+   "name": "mU16-3",
+   "ligen": [
+    "mu16 Bezirksliga C"
+   ],
+   "spiele": 13
+  },
+  {
+   "teamId": 262396,
+   "slug": "wu16-1",
+   "name": "wU16-1",
+   "ligen": [
+    "wu16 Landesliga"
+   ],
+   "spiele": 18
+  },
+  {
+   "teamId": 320742,
+   "slug": "mu15-1",
+   "name": "mU15-1",
+   "ligen": [
+    "mu15 BBV-Pokal"
+   ],
+   "spiele": 1
+  },
+  {
+   "teamId": 322641,
+   "slug": "wu15-1",
+   "name": "wU15-1",
+   "ligen": [
+    "wu15 BBV-Pokal"
+   ],
+   "spiele": 1
+  },
+  {
+   "teamId": 313559,
+   "slug": "mu14-1",
+   "name": "mU14-1",
+   "ligen": [
+    "mu14 Oberliga B",
+    "mu14 Oberliga 1"
+   ],
+   "spiele": 20
+  },
+  {
+   "teamId": 314631,
+   "slug": "mu14-2",
+   "name": "mU14-2",
+   "ligen": [
+    "mu14 Landesliga B"
+   ],
+   "spiele": 18
+  },
+  {
+   "teamId": 318095,
+   "slug": "mu14-3",
+   "name": "mU14-3",
+   "ligen": [
+    "mu14 Bezirksliga B"
+   ],
+   "spiele": 14
+  },
+  {
+   "teamId": 315693,
+   "slug": "wu14-1",
+   "name": "wU14-1",
+   "ligen": [
+    "wu14 Landesliga",
+    "wu14 Oberliga 2"
+   ],
+   "spiele": 19
+  },
+  {
+   "teamId": 319298,
+   "slug": "wu14-2",
+   "name": "wU14-2",
+   "ligen": [
+    "wu14 Bezirksliga A"
+   ],
+   "spiele": 17
+  },
+  {
+   "teamId": 321887,
+   "slug": "mu13-1",
+   "name": "mU13-1",
+   "ligen": [
+    "mu13 Oberliga"
+   ],
+   "spiele": 18
+  },
+  {
+   "teamId": 323046,
+   "slug": "mu13-2",
+   "name": "mU13-2",
+   "ligen": [
+    "mu13 Bezirksliga"
+   ],
+   "spiele": 14
+  },
+  {
+   "teamId": 262389,
+   "slug": "mu12-1",
+   "name": "mU12-1",
+   "ligen": [
+    "mu12 Oberliga C",
+    "mu12 Oberliga 2"
+   ],
+   "spiele": 18
+  },
+  {
+   "teamId": 316652,
+   "slug": "mu12-2",
+   "name": "mU12-2",
+   "ligen": [
+    "mu12 Landesliga B",
+    "mu12 Bezirksliga A"
+   ],
+   "spiele": 16
+  },
+  {
+   "teamId": 262388,
+   "slug": "wu12-1",
+   "name": "wU12-1",
+   "ligen": [
+    "wu12 Landesliga A",
+    "wu12 Oberliga Rückrunde"
+   ],
+   "spiele": 17
+  },
+  {
+   "teamId": 318512,
+   "slug": "wu12-2",
+   "name": "wU12-2",
+   "ligen": [
+    "wu12 Bezirksliga A",
+    "wu12 Bezirksliga A Rückrunde"
+   ],
+   "spiele": 17
+  },
+  {
+   "teamId": 313390,
+   "slug": "mu11-1",
+   "name": "mU11-1",
+   "ligen": [
+    "Mini u11 Anfänger 2",
+    "Mini u11 Fortgeschrittene 3 Rückrunde"
+   ],
+   "spiele": 16
+  },
+  {
+   "teamId": 313339,
+   "slug": "mu10-1",
+   "name": "mU10-1",
+   "ligen": [
+    "Mini u10 Fortgeschrittene 2",
+    "Mini u10 Fortgeschrittene 2 Rückrunde"
+   ],
+   "spiele": 18
+  },
+  {
+   "teamId": 262404,
+   "slug": "mu10-2",
+   "name": "mU10-2",
+   "ligen": [
+    "Mini u10 Anfänger 2",
+    "Mini u10 Neulinge"
+   ],
+   "spiele": 14
+  },
+  {
+   "teamId": 323436,
+   "slug": "mu10-3",
+   "name": "mU10-3",
+   "ligen": [
+    "Mini u10 Anfänger 2"
+   ],
+   "spiele": 16
+  },
+  {
+   "teamId": 318122,
+   "slug": "wu10-1",
+   "name": "wU10-1",
+   "ligen": [
+    "Mini wu10 Anfänger Rückrunde"
+   ],
+   "spiele": 8
+  },
+  {
+   "teamId": 323669,
+   "slug": "wu10-2",
+   "name": "wU10-2",
+   "ligen": [
+    "Mini wu10 Anfänger Rückrunde"
+   ],
+   "spiele": 8
+  },
+  {
+   "teamId": 313304,
+   "slug": "mu9-1",
+   "name": "mU9-1",
+   "ligen": [
+    "Mini u9 Anfänger"
+   ],
+   "spiele": 17
+  }
+ ]
+}

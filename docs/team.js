@@ -1,18 +1,21 @@
-// WieselPlus – Team-App: Termine (Spiele aus dem DBB-Sync + Trainings), Kader, Zu-/Absagen, Statistik.
-// Spiele kommen live aus dem Repo wiesel-spielplan (täglicher DBB-Abruf, gleiche GitHub-Pages-Domain), alles andere aus Firebase (eigenes Projekt):
-//   teams/{teamId}                       { mitglieder:[{id,name,nr,rolle}], trainings:[{id,tag,von,bis,halle,ab,bis_datum}], ausfall:{eventId:true} }
+// WieselPlus – Team-App für alle Teams der Weddinger Wiesel: Termine, Zu-/Absagen, Kader, Statistik.
+// Team per Adresse: ?team=herren-2 (Kürzel aus data/teams.json, erzeugt von sync.mjs).
+// Spiele: live aus dem Repo wiesel-spielplan (täglicher DBB-Abruf, gleiche GitHub-Pages-Domain).
+// Trainings: data/teams.json (täglich von der Teamseite der Vereins-Website) + zusätzliche aus Firebase.
+// Firebase (eigenes Projekt), Login per Google oder E-Mail/Passwort (E-Mail muss bestätigt sein):
+//   admins/{email}                                   {}  → darf alle Teams bearbeiten (in der Konsole anlegen)
+//   teams/{teamId}                                   { mitglieder:[{id,name,nr,rolle,inaktiv?}], trainings:[…], ausfall:{eventId:true} }
+//   teams/{teamId}/zugang/{email}                    { email, rolle:'trainer'|'mitglied', mitglied:<mitgliedId> }
 //   teams/{teamId}/antworten/{eventId__mitgliedId}   { status:'y'|'n'|'m', grund, anwesend }
-//   Trainings: data/trainings.json (täglich von der Vereins-Website) + zusätzliche aus Firebase.
-// Team wählen per ?t=<DBB teamPermanentId>; ohne Parameter gilt DEFAULT_TEAM.
-import { firebaseConfig, MITGLIED_EMAIL, TRAINER_EMAIL } from './firebase-config.js?v=2';
+import { firebaseConfig } from './firebase-config.js?v=3';
 
-const DEFAULT_TEAM = '313394'; // Herren 2
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const ROLLEN = ['Spieler', 'Trainer', 'Co-Trainer', 'Betreuer'];
 const ST = { y: 'Zusage', n: 'Absage', m: 'Vielleicht' };
-const TEAM = new URLSearchParams(location.search).get('t') || DEFAULT_TEAM;
+const QS = new URLSearchParams(location.search);
+let TEAM = null; // DBB-Team-ID als String, gesetzt in start()
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,8 +27,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString('de-DE'
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, me: '', admin: false, vergangen: false, offenId: null };
-try { S.me = localStorage.getItem('wp_me_' + TEAM) || ''; } catch { }
+const S = { teams: [], team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, me: '', admin: false, vergangen: false, offenId: null };
 let fb = null;
 
 // ---------- Termine ----------
@@ -64,8 +66,10 @@ function zaehle(e) {
 const view = () => ['termine', 'kader', 'statistik'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'termine';
 function render() {
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view()));
-  const sel = $('#meSel');
-  sel.innerHTML = `<option value="">wählen …</option>` + aktive().map(m => `<option value="${esc(m.id)}"${m.id === S.me ? ' selected' : ''}>${esc(m.name)}</option>`).join('');
+  const z = S.zug[S.email];
+  S.admin = S.istAdmin || z?.rolle === 'trainer';
+  S.me = z?.mitglied && S.doc.mitglieder.some(m => m.id === z.mitglied) ? z.mitglied : '';
+  $('#wer').textContent = S.me ? S.doc.mitglieder.find(m => m.id === S.me).name : S.istAdmin ? 'Admin' : S.admin ? 'Trainer' : '';
   $('#app').innerHTML = { termine: rTermine, kader: rKader, statistik: rStatistik }[view()]();
 }
 
@@ -73,7 +77,7 @@ function rTermine() {
   const liste = alleTermine().filter(e => S.vergangen ? e.datum < heute : e.datum >= heute);
   if (S.vergangen) liste.reverse();
   let h = `<div class="bar"><label class="chip"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''}> Vergangene</label><span class="sp"></span>${S.admin ? '<button class="btn alt" data-act="trainings">Trainingszeiten</button>' : ''}</div>`;
-  if (!S.me && aktive().length) h += `<div class="note">Wähle oben bei „Ich bin“ deinen Namen, dann kannst du direkt zu- oder absagen.</div>`;
+  if (!S.me && !S.admin) h += `<div class="note">Deine E-Mail-Adresse ist noch keinem Spieler zugeordnet. Bitte den Trainer, sie bei dir im Kader einzutragen.</div>`;
   if (!aktive().length) h += `<div class="note">Noch kein Kader angelegt. ${S.admin ? 'Unter „Kader“ Spieler hinzufügen.' : 'Das macht der Trainer.'}</div>`;
   if (!S.offiziell.length && !(S.doc.trainings || []).length) h += `<div class="note">Noch keine Trainingszeiten hinterlegt${S.admin ? ' – oben auf „Trainingszeiten“.' : '.'}</div>`;
   let tag = '';
@@ -99,7 +103,8 @@ function rTermine() {
 function rKader() {
   const ms = [...S.doc.mitglieder].sort((a, b) => !!a.inaktiv - !!b.inaktiv || ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || a.name.localeCompare(b.name));
   return `<div class="bar"><b>${aktive().length} aktiv</b><span class="sp"></span>${S.admin ? '<button class="btn" data-act="neu">+ Mitglied</button>' : ''}</div>
-  ${ms.length ? `<table><tr><th>#</th><th>Name</th><th>Rolle</th></tr>${ms.map(m => `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td>${esc(m.name)}${m.inaktiv ? ' (inaktiv)' : ''}</td><td>${esc(m.rolle)}</td></tr>`).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
+  ${S.admin ? '<div class="note">Wer eine E-Mail-Adresse eingetragen hat, kann sich mit genau dieser Adresse anmelden (Google oder Passwort) und sieht dann dieses Team. Ohne E-Mail (z. B. Kinder) sagst du als Trainer für die Person zu oder ab.</div>' : ''}
+  ${ms.length ? `<table><tr><th>#</th><th>Name</th><th>Rolle</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id); return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td>${esc(m.name)}${m.inaktiv ? ' (inaktiv)' : ''}</td><td>${esc(m.rolle)}</td>${S.admin ? `<td class="hint">${z ? esc(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
 }
 
 function rStatistik() {
@@ -149,16 +154,20 @@ function dTermin(id) {
     ${grp('y', 'Zusagen')}${grp('m', 'Vielleicht')}${grp('n', 'Absagen')}${grp('o', 'Keine Antwort')}`);
 }
 
+const zugVon = mId => Object.values(S.zug).find(z => z.mitglied === mId);
 function dMitglied(id) {
   const m = S.doc.mitglieder.find(x => x.id === id) || { id: '', name: '', nr: '', rolle: 'Spieler' };
+  const z = zugVon(m.id);
   zeige(m.id ? 'Mitglied bearbeiten' : 'Neues Mitglied', `<form id="mf" class="f">
     <label class="w">Name<input name="name" required value="${esc(m.name)}"></label>
     <label>Trikotnummer<input name="nr" inputmode="numeric" value="${esc(m.nr)}"></label>
     <label>Rolle<select name="rolle">${ROLLEN.map(r => `<option${r === m.rolle ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
+    <label class="w">E-Mail für den Login (optional)<input name="email" type="email" value="${esc(z?.email)}" placeholder="z. B. name@gmail.com"></label>
+    <label class="w chk"><input type="checkbox" name="trainer"${z?.rolle === 'trainer' ? ' checked' : ''}> darf das Team bearbeiten (Trainer-Rechte)</label>
     ${m.id ? `<label class="w chk"><input type="checkbox" name="inaktiv"${m.inaktiv ? ' checked' : ''}> inaktiv (taucht nicht mehr in Listen auf, Statistik bleibt)</label>` : ''}
     <div class="w"><button class="btn">Speichern</button></div>
-    <input type="hidden" name="id" value="${esc(m.id)}"></form>
-    <p class="hint">Bitte nur Name, Nummer und Rolle – keine Telefonnummern o. Ä., der Zugang ist ein gemeinsames Passwort.</p>`);
+    <input type="hidden" name="mid" value="${esc(m.id)}"></form>
+    <p class="hint">Die E-Mail-Adresse sehen nur Trainer. Inaktive verlieren ihren Zugang.</p>`);
 }
 
 function dTrainings() {
@@ -214,7 +223,6 @@ document.addEventListener('click', async ev => {
 document.addEventListener('change', async ev => {
   const t = ev.target;
   try {
-    if (t.id === 'meSel') { S.me = t.value; try { localStorage.setItem('wp_me_' + TEAM, S.me); } catch { } return render(); }
     if (t.id === 'f-verg') { S.vergangen = t.checked; return render(); }
     if (t.id === 'grund' && S.me) return saveAnt(S.offenId, S.me, { grund: t.value });
     if (t.dataset.set) { await saveAnt(S.offenId, t.dataset.set, { status: t.value || null }); render(); return dTermin(S.offenId); }
@@ -226,9 +234,14 @@ document.addEventListener('submit', async ev => {
   const f = Object.fromEntries(new FormData(ev.target));
   try {
     if (ev.target.id === 'mf') {
-      const m = { id: f.id || uid(), name: f.name.trim(), nr: f.nr.trim(), rolle: f.rolle, ...(f.inaktiv ? { inaktiv: true } : {}) };
+      const m = { id: f.mid || uid(), name: f.name.trim(), nr: f.nr.trim(), rolle: f.rolle, ...(f.inaktiv ? { inaktiv: true } : {}) };
       S.doc.mitglieder = [...S.doc.mitglieder.filter(x => x.id !== m.id), m];
-      await saveDoc({ mitglieder: S.doc.mitglieder }); dlg.close(); render();
+      await saveDoc({ mitglieder: S.doc.mitglieder });
+      const { doc, setDoc, deleteDoc } = fb.fs;
+      const alt = zugVon(m.id), email = m.inaktiv ? '' : (f.email || '').trim().toLowerCase();
+      if (alt && alt.email !== email) await deleteDoc(doc(fb.db, 'teams', TEAM, 'zugang', alt.email));
+      if (email) await setDoc(doc(fb.db, 'teams', TEAM, 'zugang', email), { email, rolle: f.trainer ? 'trainer' : 'mitglied', mitglied: m.id });
+      dlg.close(); render();
     }
     if (ev.target.id === 'tf') {
       const tr = { id: uid(), tag: Number(f.tag), von: f.von, bis: f.bis, halle: f.halle.trim(), ...(f.ab ? { ab: f.ab } : {}), ...(f.bis_datum ? { bis_datum: f.bis_datum } : {}) };
@@ -239,41 +252,143 @@ document.addEventListener('submit', async ev => {
 });
 window.addEventListener('hashchange', render);
 
-// ---------- Login & Daten ----------
-function showLogin(msg = '') {
-  $('#app').hidden = true; $('#nav').hidden = true; $('#login').hidden = false;
-  $('#login').innerHTML = `<h2>Login</h2><form id="lf"><input type="password" id="pw" placeholder="Passwort" autocomplete="current-password" autofocus>
-    <div class="err">${esc(msg)}</div><button>Anmelden</button></form>`;
+// ---------- Login ----------
+const authFehler = c => /invalid-credential|wrong-password|user-not-found|invalid-login/.test(c) ? 'E-Mail oder Passwort falsch.'
+  : /email-already-in-use/.test(c) ? 'Für diese E-Mail gibt es schon ein Konto – bitte anmelden (oder „Passwort vergessen“).'
+  : /weak-password/.test(c) ? 'Passwort zu kurz (mind. 6 Zeichen).'
+  : /invalid-email/.test(c) ? 'Ungültige E-Mail-Adresse.'
+  : /too-many/.test(c) ? 'Zu viele Versuche – bitte kurz warten.'
+  : /popup-closed|cancelled-popup/.test(c) ? '' : `Fehler (${c}).`;
+
+function zeigeBereich(was) {
+  $('#login').hidden = was !== 'login'; $('#app').hidden = was !== 'app'; $('#nav').hidden = was !== 'app';
+}
+function showLogin(msg = '', ok = '') {
+  zeigeBereich('login');
+  $('#login').innerHTML = `<h2>Anmelden</h2>
+    <button class="google" data-login="google">Mit Google anmelden</button>
+    <div class="oder">oder mit E-Mail</div>
+    <form id="lf"><input type="email" id="em" placeholder="E-Mail" autocomplete="email" required>
+    <input type="password" id="pw" placeholder="Passwort" autocomplete="current-password">
+    <div class="err">${esc(msg)}</div><div class="ok">${esc(ok)}</div>
+    <button>Anmelden</button></form>
+    <p class="links"><a href="#" data-login="neu">Konto erstellen</a> · <a href="#" data-login="reset">Passwort vergessen</a></p>
+    <p class="hint">Nimm die E-Mail-Adresse, die dein Trainer im Kader eingetragen hat.</p>`;
   $('#lf').addEventListener('submit', async e => {
     e.preventDefault(); e.stopPropagation();
-    const pw = $('#pw').value; let last;
-    for (const em of [MITGLIED_EMAIL, TRAINER_EMAIL]) {
-      try { await fb.auth.signInWithEmailAndPassword(fb.authObj, em, pw); return; }
-      catch (err) { last = err; if (!/invalid-credential|wrong-password|user-not-found|invalid-login/.test(err?.code || '')) break; }
-    }
-    const c = last?.code || '';
-    showLogin(/invalid|wrong|not-found/.test(c) ? 'Passwort falsch.' : /too-many/.test(c) ? 'Zu viele Versuche – bitte kurz warten.' : `Anmeldung fehlgeschlagen (${c || last?.message}).`);
+    try { await fb.auth.signInWithEmailAndPassword(fb.authObj, $('#em').value.trim(), $('#pw').value); }
+    catch (err) { showLogin(authFehler(err.code || err.message)); }
   }, true);
+}
+function showVerify(user, msg = '') {
+  zeigeBereich('login');
+  $('#login').innerHTML = `<h2>E-Mail bestätigen</h2>
+    <p>Wir haben dir einen Link an <b>${esc(user.email)}</b> geschickt. Klick ihn an und komm dann hierher zurück.</p>
+    <div class="err">${esc(msg)}</div>
+    <button data-login="bestaetigt">Ich habe bestätigt</button>
+    <p class="links"><a href="#" data-login="nochmal">Link nochmal schicken</a> · <a href="#" data-login="aus">Abmelden</a></p>`;
+}
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-login]'); if (!t) return;
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  const A = fb.auth, a = fb.authObj, em = () => $('#em')?.value.trim(), pw = () => $('#pw')?.value;
+  try {
+    switch (t.dataset.login) {
+      case 'google': await A.signInWithPopup(a, new A.GoogleAuthProvider()); break;
+      case 'neu':
+        if (!em() || !pw()) return showLogin('Für ein neues Konto E-Mail und ein Passwort (mind. 6 Zeichen) eingeben, dann „Konto erstellen“.');
+        { const c = await A.createUserWithEmailAndPassword(a, em(), pw()); await A.sendEmailVerification(c.user); showVerify(c.user); } break;
+      case 'reset':
+        if (!em()) return showLogin('Erst oben die E-Mail eingeben, dann „Passwort vergessen“.');
+        await A.sendPasswordResetEmail(a, em()); showLogin('', 'Link zum Zurücksetzen ist unterwegs.'); break;
+      case 'bestaetigt':
+        await a.currentUser.reload();
+        if (!a.currentUser.emailVerified) return showVerify(a.currentUser, 'Noch nicht bestätigt – bitte den Link in der E-Mail anklicken.');
+        await a.currentUser.getIdToken(true); angemeldet(a.currentUser); break;
+      case 'nochmal': await A.sendEmailVerification(a.currentUser); showVerify(a.currentUser, 'Neuer Link verschickt.'); break;
+      case 'aus': await A.signOut(a); break;
+    }
+  } catch (err) { const m = authFehler(err.code || err.message); if (m) showLogin(m); }
+}, true);
+
+// ---------- Teamauswahl ----------
+function showPicker() {
+  zeigeBereich('app'); $('#nav').hidden = true;
+  $('#teamName').textContent = '';
+  let letzt = ''; try { letzt = localStorage.getItem('wp_team') || ''; } catch { }
+  const gruppe = n => n.startsWith('Herren') ? 'Herren' : n.startsWith('Damen') ? 'Damen' : 'Jugend';
+  let h = '<h2 class="day">Team wählen</h2><div class="picker">', g = '';
+  for (const t of S.teams) {
+    if (gruppe(t.name) !== g) { g = gruppe(t.name); h += `<h3 class="hall">${g}</h3>`; }
+    h += `<a href="?team=${encodeURIComponent(t.slug)}"${t.slug === letzt ? ' class="last"' : ''}>${esc(t.name)}<small>${esc(t.ligen?.[0] ?? '')}</small></a>`;
+  }
+  $('#app').innerHTML = h + '</div>';
+}
+
+// ---------- Daten ----------
+function angemeldet(user) {
+  fb.unsubs.forEach(u => u()); fb.unsubs = [];
+  S.email = (user.email || '').toLowerCase();
+  $('#stand').innerHTML = `<span id="wer"></span> <a href="./?wahl" title="Team wechseln">Teams</a><button id="logout">Abmelden</button>`;
+  $('#logout').addEventListener('click', () => fb.auth.signOut(fb.authObj));
+  const { fs } = fb;
+  fs.getDoc(fs.doc(fb.db, 'admins', S.email)).then(d => { S.istAdmin = d.exists(); if (S.team) render(); }).catch(() => { });
+  if (!S.team) return showPicker();
+  zeigeBereich('app');
+  const keinZugang = e => {
+    console.error(e);
+    $('#nav').hidden = true;
+    $('#app').innerHTML = e.code === 'permission-denied'
+      ? `<div class="empty">Du bist mit <b>${esc(S.email)}</b> angemeldet, hast aber noch keinen Zugang zu ${esc(S.team.name)}.<br>Bitte deinen Trainer, genau diese Adresse bei dir im Kader einzutragen.<br><br><a href="./?wahl">Anderes Team</a></div>`
+      : `<div class="empty">Daten konnten nicht geladen werden (${esc(e.code || e.message)}).</div>`;
+  };
+  fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM), d => {
+    S.doc = { mitglieder: [], trainings: [], ausfall: {}, ...(d.data() || {}) };
+    if (!dlg.open) render();
+  }, keinZugang));
+  // Eigener Zugang (darf jeder lesen); die ganze Liste mit E-Mail-Adressen nur Trainer/Admin
+  fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM, 'zugang', S.email), d => {
+    if (d.exists()) S.zug[S.email] = d.data(); else delete S.zug[S.email];
+    if (!dlg.open) render();
+  }, keinZugang));
+  fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'zugang'), snap => {
+    const eigen = S.zug[S.email];
+    S.zug = {}; snap.forEach(d => { S.zug[d.id] = d.data(); });
+    if (eigen && !S.zug[S.email]) S.zug[S.email] = eigen;
+    if (!dlg.open) render();
+  }, () => { /* kein Trainer: Liste nicht lesbar, ist so gewollt */ }));
+  fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'antworten'), snap => {
+    S.ant = {}; snap.forEach(d => { S.ant[d.id] = d.data(); });
+    if (!dlg.open) render();
+  }, keinZugang));
 }
 
 async function start() {
-  const [sp, teams, tr] = await Promise.all([
-    fetch(SPIELPLAN + 'spiele.json?t=' + Date.now()).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
-    fetch(SPIELPLAN + 'teams-cache.json?t=' + Date.now()).then(r => r.ok ? r.json() : {}).catch(() => ({})),
-    fetch('data/trainings.json?t=' + Date.now()).then(r => r.ok ? r.json() : {}).catch(() => ({})),
+  const [sp, tj] = await Promise.all([
+    fetch(SPIELPLAN + 'spiele.json?t=' + Date.now()).then(r => { if (!r.ok) throw new Error('Spielplan: HTTP ' + r.status); return r.json(); }),
+    fetch('data/teams.json?t=' + Date.now()).then(r => { if (!r.ok) throw new Error('Teams: HTTP ' + r.status); return r.json(); }),
   ]);
-  const tq = tr.teams?.[TEAM] || {};
-  S.quelle = tq.quelle || '';
-  S.offiziell = (tq.trainings || []).map(t => ({ ...t, id: `o${t.tag}-${t.von.replace(':', '')}-${t.halle.toLowerCase().replace(/[^a-z0-9]+/g, '')}` }));
-  S.spiele = sp.spiele.filter(s => String(s.teamId) === TEAM);
-  const ti = teams[TEAM] || {};
-  const name = /senior/i.test(ti.ak || '') ? `${ti.geschlecht === 'w' ? 'Damen' : 'Herren'} ${ti.nummer ?? ''}` : `${ti.geschlecht === 'w' ? 'w' : 'm'}${ti.ak ?? ''}-${ti.nummer ?? ''}`;
-  $('#teamName').textContent = ti.ak ? name : 'Team';
-  document.title = `WieselPlus ${$('#teamName').textContent}`;
+  S.teams = tj.teams;
+  const wahl = (QS.get('team') || '').toLowerCase();
+  S.team = S.teams.find(t => t.slug === wahl || String(t.teamId) === wahl) || null;
+  if (!S.team && !wahl) { // ohne Adresse: zuletzt benutztes Team
+    let letzt = ''; try { letzt = localStorage.getItem('wp_team') || ''; } catch { }
+    if (letzt && !QS.has('wahl')) S.team = S.teams.find(t => t.slug === letzt) || null;
+  }
+  if (S.team) {
+    TEAM = String(S.team.teamId);
+    try { localStorage.setItem('wp_team', S.team.slug); } catch { }
+    if (!QS.get('team')) history.replaceState(null, '', `?team=${S.team.slug}${location.hash}`);
+    S.spiele = sp.spiele.filter(s => String(s.teamId) === TEAM);
+    S.quelle = S.team.quelle || '';
+    S.offiziell = (S.team.trainings || []).map(t => ({ ...t, id: `o${t.tag}-${t.von.replace(':', '')}-${t.halle.toLowerCase().replace(/[^a-z0-9]+/g, '')}` }));
+    $('#teamName').textContent = S.team.name;
+    document.title = `WieselPlus ${S.team.name}`;
+  }
   S.stand = `Spiele Stand ${new Date(sp.stand).toLocaleDateString('de-DE')}`;
 
   if (!firebaseConfig) {
-    $('#app').hidden = false;
+    zeigeBereich('app'); $('#nav').hidden = true;
     $('#app').innerHTML = `<div class="note">Firebase ist noch nicht eingerichtet: Konfiguration in <code>docs/firebase-config.js</code> eintragen (siehe README).</div>`;
     return;
   }
@@ -282,21 +397,9 @@ async function start() {
   fb = { auth, fs, authObj: auth.getAuth(app), db: fs.getFirestore(app), unsubs: [] };
   auth.onAuthStateChanged(fb.authObj, user => {
     fb.unsubs.forEach(u => u()); fb.unsubs = [];
-    if (!user) return showLogin();
-    S.admin = user.email === TRAINER_EMAIL;
-    $('#login').hidden = true; $('#app').hidden = false; $('#nav').hidden = false;
-    $('#stand').innerHTML = `${esc(S.stand)}${S.admin ? ' · Trainer' : ''}<button id="logout">Abmelden</button>`;
-    $('#logout').addEventListener('click', () => auth.signOut(fb.authObj));
-    const err = e => { console.error(e); $('#app').innerHTML = `<div class="empty">Daten konnten nicht geladen werden (${esc(e.code || e.message)}).</div>`; };
-    fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM), d => {
-      S.doc = { mitglieder: [], trainings: [], ausfall: {}, ...(d.data() || {}) };
-      if (!dlg.open) render();
-    }, err));
-    fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'antworten'), snap => {
-      S.ant = {}; snap.forEach(d => { S.ant[d.id] = d.data(); });
-      if (!dlg.open) render();
-    }, err));
-    render();
+    if (!user) { $('#stand').textContent = ''; return showLogin(); }
+    if (!user.emailVerified) return showVerify(user);
+    angemeldet(user);
   });
 }
-start().catch(e => { $('#app').hidden = false; $('#app').innerHTML = `<div class="empty">Konnte nicht laden (${esc(e.message)}).</div>`; });
+start().catch(e => { zeigeBereich('app'); $('#app').innerHTML = `<div class="empty">Konnte nicht laden (${esc(e.message)}).</div>`; });

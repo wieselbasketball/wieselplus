@@ -1,8 +1,8 @@
 {
   "website": "https://weddinger-wiesel.de",
-  "trainingsSeiten": {
-    "313394": "herren-2"
-  },
+  "teamsSeite": 53,
+  "spielplan": "https://raw.githubusercontent.com/wieselbasketball/wiesel-spielplan/main/docs/data/",
+  "slugs": {},
   "hallenAlias": {
     "Herbert-Hoover-Oberschule": "Wiesenstraße"
   }

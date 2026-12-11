@@ -1,20 +1,42 @@
 rules_version = '2';
-// Firestore-Regeln für das Firebase-Projekt von WieselPlus.
+// Firestore-Regeln für WieselPlus (eigenes Firebase-Projekt).
 // Firebase-Konsole → Firestore Database → Regeln: alles ersetzen und „Veröffentlichen“.
+//
+// Rollen:
+//   Admin    = Dokument admins/{email} existiert (in der Konsole anlegen) → darf alle Teams bearbeiten
+//   Trainer  = teams/{team}/zugang/{email}.rolle == 'trainer' → darf sein Team bearbeiten
+//   Mitglied = teams/{team}/zugang/{email} existiert → sieht sein Team, sagt nur für sich selbst zu/ab
 service cloud.firestore {
   match /databases/{database}/documents {
-    function angemeldet() { return request.auth != null; }
-    function trainer() { return angemeldet() && request.auth.token.email == 'trainer@wieselplus.de'; }
+    function email() { return request.auth.token.email.lower(); }
+    function ok() { return request.auth != null && request.auth.token.email_verified == true; }
+    function admin() { return ok() && exists(/databases/$(database)/documents/admins/$(email())); }
+    function zugPfad(t) { return /databases/$(database)/documents/teams/$(t)/zugang/$(email()); }
+    function hat(t) { return ok() && exists(zugPfad(t)); }
+    function darfSehen(t) { return admin() || hat(t); }
+    function trainer(t) { return admin() || (hat(t) && get(zugPfad(t)).data.rolle == 'trainer'); }
+    function nurEigeneAntwort(t, id) {
+      return hat(t)
+        && id.matches('.*__' + get(zugPfad(t)).data.mitglied)
+        && !request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasAny(['anwesend']);
+    }
 
-    // Kader, zusätzliche Trainings, Ausfälle: lesen alle, schreiben nur Trainer
-    match /teams/{teamId} {
-      allow read: if angemeldet();
-      allow write: if trainer();
-      // Zu-/Absagen: alle Angemeldeten; Anwesenheit abhaken nur Trainer
+    match /admins/{e} {
+      allow get: if ok() && e == email();
+      allow list, write: if false;
+    }
+    match /teams/{t} {
+      allow read: if darfSehen(t);
+      allow write: if trainer(t);
+      match /zugang/{e} {
+        // eigener Eintrag: jeder Angemeldete; alle Einträge (mit E-Mail-Adressen): nur Trainer/Admin
+        allow read: if trainer(t) || (ok() && e == email());
+        allow write: if trainer(t);
+      }
       match /antworten/{id} {
-        allow read: if angemeldet();
-        allow write: if trainer() || (angemeldet()
-          && !request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasAny(['anwesend']));
+        allow read: if darfSehen(t);
+        allow create, update: if trainer(t) || nurEigeneAntwort(t, id);
+        allow delete: if trainer(t);
       }
     }
     match /{document=**} {
