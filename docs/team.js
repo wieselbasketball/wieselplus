@@ -8,7 +8,7 @@
 //   teams/{teamId}                                   { mitglieder:[{id,name,nr,rolle,inaktiv?}], trainings:[…], ausfall:{eventId:true} }
 //   teams/{teamId}/zugang/{email}                    { email, rolle:'trainer'|'mitglied', mitglied:<mitgliedId> }
 //   teams/{teamId}/antworten/{eventId__mitgliedId}   { status:'y'|'n'|'m', grund (= Kommentar zur Antwort) }
-import { firebaseConfig } from './firebase-config.js?v=12';
+import { firebaseConfig } from './firebase-config.js?v=13';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -54,10 +54,12 @@ function trainingTermine(c = S) {
   return out;
 }
 // Extras: Kampfgericht-Dienste des Teams (aus dem Spielplan-Portal, data/kg.json) + eigene Extra-Termine des Trainers
+// Teamnamen im Portal und auf der Website unterscheiden sich manchmal in Leerzeichen/Bindestrichen (mU10F ↔ mU10 F)
+const normName = n => String(n).toLowerCase().replace(/[\s\-]/g, '');
 function extraTermine(c = S) {
   const out = [], name = c.teamName ?? S.team?.name;
   for (const s of S.alleSpiele || []) {
-    if (!s.heimspiel || !name || S.kg[s.id] !== name) continue;
+    if (!s.heimspiel || !name || !S.kg[s.id] || normName(S.kg[s.id]) !== normName(name)) continue;
     out.push({ id: 'k' + s.id, typ: 'extra', art: 'kg', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit,
       titel: `Kampfgericht: ${s.heim} – ${s.gast}`, ort: s.halle, adresse: s.adresse, liga: s.liga, spielVon: s.cpName || s.team, abgesagt: s.abgesagt || s.verzicht });
   }
