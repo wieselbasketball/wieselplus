@@ -1,0 +1,34 @@
+// Texte der Push-Benachrichtigungen (gemeinsam für App-Vorschau und push.mjs).
+// Platzhalter: {team} {termin} {wann} {aufgabe} {grund}. Trainer können pro Team eigene Texte setzen (teams/{t}.push.texte).
+export const VORLAGEN = {
+  de: {
+    erinnerung: { title: '{team}: Kommst du?', body: '{termin} · {wann}. Bitte zu- oder absagen.' },
+    ausfall: { title: '{team}: fällt aus', body: '{termin} am {wann} fällt aus.' },
+    aufgaben: { title: '{team}: Aufgabe für dich', body: '{aufgabe} · {termin} {wann}' },
+    strafe: { title: '{team}: Strafe – Aufgabe für dich', body: '{aufgabe} · {termin} {wann} ({grund})' },
+  },
+  en: {
+    erinnerung: { title: '{team}: Are you in?', body: '{termin} · {wann}. Please reply yes or no.' },
+    ausfall: { title: '{team}: cancelled', body: '{termin} on {wann} is cancelled.' },
+    aufgaben: { title: '{team}: A task for you', body: '{aufgabe} · {termin} {wann}' },
+    strafe: { title: '{team}: Penalty – a task for you', body: '{aufgabe} · {termin} {wann} ({grund})' },
+  },
+};
+export const ARTEN = ['erinnerung', 'ausfall', 'aufgaben', 'strafe'];
+const TAGE = { de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
+export const wann = (datum, von, lang = 'de') => {
+  if (!datum) return '';
+  const d = new Date(datum + 'T12:00:00');
+  const tag = lang === 'en' ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  return `${TAGE[lang]?.[d.getDay()] ?? TAGE.de[d.getDay()]} ${tag}${von ? ' ' + von : ''}`;
+};
+export const terminName = (e, lang = 'de') => !e ? '' : e.typ === 'spiel' ? `${lang === 'en' ? 'Game' : 'Spiel'}: ${e.titel}`
+  : e.typ === 'training' ? `Training${e.ort ? ' ' + e.ort : ''}` : e.titel;
+// Vorlage füllen; leere Platzhalter samt überflüssiger Trenner entfernen
+export function fuellen(tpl, v) {
+  return tpl.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '').replace(/\(\s*\)/g, '').replace(/\s+·\s*$/g, '').replace(/^\s*·\s+/g, '').replace(/\s{2,}/g, ' ').replace(/\s+([.,])/g, '$1').trim();
+}
+export function nachricht(art, v, lang = 'de', eigene = {}) {
+  const std = (VORLAGEN[lang] || VORLAGEN.de)[art];
+  return { title: fuellen(eigene[art]?.title || std.title, v), body: fuellen(eigene[art]?.body || std.body, v) };
+}

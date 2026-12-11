@@ -65,7 +65,7 @@ service cloud.firestore {
     // die GitHub Action (push.mjs) liest sie mit dem Dienstkonto, das an den Regeln vorbeigeht.
     function pushOk() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['email', 'token', 'ziele', 'erinnerung', 'ausfall', 'aufgaben', 'geraet', 'geaendert'])
+      return d.keys().hasOnly(['email', 'token', 'ziele', 'erinnerung', 'ausfall', 'aufgaben', 'geraet', 'geaendert', 'sprache'])
         && d.email == email() && d.token is string && d.token.size() < 500 && d.ziele is list && d.ziele.size() <= 30;
     }
     match /push/{g} {

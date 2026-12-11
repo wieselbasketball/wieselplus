@@ -11,12 +11,14 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=34';
+import { firebaseConfig } from './firebase-config.js?v=36';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=1';
+starteSprache();
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
 const ASSISTR = 'http://assistr.weddinger-wiesel.de/'; // Coaching-Tool des Vereins, Link nur für Trainer // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
-const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const TAGE = SPRACHE() === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const ROLLEN = ['Spieler', 'Trainer', 'Co-Trainer', 'Betreuer'];
 const ST = { y: 'Zusage', n: 'Absage', m: 'Vielleicht' };
 const QS = new URLSearchParams(location.search);
@@ -28,7 +30,7 @@ const ds = d => d.toLocaleDateString('sv-SE');
 const pd = s => new Date(s + 'T12:00:00');
 const heute = ds(new Date());
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString(LOCALE(), { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
@@ -96,7 +98,7 @@ const WIEDERHOLUNG = { keine: 'einmalig', w1: 'jede Woche', w2: 'alle 2 Wochen',
 const fuer = (e, mid) => !e.personen || e.alle !== false || e.personen.includes(mid);
 const fristEnde = e => e.frist == null ? null : new Date(new Date(`${e.datum}T${e.von || '00:00'}`).getTime() - e.frist * 36e5);
 const fristVorbei = e => { const f = fristEnde(e); return !!f && Date.now() > f; };
-const fmtFrist = e => { const f = fristEnde(e); return `${TAGE[f.getDay()]} ${f.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} ${f.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`; };
+const fmtFrist = e => { const f = fristEnde(e); return `${TAGE[f.getDay()]} ${f.toLocaleDateString(LOCALE(), { day: '2-digit', month: '2-digit' })} ${f.toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' })}`; };
 const XRE = /^x([a-z0-9]+)_(\d{4}-\d{2}-\d{2})$/;
 const zusagen = (c, e) => { const x = XRE.exec(e.id); if (!x) return 0;
   const alle = { ...Object.fromEntries(Object.entries(c.xantAlt?.[x[1]] || {}).filter(([k]) => k.startsWith(x[2] + '__')).map(([k, v]) => [k.slice(12), v])), ...(c.xant?.[x[1]]?.[x[2]] || {}) };
@@ -140,6 +142,25 @@ function zaehle(e) {
 
 // ---------- Anzeige ----------
 const view = () => location.hash.startsWith('#termin=') ? 'termine' : ['termine', 'kader', 'kasse', 'erfolge', 'statistik'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'termine';
+// Einklappbare Abschnitte: jeder Abschnitt beginnt mit <h2 class="day">; welche einklappbar sind und ob sie anfangs offen sind,
+// steht hier. Der Zustand wird je Gerät gemerkt.
+const KLAPP = {
+  erfolge: [['Team-Erfolge', 'teamerf', true], ['Manuelle Abzeichen', 'manabz', false], ['Deine Erfolge', 'meinerf', true], ['Abzeichen im Team', 'abzteam', false], ['Preise', 'preise', false], ['Längste Serien', 'serien', true]],
+  kasse: [['Strafenkatalog', 'strafen', false], ['Deine Buchungen', 'buchungen', true]],
+  statistik: [['Anwesenheitsquote', 'quote', true]],
+};
+function klappbar(h, plan) {
+  if (!plan.length) return h;
+  return h.split(/(?=<h2 class="day">)/).map(t => {
+    const m = /^<h2 class="day">([\s\S]*?)<\/h2>([\s\S]*)$/.exec(t); if (!m) return t;
+    const titel = m[1].replace(/<button[\s\S]*?<\/button>/g, '').replace(/<[^>]+>/g, '').trim(), p = plan.find(([pre]) => titel.startsWith(pre));
+    if (!p) return t;
+    const z = localStorage.getItem('wp-k-' + p[1]), auf = z == null ? p[2] : z === '1';
+    return `<details class="klapp" data-k="${p[1]}"${auf ? ' open' : ''}><summary><h2 class="day">${m[1]}</h2><span class="kp">▾</span></summary>${m[2]}</details>`;
+  }).join('');
+}
+document.addEventListener('toggle', e => { const d = e.target; if (d.classList?.contains('klapp')) localStorage.setItem('wp-k-' + d.dataset.k, d.open ? '1' : '0'); }, true);
+document.addEventListener('click', e => { if (e.target.closest('summary button')) e.preventDefault(); }, true);
 function render() {
   if (!S.team) { if (S.email) showUebersicht(); return; } // ohne Team immer „Meine Teams“, nie eine leere Team-Seite
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view()));
@@ -150,7 +171,7 @@ function render() {
   S.me = z?.mitglied && alleMitglieder().some(m => m.id === z.mitglied) ? z.mitglied : '';
   $('#wer').textContent = S.me ? alleMitglieder().find(m => m.id === S.me).name : S.istAdmin ? 'Admin' : S.admin ? 'Trainer' : '';
   setzeKopfBild();
-  $('#app').innerHTML = { termine: rTermine, kader: rKader, kasse: rKasse, erfolge: rErfolge, statistik: rStatistik }[view()]();
+  $('#app').innerHTML = klappbar({ termine: rTermine, kader: rKader, kasse: rKasse, erfolge: rErfolge, statistik: rStatistik }[view()](), KLAPP[view()] || []);
   // Direktlink auf einen Termin (z. B. aus „Meine Teams“): #termin=<id>
   if (location.hash.startsWith('#termin=') && !dlg.open && S.doc.geladen) {
     const id = decodeURIComponent(location.hash.slice(8)), da = alleTermine().some(e => e.id === id);
@@ -658,6 +679,7 @@ function dMenu() {
       ${S.team ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
       ${trainer ? `<a class="mp" href="${ASSISTR}" target="_blank" rel="noopener">${ICON.link}<span>Assistr</span></a>` : ''}
       ${istApp ? '' : menuPunkt('installieren', 'app', 'Als App installieren')}
+      <button class="mp" data-act="sprache">${ICON.app}<span>${SPRACHE() === 'en' ? 'Deutsch' : 'English'}</span></button>
       ${menuPunkt('abmelden', 'raus', 'Abmelden')}
     </div>`);
 }
@@ -704,6 +726,7 @@ function dVerwalten() {
     ${menuPunkt('extra-neu', 'plus', 'Extra-Termin anlegen')}
     ${menuPunkt('trainings', 'pfeife', 'Trainingszeiten')}
     ${menuPunkt('aufgaben', 'liste', 'Aufgaben & Dienste')}
+    ${menuPunkt('push-team', 'glocke', 'Benachrichtigungen fürs Team')}
     ${menuPunkt('einladen', 'link', 'Einladungslink')}
   </div>`);
 }
@@ -711,7 +734,7 @@ const initialen = n => String(n || '?').split(/[\s@.]+/).filter(Boolean).slice(0
 
 // ---------- Mannschaftskasse ----------
 // Buchungen in Cent: + = Forderung (Beitrag, Strafe, Sonstiges), − = Zahlung. Saldo > 0 = noch offen.
-const euro = c => ((c || 0) / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+const euro = c => ((c || 0) / 100).toLocaleString(LOCALE(), { style: 'currency', currency: 'EUR' });
 const cent = v => Math.round(Number(String(v).replace(/\s|€/g, '').replace(',', '.')) * 100);
 const KARTEN = { beitrag: 'Beitrag', strafe: 'Strafe', sonstiges: 'Sonstiges', zahlung: 'Zahlung', gutschrift: 'Gutschrift' };
 const buchungen = mid => Object.entries(S.kasse).filter(([, b]) => b.mid === mid).map(([id, b]) => ({ id, ...b })).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
@@ -728,11 +751,12 @@ function rKasse() {
   if (S.kw) {
     const ms = aktive(), offen = ms.reduce((s, m) => s + Math.max(0, saldo(m.id)), 0);
     const ein = Object.values(S.kasse).filter(b => b.betrag < 0).reduce((s, b) => s - b.betrag, 0);
-    h += `<div class="bar"><span class="sp"></span><button class="btn alt" data-act="katalog">Strafenkatalog & Beitrag</button> <button class="btn" data-act="beitrag">Beitrag buchen</button></div>
-    <div class="kpis"><div class="kpi"><b>${euro(ein)}</b><span>eingezahlt</span></div><div class="kpi"><b>${euro(offen)}</b><span>noch offen</span></div>
+    h += `<button class="btn gross" data-act="buchen">＋ Buchen</button>
+    <div class="aktionen"><button class="btn alt" data-act="beitrag">Beitrag für alle</button><button class="btn alt" data-act="katalog">Strafenkatalog</button></div>
+    <div class="kpis drei"><div class="kpi"><b>${euro(ein)}</b><span>eingezahlt</span></div><div class="kpi"><b>${euro(offen)}</b><span>noch offen</span></div>
       <div class="kpi"><b>${ms.filter(m => saldo(m.id) > 0).length}</b><span>Personen mit offenem Betrag</span></div></div>
-    <table><tr><th>Name</th><th class="r">Stand</th></tr>${ms.sort((a, b) => saldo(b.id) - saldo(a.id) || a.name.localeCompare(b.name)).map(m => `<tr class="click" data-konto="${esc(m.id)}"><td>${esc(m.name)}</td><td class="r">${saldoHtml(saldo(m.id))}</td></tr>`).join('')}</table>
-    <p class="hint">Nur du (als Trainer oder Kassenwart) siehst alle Konten. Alle anderen sehen nur ihr eigenes.</p>`;
+    <table><tr><th>Name</th><th class="r">Stand</th></tr>${ms.sort((a, b) => saldo(b.id) - saldo(a.id) || a.name.localeCompare(b.name)).map(m => `<tr class="click" data-konto="${esc(m.id)}"><td>${esc(m.name)} <span class="pfeil">›</span></td><td class="r">${saldoHtml(saldo(m.id))}</td></tr>`).join('')}</table>
+    <p class="hint">Tippe auf einen Namen für Konto und Buchungen. Nur du (als Trainer oder Kassenwart) siehst alle Konten, alle anderen nur ihr eigenes.</p>`;
   } else if (S.me) {
     h += `<div class="kpis"><div class="kpi"><b>${saldoHtml(saldo(S.me))}</b><span>dein Kassenstand</span></div></div>
       ${k.zahlinfo ? `<div class="note">${esc(k.zahlinfo).replace(/\n/g, '<br>')}</div>` : ''}
@@ -743,21 +767,21 @@ function rKasse() {
   return h;
 }
 function dKonto(mid) {
-  const m = alleMitglieder().find(x => x.id === mid); if (!m) return;
+  const m = mid ? alleMitglieder().find(x => x.id === mid) : null; if (mid && !m) return;
   const strafen = S.kkonf.strafen || [];
-  zeige(`Kasse: ${m.name}`, `<p>Stand: ${saldoHtml(saldo(mid))}</p>
-    <form id="bf" class="f"><input type="hidden" name="mid" value="${esc(mid)}">
+  zeige(m ? `Kasse: ${m.name}` : 'Buchen', `${m ? `<p>Stand: ${saldoHtml(saldo(mid))}</p>` : ''}
+    <form id="bf" class="f">${m ? `<input type="hidden" name="mid" value="${esc(mid)}">` : `<label class="w">Person<select name="mid" required><option value="">– wählen –</option>${aktive().map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></label>`}
       <label>Art<select name="art">${Object.entries(KARTEN).map(([k, t]) => `<option value="${k}"${k === 'zahlung' ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       ${strafen.length ? `<label>aus Katalog<select name="vorlage"><option value="">–</option>${strafen.map(x => `<option value="${esc(x.id)}">${esc(x.text)} (${[x.betrag ? euro(x.betrag) : '', x.aufgabe ? '+ Aufgabe' : ''].filter(Boolean).join(' ')})</option>`).join('')}</select></label>` : ''}
       <label>Betrag in €<input name="betrag" inputmode="decimal" placeholder="5,00"></label>
       <label>Datum<input type="date" name="datum" required value="${heute}"></label>
       <label class="w">Text<input name="text" maxlength="80" placeholder="z. B. bar bezahlt, zu spät zum Training"></label>
       <p class="w hint" id="bf-aufg" hidden></p>
-      <div class="w"><button class="btn">Buchen</button></div></form>
-    <h3>Buchungen</h3>${buchungsListe(mid, true)}`);
+      <div class="w"><button class="btn gross">Buchen</button></div></form>
+    ${m ? `<h3>Buchungen</h3>${buchungsListe(mid, true)}` : ''}`);
 }
 function dBeitrag() {
-  const k = S.kkonf, monat = new Date().toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+  const k = S.kkonf, monat = new Date().toLocaleDateString(LOCALE(), { month: 'long', year: 'numeric' });
   zeige('Beitrag buchen', `<form id="beif" class="f">
     <label>Betrag in €<input name="betrag" required inputmode="decimal" value="${k.beitrag ? (k.beitrag / 100).toFixed(2).replace('.', ',') : ''}"></label>
     <label>Datum<input type="date" name="datum" required value="${heute}"></label>
@@ -1034,6 +1058,8 @@ document.addEventListener('click', async ev => {
     if (a === 'zeitraum') return dZeitraum();
     if (a === 'kalender') return dKalender();
     if (a === 'push') return dPush();
+    if (a === 'sprache') { localStorage.setItem('wp-sprache', SPRACHE() === 'en' ? 'de' : 'en'); localStorage.removeItem('wp-push-tag'); return location.reload(); }
+    if (a === 'push-team') return dPushTeam();
     if (a === 'push-an') return pushAn();
     if (a === 'push-aus') return pushAus();
     if (a === 'katalog') return dKatalog();
@@ -1072,6 +1098,7 @@ document.addEventListener('click', async ev => {
     if (t.dataset.delTyp) { if (!confirm('Aufgabe entfernen? Bereits eingetragene Personen bleiben gespeichert, werden aber nicht mehr angezeigt.')) return; S.doc.aufgabenTypen = (S.doc.aufgabenTypen || []).filter(x => x.id !== t.dataset.delTyp); await saveDoc({ aufgabenTypen: S.doc.aufgabenTypen }); render(); return dAufgaben(); }
     if (t.dataset.reihum) { const n = await reihum(t.dataset.reihum); render(); dAufgaben(); return alert(n ? `${n} Plätze verteilt.` : 'Keine freien Plätze in den nächsten Terminen.'); }
     if (a === 'beitrag') return dBeitrag();
+    if (a === 'buchen') return dKonto('');
     if (t.dataset.konto) return dKonto(t.dataset.konto);
     if (t.dataset.delB) { const mid = S.kasse[t.dataset.delB]?.mid; if (!confirm('Buchung löschen?')) return; await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'kasse', t.dataset.delB)); delete S.kasse[t.dataset.delB]; render(); return dKonto(mid); }
     if (t.dataset.delStrafe) { await saveKonf({ strafen: (S.kkonf.strafen || []).filter(x => x.id !== t.dataset.delStrafe) }); render(); return dKatalog(); }
@@ -1195,6 +1222,14 @@ document.addEventListener('submit', async ev => {
     if (ev.target.id === 'atf') {
       S.doc.aufgabenTypen = [...(S.doc.aufgabenTypen || []), { id: uid(), titel: f.titel.trim(), fuer: f.fuer, anzahl: Math.max(1, Math.min(10, Number(f.anzahl) || 1)) }];
       await saveDoc({ aufgabenTypen: S.doc.aufgabenTypen }); render(); return dAufgaben();
+    }
+    if (ev.target.id === 'ptf') {
+      const fd = new FormData(ev.target), aus = {}, texte = {};
+      for (const k of ['erinnerung', 'ausfall', 'aufgaben']) if (!fd.get('an-' + k)) aus[k] = true;
+      for (const k of Object.keys(PUSH_TEAM_ARTEN)) { const t = (fd.get('t-' + k) || '').trim(), b = (fd.get('b-' + k) || '').trim(); if (t || b) texte[k] = { ...(t ? { title: t } : {}), ...(b ? { body: b } : {}) }; }
+      const vorlauf = [...new Set([Number(f.v1), Number(f.v2)].filter(h => h > 0))].sort((a, b) => a - b);
+      S.doc.push = { aus, vorlauf: vorlauf.length ? vorlauf : [24], texte };
+      await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM), { push: S.doc.push }); return dPushTeam();
     }
     if (ev.target.id === 'af1' && !f.ev) {
       const id = `f${uid()}`, d = { evId: '', typ: 'frei', titel: f.titel.trim(), datum: heute, ...(f.frist ? { frist: f.frist } : {}), mid: f.wer || null, erledigt: false };
@@ -1409,7 +1444,7 @@ const linkVon = code => `${location.origin}${location.pathname}?team=${encodeURI
 const gueltig = e => e.aktiv && e.ablauf?.toMillis?.() > Date.now();
 function dEinladung() {
   const akt = S.einladungen.filter(gueltig).sort((a, b) => b.ablauf.toMillis() - a.ablauf.toMillis());
-  const fmt = e => e.ablauf.toDate().toLocaleDateString('de-DE');
+  const fmt = e => e.ablauf.toDate().toLocaleDateString(LOCALE());
   zeige('Einladungslink', `<div id="einl">
     <p class="hint">Wer den Link öffnet, meldet sich an (Google oder E-Mail), gibt seinen Namen ein und steht dann als Spieler im Kader von <b>${esc(S.team.name)}</b>.
     Der Link gibt keine Trainerrechte und gilt nur für dieses Team.</p>
@@ -1595,7 +1630,7 @@ async function start() {
     $('#teamName').textContent = S.team.name;
     document.title = `WieselPlus ${S.team.name}`;
   }
-  S.stand = `Spiele Stand ${new Date(sp.stand).toLocaleDateString('de-DE')}`;
+  S.stand = `Spiele Stand ${new Date(sp.stand).toLocaleDateString(LOCALE())}`;
 
   if (!firebaseConfig) {
     zeigeBereich('app'); $('#nav').hidden = true;
@@ -1621,7 +1656,7 @@ async function start() {
 // gespeichert wird (nur die Person selbst darf es lesen/schreiben). Die GitHub Action push.mjs verschickt stündlich:
 // Erinnerung ~24 h vor Terminen ohne Antwort, Ausfall-Meldungen und neu zugeteilte Aufgaben.
 const VAPID = 'BJWLOVrwe4xmbTrobKfTqQ3vm_eScS2Q50tzVGctZlQujpjDQ-Awp_JNEfBc_s72CNRryHciDG3xQuY4tfhAP8c';
-const PUSH_ARTEN = { erinnerung: 'Erinnerung, wenn du ~24 Std. vor einem Termin noch nicht geantwortet hast', ausfall: 'Termin fällt aus', aufgaben: 'Dir wurde eine Aufgabe zugeteilt' };
+const PUSH_ARTEN = { erinnerung: 'Erinnerung, wenn du vor einem Termin noch nicht geantwortet hast', ausfall: 'Termin fällt aus', aufgaben: 'Dir wurde eine Aufgabe zugeteilt' };
 const pushId = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
 const istIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 async function pushGeraet() {
@@ -1653,7 +1688,7 @@ async function pushAn() {
     // Ziele: alle eigenen Teams mit Mitglieds-ID (die Action prüft sie zusätzlich gegen den Zugang)
     const ts = await fb.fs.getDocs(fb.fs.collection(fb.db, 'users', S.email, 'teams'));
     const ziele = []; ts.forEach(d => { if (d.data().mitglied) ziele.push(`${d.id}:${d.data().mitglied}`); });
-    await fb.fs.setDoc(fb.fs.doc(fb.db, 'push', id), { email: S.email, token, ziele: ziele.slice(0, 30), ...wahl,
+    await fb.fs.setDoc(fb.fs.doc(fb.db, 'push', id), { email: S.email, token, ziele: ziele.slice(0, 30), ...wahl, sprache: SPRACHE(),
       geraet: (navigator.userAgentData?.platform || navigator.platform || '').slice(0, 40), geaendert: fb.fs.serverTimestamp() });
     const alt = localStorage.getItem('wp-push-id');
     if (alt && alt !== id) fb.fs.deleteDoc(fb.fs.doc(fb.db, 'push', alt)).catch(() => {});
@@ -1675,6 +1710,25 @@ async function pushAus() {
   if (id) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'push', id)).catch(() => {});
   localStorage.removeItem('wp-push-id'); dPush();
 }
+// Trainer: Push-Einstellungen fürs Team (teams/{t}.push = {aus:{art:true}, vorlauf:[h,h], texte:{art:{title,body}}})
+const PUSH_TEAM_ARTEN = { erinnerung: 'Erinnerung an offene Antworten', ausfall: 'Termin fällt aus', aufgaben: 'Aufgabe zugeteilt', strafe: 'Aufgabe aus Strafe (Text)' };
+async function dPushTeam() {
+  const P = await import('./pushtexte.js?v=1'), pe = S.doc.push || {}, vl = pe.vorlauf?.length ? pe.vorlauf : [24];
+  const lang = SPRACHE(), bsp = { team: S.team.name, termin: lang === 'en' ? 'Game: Wiesel – Dragons' : 'Spiel: Wiesel – Dragons', wann: P.wann(plusTage(1), '18:00', lang), aufgabe: lang === 'en' ? 'Wash jerseys' : 'Trikots waschen', grund: lang === 'en' ? 'late' : 'zu spät' };
+  const opt = (h, sel) => [0, 1, 2, 3, 6, 12, 24, 48].map(x => `<option value="${x}"${x === sel ? ' selected' : ''}>${x ? x + ' Std. vorher' : 'keine'}</option>`).join('');
+  zeige('Benachrichtigungen fürs Team', `<p class="hint">Gilt für alle in ${esc(S.team.name)}. Jede Person kann einzelne Arten zusätzlich für sich abschalten.</p>
+    <form id="ptf" class="f">
+      ${Object.entries(PUSH_TEAM_ARTEN).filter(([k]) => k !== 'strafe').map(([k, t]) => `<label class="chk w"><input type="checkbox" name="an-${k}"${pe.aus?.[k] ? '' : ' checked'}> ${t}</label>`).join('')}
+      <label>Erinnerung<select name="v1">${opt(0, Number(vl[vl.length - 1]))}</select></label>
+      <label>zweite Erinnerung<select name="v2">${opt(0, vl.length > 1 ? Number(vl[0]) : 0)}</select></label>
+      <p class="w hint">Eigene Texte (leer = Standard). Platzhalter: {team} {termin} {wann} {aufgabe} {grund}</p>
+      ${Object.entries(PUSH_TEAM_ARTEN).map(([k, t]) => { const std = P.VORLAGEN[lang][k], e = pe.texte?.[k] || {}, n = P.nachricht(k, bsp, lang, pe.texte || {});
+        return `<fieldset class="w kreis"><legend>${t}</legend>
+          <label class="w">Titel<input name="t-${k}" maxlength="80" value="${esc(e.title || '')}" placeholder="${esc(std.title)}"></label>
+          <label class="w">Text<input name="b-${k}" maxlength="160" value="${esc(e.body || '')}" placeholder="${esc(std.body)}"></label>
+          <div class="pushvorschau"><b>${esc(n.title)}</b><span>${esc(n.body)}</span></div></fieldset>`; }).join('')}
+      <div class="w"><button class="btn">Speichern</button></div></form>`);
+}
 // einmal am Tag die Team-Liste des Geräts auffrischen (neue Teams, neues Token)
 async function pushAuffrischen() {
   if (!localStorage.getItem('wp-push-id') || localStorage.getItem('wp-push-tag') === heute || Notification?.permission !== 'granted') return;
@@ -1685,8 +1739,8 @@ async function pushAuffrischen() {
     const ts = await fb.fs.getDocs(fb.fs.collection(fb.db, 'users', S.email, 'teams'));
     const ziele = []; ts.forEach(d => { if (d.data().mitglied) ziele.push(`${d.id}:${d.data().mitglied}`); });
     const id = await pushId(token);
-    if (id !== g.id || token !== g.token || ziele.join() !== (g.ziele || []).join()) {
-      await fb.fs.setDoc(fb.fs.doc(fb.db, 'push', id), { email: S.email, token, ziele: ziele.slice(0, 30), erinnerung: g.erinnerung !== false, ausfall: g.ausfall !== false, aufgaben: g.aufgaben !== false, geraet: g.geraet || '', geaendert: fb.fs.serverTimestamp() });
+    if (id !== g.id || token !== g.token || ziele.join() !== (g.ziele || []).join() || g.sprache !== SPRACHE()) {
+      await fb.fs.setDoc(fb.fs.doc(fb.db, 'push', id), { email: S.email, token, ziele: ziele.slice(0, 30), sprache: SPRACHE(), erinnerung: g.erinnerung !== false, ausfall: g.ausfall !== false, aufgaben: g.aufgaben !== false, geraet: g.geraet || '', geaendert: fb.fs.serverTimestamp() });
       if (id !== g.id) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'push', g.id)).catch(() => {});
       localStorage.setItem('wp-push-id', id);
     }

@@ -7,6 +7,7 @@
 // Was verschickt wurde, steht in intern/pushlog-{team} (für die App nicht lesbar), damit nichts doppelt kommt.
 // Ohne Secret beendet sich das Skript ohne Fehler. TROCKEN=1: nichts senden/schreiben, nur ausgeben.
 import { readFileSync } from 'fs';
+import { nachricht, wann, terminName } from './docs/pushtexte.js';
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
 const TROCKEN = !!process.env.TROCKEN;
@@ -20,14 +21,12 @@ const db = getFirestore(app), fcm = getMessaging(app);
 
 const BASIS = 'https://wieselbasketball.github.io/wieselplus/';
 const SPIELE = process.env.SPIELE_URL || 'https://wieselbasketball.github.io/wiesel-spielplan/data/spiele.json';
-const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const ds = d => d.toLocaleDateString('sv-SE');
 const pd = s => new Date(s + 'T12:00:00');
 const jetzt = new Date(process.env.JETZT || Date.now());
 const heute = ds(jetzt);
 const plus = n => ds(new Date(jetzt.getTime() + n * 864e5));
 const start = e => new Date(`${e.datum}T${e.von || '12:00'}:00`);
-const kurz = e => `${TAGE[pd(e.datum).getDay()]} ${pd(e.datum).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}${e.von ? ' ' + e.von : ''}`;
 
 // --- Termine wie in der App (team.js: spielTermine, trainingTermine, extraTermine) ---
 const offizielle = team => (team.trainings || []).map(t => ({ ...t, id: `o${t.tag}-${t.von.replace(':', '')}-${t.halle.toLowerCase().replace(/[^a-z0-9]+/g, '')}` }));
@@ -52,7 +51,7 @@ function termine(team, doc, spiele, extras, bis) {
       const k = ds(d);
       if (d.getDay() !== Number(t.tag) || (t.ab && k < t.ab) || (t.bis_datum && k > t.bis_datum)) continue;
       const id = `t${t.id}_${k}`;
-      out.push({ id, typ: 'training', datum: k, von: t.von, titel: `Training ${t.halle || ''}`.trim(), abgesagt: !!doc.ausfall?.[id] });
+      out.push({ id, typ: 'training', datum: k, von: t.von, titel: `Training ${t.halle || ''}`.trim(), ort: t.halle || '', abgesagt: !!doc.ausfall?.[id] });
     }
   }
   for (const x of doc.extras || []) out.push({ ...x, typ: 'extra', titel: x.titel, abgesagt: !!doc.ausfall?.[x.id] });
@@ -99,24 +98,27 @@ for (const team of teams) {
     const t = await db.doc(`teams/${tid}/extras/${e.xid}/tage/${e.datum}`).get();
     ant[e.id] = t.data()?.a || {};
   }
+  const pe = doc.push || {}, an = art => pe.aus?.[art] !== true;
+  const vorlauf = [...new Set((pe.vorlauf?.length ? pe.vorlauf : [24]).map(Number).filter(h => h > 0 && h <= 48))].sort((a, b) => a - b);
   const url = id => `${BASIS}?team=${encodeURIComponent(team.slug)}#termin=${encodeURIComponent(id)}`;
   const neu = []; // {key, art, mid, title, body, url, tag}
   for (const e of ts) {
-    const bis = start(e) - jetzt;
+    const bis = start(e) - jetzt, v = { team: team.name, wann: [e.datum, e.von] };
     for (const m of mitglieder) {
       if (!fuer(e, m.id)) continue;
       const a = ant[e.id]?.[m.id]?.status;
-      if (!e.abgesagt && bis > 0 && bis <= 24 * 36e5 && !a)
-        neu.push({ key: `r:${e.id}:${m.id}`, art: 'erinnerung', mid: m.id, title: `${team.name}: Kommst du?`, body: `${e.typ === 'spiel' ? 'Spiel: ' : e.typ === 'training' ? '' : 'Termin: '}${e.titel} · ${kurz(e)}. Bitte zu- oder absagen.`, url: url(e.id), tag: e.id });
-      if (e.abgesagt && a !== 'n')
-        neu.push({ key: `a:${e.id}:${m.id}`, art: 'ausfall', mid: m.id, title: `${team.name}: fällt aus`, body: `${e.titel} am ${kurz(e)} fällt aus.`, url: url(e.id), tag: e.id, still: erstLauf });
+      // Erinnerung: je Vorlauf einmal; fallen mehrere zusammen (Termin kurzfristig angelegt), nur eine Nachricht
+      const faellig = an('erinnerung') && !e.abgesagt && bis > 0 && !a ? vorlauf.filter(h => bis <= h * 36e5) : [];
+      faellig.forEach((h, i) => neu.push({ key: `r${h === 24 ? '' : h}:${e.id}:${m.id}`, art: 'erinnerung', mid: m.id, e, v, url: url(e.id), tag: e.id, still: i > 0 }));
+      if (an('ausfall') && e.abgesagt && a !== 'n')
+        neu.push({ key: `a:${e.id}:${m.id}`, art: 'ausfall', mid: m.id, e, v, url: url(e.id), tag: e.id, still: erstLauf });
     }
   }
   au.forEach(d => {
     const a = d.data(); if (!a.mid || a.erledigt) return;
     const e = ts.find(x => x.id === a.evId);
-    const body = a.evId ? `${a.titel}${e ? ` · ${e.titel} ${kurz(e)}` : ` · ${kurz({ datum: a.datum })}`}` : `${a.titel}${a.frist ? ` · bis ${kurz({ datum: a.frist })}` : ''}`;
-    neu.push({ key: `g:${d.id}:${a.mid}`, art: 'aufgaben', mid: a.mid, title: `${team.name}: ${a.typ === 'strafe' ? 'Strafe: Aufgabe für dich' : 'Aufgabe für dich'}`, body: body + (a.typ === 'strafe' && a.grund ? ` (${a.grund})` : ''),
+    if (!an('aufgaben')) return;
+    neu.push({ key: `g:${d.id}:${a.mid}`, art: 'aufgaben', vorlage: a.typ === 'strafe' ? 'strafe' : 'aufgaben', mid: a.mid, e, v: { team: team.name, aufgabe: a.titel, grund: a.grund || '', wann: e ? [e.datum, e.von] : a.frist ? [a.frist, ''] : null },
       url: a.evId ? url(a.evId) : `${BASIS}?team=${encodeURIComponent(team.slug)}#termine`, tag: d.id, still: erstLauf });
   });
   const offen = neu.filter(n => !log[n.key]);
@@ -134,6 +136,9 @@ for (const team of teams) {
     for (const g of Object.values(geraete)) {
       if (!(g.ziele || []).includes(`${tid}:${n.mid}`) || g[n.art] === false || g.weg) continue;
       if (await zugMid(tid, g.email) !== n.mid) continue; // Ziel muss zum echten Zugang passen
+      const lang = g.sprache === 'en' ? 'en' : 'de';
+      const txt = nachricht(n.vorlage || n.art, { ...n.v, termin: terminName(n.e, lang), wann: n.v.wann ? (n.art === 'aufgaben' && !n.e ? (lang === 'de' ? 'bis ' : 'due ') : '') + wann(n.v.wann[0], n.v.wann[1], lang) : '' }, lang, pe.texte || {});
+      Object.assign(n, txt);
       if (TROCKEN) { console.log('[trocken]', g.email, '|', n.title, '|', n.body); gesendet++; continue; }
       try {
         await fcm.send({ token: g.token, data: { title: n.title, body: n.body, url: n.url, tag: n.tag }, webpush: { headers: { Urgency: 'high', TTL: '43200' }, fcmOptions: { link: n.url } } });

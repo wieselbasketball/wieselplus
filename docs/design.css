@@ -163,3 +163,23 @@ td.mit { white-space:nowrap; }
 h1 a.heim { color:inherit; text-decoration:none; display:inline-flex; align-items:center; gap:inherit; }
 a.zurueck { display:inline-block; margin:0 0 10px; padding:6px 12px; border-radius:999px; background:#fff; box-shadow:var(--shadow); color:inherit; font-weight:600; font-size:.9rem; text-decoration:none; }
 .note.ok { border-left-color:#16a34a; }
+/* Nichts darf seitlich verschoben werden können (iOS): Seite fest, breite Tabellen scrollen in sich */
+html, body { overflow-x:hidden; overflow-x:clip; max-width:100%; }
+main table { display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%; }
+main table > tbody, main table > thead { display:table; width:100%; }
+/* große Hauptknöpfe */
+.btn.gross { display:flex; width:100%; font-size:20px; padding:14px 18px; margin:0 0 10px; border-radius:14px; }
+.aktionen .btn { min-height:44px; }
+.kpis.drei { grid-template-columns:repeat(3,1fr); gap:6px; }
+.kpis.drei .kpi { padding:10px 8px; }
+.kpis.drei .kpi b { font-size:22px; }
+.kpis.drei .kpi span { font-size:12px; line-height:1.2; display:block; }
+td .pfeil { color:var(--muted); float:right; margin-left:6px; }
+/* einklappbare Abschnitte */
+details.klapp { margin:0 0 4px; }
+details.klapp > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; }
+details.klapp > summary::-webkit-details-marker { display:none; }
+details.klapp > summary h2.day { flex:1; min-width:0; }
+details.klapp > summary .kp { flex:none; width:28px; height:28px; border-radius:50%; background:#fff; box-shadow:var(--shadow); display:grid; place-items:center; color:var(--muted); font-size:14px; margin-top:14px; transition:transform .15s; }
+details.klapp:not([open]) > summary .kp { transform:rotate(-90deg); }
+.day .btn.small { font-size:13px; padding:4px 10px; letter-spacing:.3px; }
