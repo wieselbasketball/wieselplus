@@ -1,14 +1,16 @@
 {
- "stand": "2026-12-11T13:21:05.942Z",
+ "stand": "2026-12-11T13:26:09.170Z",
+ "websiteStand": "2026-12-11T13:20:55",
  "teams": [
   {
    "teamId": 262378,
    "slug": "herren-1",
    "name": "Herren 1",
+   "kategorie": "Herren",
    "ligen": [
     "2. Regionalliga Herren Ost"
    ],
-   "spiele": 22,
+   "liga": "2. Regionalliga",
    "quelle": "https://weddinger-wiesel.de/teams/herren-1/",
    "trainings": [
     {
@@ -35,10 +37,11 @@
    "teamId": 313394,
    "slug": "herren-2",
    "name": "Herren 2",
+   "kategorie": "Herren",
    "ligen": [
     "Herren Landesliga A"
    ],
-   "spiele": 20,
+   "liga": "Landesliga",
    "quelle": "https://weddinger-wiesel.de/teams/herren-2/",
    "trainings": [
     {
@@ -59,10 +62,11 @@
    "teamId": 313426,
    "slug": "herren-3",
    "name": "Herren 3",
+   "kategorie": "Herren",
    "ligen": [
     "Herren Bezirksliga A"
    ],
-   "spiele": 18,
+   "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/herren-3/",
    "trainings": [
     {
@@ -83,10 +87,11 @@
    "teamId": 321031,
    "slug": "herren-4",
    "name": "Herren 4",
+   "kategorie": "Herren",
    "ligen": [
     "Herren Kreisliga B"
    ],
-   "spiele": 20,
+   "liga": "Kreisliga",
    "quelle": "https://weddinger-wiesel.de/teams/herren-4/",
    "trainings": [
     {
@@ -107,10 +112,11 @@
    "teamId": 158933,
    "slug": "damen-1",
    "name": "Damen 1",
+   "kategorie": "Damen",
    "ligen": [
     "2. Regionalliga Damen Ost"
    ],
-   "spiele": 18,
+   "liga": "2. Regionalliga",
    "quelle": "https://weddinger-wiesel.de/teams/damen-1/",
    "trainings": [
     {
@@ -131,10 +137,11 @@
    "teamId": 167907,
    "slug": "damen-2",
    "name": "Damen 2",
+   "kategorie": "Damen",
    "ligen": [
     "Damen Oberliga"
    ],
-   "spiele": 18,
+   "liga": "Oberliga",
    "quelle": "https://weddinger-wiesel.de/teams/damen-2/",
    "trainings": [
     {
@@ -155,10 +162,11 @@
    "teamId": 321062,
    "slug": "damen-3",
    "name": "Damen 3",
+   "kategorie": "Damen",
    "ligen": [
     "Damen Bezirksliga"
    ],
-   "spiele": 22,
+   "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/damen-3/",
    "trainings": [
     {
@@ -178,12 +186,13 @@
   {
    "teamId": 313477,
    "slug": "mu18-1",
-   "name": "mU18-1",
+   "name": "mU18",
+   "kategorie": "Jungen",
    "ligen": [
     "mu18 Bezirksliga A",
     "mu18 Landesliga B"
    ],
-   "spiele": 18,
+   "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu18-1/",
    "trainings": [
     {
@@ -204,11 +213,12 @@
    "teamId": 313615,
    "slug": "mu16-1",
    "name": "mU16-1",
+   "kategorie": "Jungen",
    "ligen": [
     "mu16 Oberliga Vorrunde",
     "mu16 Oberliga 2"
    ],
-   "spiele": 18,
+   "liga": "Oberliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu16-1/",
    "trainings": [
     {
@@ -235,10 +245,11 @@
    "teamId": 316665,
    "slug": "mu16-2",
    "name": "mU16-2",
+   "kategorie": "Jungen",
    "ligen": [
     "mu16 Landesliga C"
    ],
-   "spiele": 18,
+   "liga": "Landesliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu16-2/",
    "trainings": [
     {
@@ -259,10 +270,11 @@
    "teamId": 321038,
    "slug": "mu16-3",
    "name": "mU16-3",
+   "kategorie": "Jungen",
    "ligen": [
     "mu16 Bezirksliga C"
    ],
-   "spiele": 13,
+   "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu16-3/",
    "trainings": [
     {
@@ -281,12 +293,13 @@
   },
   {
    "teamId": 262396,
-   "slug": "wu16-1",
-   "name": "wU16-1",
+   "slug": "wu16",
+   "name": "wU16",
+   "kategorie": "Mädchen",
    "ligen": [
     "wu16 Landesliga"
    ],
-   "spiele": 18,
+   "liga": "Landesliga",
    "quelle": "https://weddinger-wiesel.de/teams/wu16/",
    "trainings": [
     {
@@ -307,11 +320,12 @@
    "teamId": 313559,
    "slug": "mu14-1",
    "name": "mU14-1",
+   "kategorie": "Jungen",
    "ligen": [
     "mu14 Oberliga B",
     "mu14 Oberliga 1"
    ],
-   "spiele": 20,
+   "liga": "Oberliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu14-1/",
    "trainings": [
     {
@@ -338,10 +352,11 @@
    "teamId": 314631,
    "slug": "mu14-2",
    "name": "mU14-2",
+   "kategorie": "Jungen",
    "ligen": [
     "mu14 Landesliga B"
    ],
-   "spiele": 18,
+   "liga": "Landesliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu14-2/",
    "trainings": [
     {
@@ -362,10 +377,11 @@
    "teamId": 318095,
    "slug": "mu14-3",
    "name": "mU14-3",
+   "kategorie": "Jungen",
    "ligen": [
     "mu14 Bezirksliga B"
    ],
-   "spiele": 14,
+   "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu14-3/",
    "trainings": [
     {
@@ -386,11 +402,12 @@
    "teamId": 315693,
    "slug": "wu14-1",
    "name": "wU14-1",
+   "kategorie": "Mädchen",
    "ligen": [
     "wu14 Landesliga",
     "wu14 Oberliga 2"
    ],
-   "spiele": 19,
+   "liga": "Landesliga",
    "quelle": "https://weddinger-wiesel.de/teams/wu14-1/",
    "trainings": [
     {
@@ -417,10 +434,11 @@
    "teamId": 319298,
    "slug": "wu14-2",
    "name": "wU14-2",
+   "kategorie": "Mädchen",
    "ligen": [
     "wu14 Bezirksliga A"
    ],
-   "spiele": 17,
+   "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/wu14-2/",
    "trainings": [
     {
@@ -441,10 +459,11 @@
    "teamId": 321887,
    "slug": "mu13-1",
    "name": "mU13-1",
+   "kategorie": "Jungen",
    "ligen": [
     "mu13 Oberliga"
    ],
-   "spiele": 18,
+   "liga": "Oberliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu13-1/",
    "trainings": [
     {
@@ -459,10 +478,11 @@
    "teamId": 323046,
    "slug": "mu13-2",
    "name": "mU13-2",
+   "kategorie": "Jungen",
    "ligen": [
     "mu13 Bezirksliga"
    ],
-   "spiele": 14,
+   "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu13-2/",
    "trainings": [
     {
@@ -482,12 +502,13 @@
   {
    "teamId": 262389,
    "slug": "mu12-1",
-   "name": "mU12-1",
+   "name": "mU12",
+   "kategorie": "Jungen",
    "ligen": [
     "mu12 Oberliga C",
     "mu12 Oberliga 2"
    ],
-   "spiele": 18,
+   "liga": "Oberliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu12-1/",
    "trainings": [
     {
@@ -506,13 +527,14 @@
   },
   {
    "teamId": 262388,
-   "slug": "wu12-1",
+   "slug": "wu12",
    "name": "wU12-1",
+   "kategorie": "Mädchen",
    "ligen": [
     "wu12 Landesliga A",
     "wu12 Oberliga Rückrunde"
    ],
-   "spiele": 17,
+   "liga": "Landesliga",
    "quelle": "https://weddinger-wiesel.de/teams/wu12/",
    "trainings": [
     {
@@ -533,11 +555,12 @@
    "teamId": 318512,
    "slug": "wu12-2",
    "name": "wU12-2",
+   "kategorie": "Mädchen",
    "ligen": [
     "wu12 Bezirksliga A",
     "wu12 Bezirksliga A Rückrunde"
    ],
-   "spiele": 17,
+   "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/wu12-2/",
    "trainings": [
     {
@@ -556,51 +579,116 @@
   },
   {
    "teamId": 313390,
-   "slug": "mu11-1",
-   "name": "mU11-1",
+   "slug": "mu11f",
+   "name": "mU11",
+   "kategorie": "Minis",
    "ligen": [
     "Mini u11 Anfänger 2",
     "Mini u11 Fortgeschrittene 3 Rückrunde"
    ],
-   "spiele": 16
-  },
-  {
-   "teamId": 313339,
-   "slug": "mu10-1",
-   "name": "mU10-1",
-   "ligen": [
-    "Mini u10 Fortgeschrittene 2",
-    "Mini u10 Fortgeschrittene 2 Rückrunde"
-   ],
-   "spiele": 18
+   "liga": "A-Liga",
+   "quelle": "https://weddinger-wiesel.de/teams/mu11f/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Boyenstraße"
+    },
+    {
+     "tag": 3,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Putbusser Straße"
+    }
+   ]
   },
   {
    "teamId": 262404,
-   "slug": "mu10-2",
-   "name": "mU10-2",
+   "slug": "mu10a",
+   "name": "mU10 A",
+   "kategorie": "Minis",
    "ligen": [
     "Mini u10 Anfänger 2",
     "Mini u10 Neulinge"
    ],
-   "spiele": 14
+   "liga": "A-Liga",
+   "quelle": "https://weddinger-wiesel.de/teams/mu10a/",
+   "trainings": [
+    {
+     "tag": 2,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Wiesenstraße"
+    },
+    {
+     "tag": 4,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Putbusser Straße"
+    }
+   ]
+  },
+  {
+   "teamId": 313339,
+   "slug": "mu10-f",
+   "name": "mU10 F",
+   "kategorie": "Minis",
+   "ligen": [
+    "Mini u10 Fortgeschrittene 2",
+    "Mini u10 Fortgeschrittene 2 Rückrunde"
+   ],
+   "liga": "F-Liga",
+   "quelle": "https://weddinger-wiesel.de/teams/mu10-f/",
+   "trainings": [
+    {
+     "tag": 2,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Wiesenstraße"
+    },
+    {
+     "tag": 5,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Wiesenstraße"
+    }
+   ]
   },
   {
    "teamId": 323436,
-   "slug": "mu10-3",
-   "name": "mU10-3",
+   "slug": "wu10",
+   "name": "wU10",
+   "kategorie": "Mädchen",
    "ligen": [
     "Mini u10 Anfänger 2"
    ],
-   "spiele": 9
+   "liga": "A-Liga",
+   "quelle": "https://weddinger-wiesel.de/teams/wu10/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "16:00",
+     "bis": "17:30",
+     "halle": "Wiesenstraße"
+    },
+    {
+     "tag": 4,
+     "von": "17:45",
+     "bis": "19:00",
+     "halle": "Putbusser Straße"
+    }
+   ]
   },
   {
    "teamId": 313304,
-   "slug": "mu9-1",
-   "name": "mU9-1",
+   "slug": "u9",
+   "name": "U9",
+   "kategorie": "Minis",
    "ligen": [
     "Mini u9 Anfänger"
    ],
-   "spiele": 17,
+   "liga": "A-Liga",
    "quelle": "https://weddinger-wiesel.de/teams/u9/",
    "trainings": [
     {
@@ -614,6 +702,75 @@
      "von": "16:00",
      "bis": "17:30",
      "halle": "Wiesenstraße"
+    }
+   ]
+  },
+  {
+   "teamId": "s-frauen-freizeit",
+   "slug": "frauen-freizeit",
+   "name": "Frauen Freizeit",
+   "kategorie": "Damen",
+   "ligen": [],
+   "liga": null,
+   "quelle": "https://weddinger-wiesel.de/teams/frauen-freizeit/",
+   "trainings": [
+    {
+     "tag": 2,
+     "von": "20:00",
+     "bis": "21:30",
+     "halle": "Reinickendorfer Straße"
+    },
+    {
+     "tag": 5,
+     "von": "20:00",
+     "bis": "21:30",
+     "halle": "Pankstraße"
+    }
+   ]
+  },
+  {
+   "teamId": "s-kitasport",
+   "slug": "kitasport",
+   "name": "Kitasport",
+   "kategorie": "Minis",
+   "ligen": [],
+   "liga": null,
+   "quelle": "https://weddinger-wiesel.de/teams/kitasport/",
+   "trainings": [
+    {
+     "tag": 2,
+     "von": "16:00",
+     "bis": "17:00",
+     "halle": "Schulstraße"
+    },
+    {
+     "tag": 4,
+     "von": "16:00",
+     "bis": "17:00",
+     "halle": "Schulstraße"
+    }
+   ]
+  },
+  {
+   "teamId": "s-mixed",
+   "slug": "mixed",
+   "name": "Mixed Freizeit",
+   "kategorie": "Herren",
+   "ligen": [],
+   "liga": null,
+   "quelle": "https://weddinger-wiesel.de/teams/mixed/",
+   "trainings": [
+    {
+     "tag": 1,
+     "von": "20:00",
+     "bis": "21:30",
+     "halle": "Reinickendorfer Straße"
+    },
+    {
+     "tag": 4,
+     "von": "20:00",
+     "bis": "21:30",
+     "halle": "Pankstraße"
     }
    ]
   }
