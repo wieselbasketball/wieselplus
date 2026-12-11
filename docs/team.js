@@ -11,8 +11,8 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=41';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=5';
+import { firebaseConfig } from './firebase-config.js?v=42';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=6';
 starteSprache();
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
@@ -43,7 +43,7 @@ function spielTermine(c = S) {
   return c.spiele.map(s => ({
     id: 'g' + s.id, typ: 'spiel', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit,
     titel: `${s.heim} – ${s.gast}`, heimspiel: s.heimspiel, ergebnis: s.ergebnis && s.ergebnis !== '0:0' ? s.ergebnis : '',
-    ort: s.halle, adresse: s.adresse, liga: s.liga, spieltag: s.spieltag, spielNr: s.spielNr, heim: s.heim, gast: s.gast, abgesagt: s.abgesagt || s.verzicht,
+    ort: s.halle, adresse: s.adresse, liga: s.liga, spieltag: s.spieltag, spielNr: s.spielNr, heim: s.heim, gast: s.gast, abgesagt: s.abgesagt || s.verzicht, frist: c.doc.fristen?.spiel ?? null,
   }));
 }
 function trainingTermine(c = S) {
@@ -55,7 +55,7 @@ function trainingTermine(c = S) {
       const k = ds(d);
       if (d.getDay() !== Number(t.tag) || (t.ab && k < t.ab) || (t.bis_datum && k > t.bis_datum)) continue;
       const id = `t${t.id}_${k}`;
-      out.push({ id, typ: 'training', datum: k, von: t.von, bis: t.bis, titel: t.halle || 'Training', ort: t.halle, abgesagt: !!c.doc.ausfall?.[id], spielAmTag: spielTage.has(k) });
+      out.push({ id, typ: 'training', datum: k, von: t.von, bis: t.bis, titel: t.halle || 'Training', ort: t.halle, abgesagt: !!c.doc.ausfall?.[id], spielAmTag: spielTage.has(k), frist: c.doc.fristen?.training ?? null });
     }
   }
   return out;
@@ -223,7 +223,7 @@ function rTermine() {
     h += `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-ev="${e.id}">
       <div class="time">${esc(e.von || 'offen')}</div>
       <div class="match"><span class="badge ${kl}">${badge}</span>${esc(e.art === 'kg' ? e.titel.replace(/^Kampfgericht: /, '') : e.titel)}${e.ergebnis ? ` <b>${esc(e.ergebnis)}</b>` : ''}${e.abgesagt ? ' (fällt aus)' : ''}</div>
-      <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : e.typ === 'extra' ? [e.art === 'kg' ? `Spiel von ${esc(e.spielVon)}` : e.bis ? `bis ${esc(e.bis)}` : '', e.ort ? ort : '', ...extraMeta(e)].filter(Boolean).join(' · ') : `${esc(e.liga ?? '')} · ${ort}`}</div>
+      <div class="meta">${e.typ === 'training' ? [`bis ${esc(e.bis)}`, ...extraMeta(e)].filter(Boolean).join(' · ') : e.typ === 'extra' ? [e.art === 'kg' ? `Spiel von ${esc(e.spielVon)}` : e.bis ? `bis ${esc(e.bis)}` : '', e.ort ? ort : '', ...extraMeta(e)].filter(Boolean).join(' · ') : [esc(e.liga ?? ''), ort, ...extraMeta(e)].filter(Boolean).join(' · ')}</div>
       ${aufgabenZeile(e)}
       <div class="cnt" title="Zusagen · Vielleicht · Absagen · offen"><span class="y">✓ ${c.y}</span><span class="m">? ${c.m}</span><span class="n">✗ ${c.n}</span><span class="o">– ${c.o}</span></div>
       ${darf && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : '<span> Kommentar</span>'}</button></div>${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}
@@ -235,10 +235,11 @@ function rTermine() {
 
 // Kurzinfos zu Extras: Reihe, Personenkreis, Plätze, Frist
 function extraMeta(e, c = S) {
-  if (e.art !== 'eigen') return [];
+  const fr = e.frist != null ? (fristVorbei(e) ? 'Frist abgelaufen' : `Frist ${fmtFrist(e)}`) : '';
+  if (e.art !== 'eigen') return [fr];
   return [e.serie ? '↻ Reihe' : '', e.alle === false ? `🔒 ${e.personen.length} Pers.` : '',
     e.max != null ? `${zusagen(c, e)}/${e.max} Plätze${zusagen(c, e) >= e.max ? ' – voll' : ''}` : '',
-    e.frist != null ? (fristVorbei(e) ? 'Frist abgelaufen' : `Frist ${fmtFrist(e)}`) : ''];
+    fr];
 }
 
 function rKader() {
@@ -739,6 +740,7 @@ function dVerwalten() {
     ${menuPunkt('extra-neu', 'plus', 'Extra-Termin anlegen')}
     ${menuPunkt('trainings', 'pfeife', 'Trainingszeiten')}
     ${menuPunkt('aufgaben', 'liste', 'Aufgaben & Dienste')}
+    ${menuPunkt('fristen', 'uhr', 'Zusagefristen')}
     ${menuPunkt('push-team', 'glocke', 'Benachrichtigungen fürs Team')}
     ${menuPunkt('einladen', 'link', 'Einladungslink')}
   </div>`);
@@ -1075,6 +1077,7 @@ document.addEventListener('click', async ev => {
     if (a === 'push') return dPush();
     if (a === 'sprache') { localStorage.setItem('wp-sprache', SPRACHE() === 'en' ? 'de' : 'en'); localStorage.removeItem('wp-push-tag'); return location.reload(); }
     if (a === 'push-team') return dPushTeam();
+    if (a === 'fristen') return dFristen();
     if (a === 'push-an') return pushAn();
     if (a === 'push-aus') return pushAus();
     if (a === 'katalog') return dKatalog();
@@ -1242,6 +1245,11 @@ document.addEventListener('submit', async ev => {
     if (ev.target.id === 'atf') {
       S.doc.aufgabenTypen = [...(S.doc.aufgabenTypen || []), { id: uid(), titel: f.titel.trim(), fuer: f.fuer, anzahl: Math.max(1, Math.min(10, Number(f.anzahl) || 1)) }];
       await saveDoc({ aufgabenTypen: S.doc.aufgabenTypen }); render(); return dAufgaben();
+    }
+    if (ev.target.id === 'frf') {
+      const n = v => v === '' ? null : Number(v);
+      S.doc.fristen = { training: n(f.training), spiel: n(f.spiel) };
+      await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM), { fristen: S.doc.fristen }); dlg.close(); return render();
     }
     if (ev.target.id === 'prof') {
       const name = f.name.trim().slice(0, 60), nr = f.nr.trim().slice(0, 3); if (!name) return;
@@ -1786,6 +1794,15 @@ async function pushAus() {
   try { const m = await import(FB + 'firebase-messaging.js'); await m.deleteToken(m.getMessaging(fb.app)); } catch (e) { console.warn(e); }
   if (id) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'push', id)).catch(() => {});
   localStorage.removeItem('wp-push-id'); dPush();
+}
+// Zusagefristen fürs Team: bis wie viele Stunden vor Beginn Spieler selbst zu-/absagen können (Trainer immer)
+const FRIST_OPT = [null, 1, 2, 3, 6, 12, 24, 48, 72, 168];
+const fristLabel = h => h == null ? 'keine Frist' : h < 24 ? `${h} Std. vorher` : h === 168 ? '1 Woche vorher' : `${h / 24} Tag${h === 24 ? '' : 'e'} vorher`;
+function dFristen() {
+  const fr = S.doc.fristen || {}, sel = (k) => `<select name="${k}">${FRIST_OPT.map(h => `<option value="${h ?? ''}"${(fr[k] ?? null) === h ? ' selected' : ''}>${fristLabel(h)}</option>`).join('')}</select>`;
+  zeige('Zusagefristen', `<p class="hint">Bis wann Spieler selbst zu- oder absagen können. Danach geht es nur noch über einen Trainer. Für Extra-Termine stellst du die Frist direkt am Extra ein.</p>
+    <form id="frf" class="f"><label>Trainings${sel('training')}</label><label>Spiele${sel('spiel')}</label>
+      <div class="w"><button class="btn">Speichern</button></div></form>`);
 }
 // Trainer: Push-Einstellungen fürs Team (teams/{t}.push = {aus:{art:true}, vorlauf:[h,h], texte:{art:{title,body}}})
 const PUSH_TEAM_ARTEN = { erinnerung: 'Erinnerung an offene Antworten', ausfall: 'Termin fällt aus', aufgaben: 'Aufgabe zugeteilt', strafe: 'Aufgabe aus Strafe (Text)' };
