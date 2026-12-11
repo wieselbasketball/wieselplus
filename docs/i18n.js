@@ -61,7 +61,7 @@ const W = {
   'Dieser Einladungslink ist abgelaufen oder wurde deaktiviert. Bitte den Trainer um einen neuen.': 'This invite link has expired or was deactivated. Ask the coach for a new one.',
   // Kasse
   'Beitrag buchen': 'Charge fee', 'Strafenkatalog & Beitrag': 'Fines & fee', 'Strafenkatalog': 'Fines', 'eingezahlt': 'paid in', 'noch offen': 'still open', 'Personen mit offenem Betrag': 'people owing money',
-  'Stand': 'Balance', 'dein Kassenstand': 'your balance', 'Deine Buchungen': 'Your entries', 'Buchungen': 'Entries', 'Noch keine Buchungen.': 'No entries yet.', 'Buchen': 'Book', 'aus Katalog': 'from fines list',
+  'Stand': 'Balance', 'dein Kassenstand': 'your balance', 'Deine Buchungen': 'Your entries', 'Buchungen': 'Entries', 'Noch keine Buchungen.': 'No entries yet.', 'Buchen': 'Add entry', '＋ Buchen': '＋ Add entry', 'aus Katalog': 'from fines list',
   'Betrag in €': 'Amount in €', 'Betrag in € (0 = nur Aufgabe)': 'Amount in € (0 = task only)', 'Beitrag': 'Fee', 'Strafe': 'Fine', 'Sonstiges': 'Other', 'Zahlung': 'Payment', 'Gutschrift': 'Credit',
   'ausgeglichen': 'settled', 'Für alle Ausgewählten buchen': 'Book for everyone selected', 'Für wen?': 'For whom?', 'Beitrag in €': 'Fee in €', 'Beitrag gilt': 'Fee applies', 'pro Monat': 'per month',
   'Zahlungsinfo für alle (z. B. PayPal oder Kontoverbindung)': 'Payment info for everyone (e.g. PayPal or bank details)', 'Noch keine Strafen.': 'No fines yet.', 'Noch kein Strafenkatalog hinterlegt.': 'No fines list yet.',

@@ -11,8 +11,8 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=43';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=7';
+import { firebaseConfig } from './firebase-config.js?v=44';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=8';
 starteSprache();
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
