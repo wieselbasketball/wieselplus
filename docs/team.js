@@ -138,6 +138,7 @@ function render() {
   if ($('#assistr')) $('#assistr').hidden = !S.admin;
   S.me = z?.mitglied && alleMitglieder().some(m => m.id === z.mitglied) ? z.mitglied : '';
   $('#wer').textContent = S.me ? alleMitglieder().find(m => m.id === S.me).name : S.istAdmin ? 'Admin' : S.admin ? 'Trainer' : '';
+  $('#ava').textContent = initialen(S.me ? $('#wer').textContent : fb.authObj.currentUser?.displayName || S.email);
   $('#app').innerHTML = { termine: rTermine, kader: rKader, kasse: rKasse, statistik: rStatistik }[view()]();
   // Direktlink auf einen Termin (z. B. aus „Meine Teams“): #termin=<id>
   if (location.hash.startsWith('#termin=') && !dlg.open && S.doc.geladen) {
@@ -151,8 +152,9 @@ function rTermine() {
   const liste = alleTermine().filter(e => (S.vergangen ? e.datum < heute : e.datum >= heute) && passtArt(e, S.art));
   if (S.vergangen) liste.reverse();
   const arten = { alle: 'Alle', spiel: 'Spiele', training: 'Training', extra: 'Extras' };
-  let h = `<div class="bar arten">${Object.entries(arten).map(([k, t]) => `<button class="chip${(S.art || 'alle') === k ? ' on' : ''}" data-art="${k}">${t}</button>`).join('')}</div>
-  <div class="bar"><label class="chip"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''}> Vergangene</label><span class="sp"></span>${S.me || S.admin ? '<button class="btn alt" data-act="zeitraum">Zeitraum zu-/absagen</button>' : ''} <button class="btn alt" data-act="kalender">Kalender</button>${S.admin ? ' <button class="btn alt" data-act="trainings">Trainingszeiten</button> <button class="btn alt" data-act="aufgaben">Aufgaben</button> <button class="btn alt" data-act="extra-neu">+ Extra</button>' : ''}</div>`;
+  let h = `<div class="chips">${Object.entries(arten).map(([k, t]) => `<button class="chip${(S.art || 'alle') === k ? ' on' : ''}" data-art="${k}">${t}</button>`).join('')}<label class="chip${S.vergangen ? ' on' : ''}"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''} hidden>${ICON.uhr} Vergangene</label></div>
+  <div class="aktionen">${S.me || S.admin ? `<button class="btn alt" data-act="zeitraum">${ICON.kal} Zeitraum zu-/absagen</button>` : ''}${S.admin ? `<button class="btn alt" data-act="verwalten">${ICON.zahnrad} Verwalten</button>` : ''}</div>
+  ${S.admin ? `<button class="fab" data-act="extra-neu" title="Extra-Termin anlegen" aria-label="Extra-Termin anlegen">+</button>` : ''}`;
   if (!S.me && !S.admin) h += `<div class="note">Deine E-Mail-Adresse ist noch keinem Spieler zugeordnet. Bitte den Trainer, sie bei dir im Kader einzutragen.</div>`;
   if (!S.me && S.admin) h += `<div class="note">Du bist in diesem Team noch nicht im Kader – deshalb siehst du keine Zu-/Absage- und Kommentar-Knöpfe. <button class="btn small" data-act="selbst">Mich in den Kader eintragen</button></div>`;
   const ich = S.me && alleMitglieder().find(m => m.id === S.me);
@@ -181,8 +183,8 @@ function rTermine() {
       <div class="match"><span class="badge ${kl}">${badge}</span>${esc(e.art === 'kg' ? e.titel.replace(/^Kampfgericht: /, '') : e.titel)}${e.ergebnis ? ` <b>${esc(e.ergebnis)}</b>` : ''}${e.abgesagt ? ' (fällt aus)' : ''}</div>
       <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : e.typ === 'extra' ? [e.art === 'kg' ? `Spiel von ${esc(e.spielVon)}` : e.bis ? `bis ${esc(e.bis)}` : '', e.ort ? ort : '', ...extraMeta(e)].filter(Boolean).join(' · ') : `${esc(e.liga ?? '')} · ${ort}`}</div>
       ${aufgabenZeile(e)}
-      <div class="cnt"><span class="y">${c.y}</span><span class="m">${c.m}</span><span class="n">${c.n}</span><span class="o">${c.o}</span></div>
-      ${darf && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : ' Kommentar'}</button></div>${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}
+      <div class="cnt" title="Zusagen · Vielleicht · Absagen · offen"><span class="y">✓ ${c.y}</span><span class="m">? ${c.m}</span><span class="n">✗ ${c.n}</span><span class="o">– ${c.o}</span></div>
+      ${darf && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : '<span> Kommentar</span>'}</button></div>${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}
     </div>`;
   }
   if (!liste.length) h += `<div class="empty">Keine Termine.</div>`;
@@ -395,6 +397,42 @@ async function reihum(typId) {
   await b.commit();
   return n;
 }
+
+// ---------- Menüs ----------
+const ICON = {
+  uhr: '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  kal: '<svg viewBox="0 0 24 24" class="ic"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  zahnrad: '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
+  teams: '<svg viewBox="0 0 24 24" class="ic"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  app: '<svg viewBox="0 0 24 24" class="ic"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>',
+  link: '<svg viewBox="0 0 24 24" class="ic"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  raus: '<svg viewBox="0 0 24 24" class="ic"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14"/></svg>',
+  pfeife: '<svg viewBox="0 0 24 24" class="ic"><path d="M4 14a5 5 0 1 0 10 0V9h7V6H9a5 5 0 0 0-5 5z"/></svg>',
+  liste: '<svg viewBox="0 0 24 24" class="ic"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+};
+const menuPunkt = (act, icon, text, extra = '') => `<button class="mp" data-act="${act}"${extra}>${ICON[icon]}<span>${text}</span></button>`;
+function dMenu() {
+  const ich = S.me && alleMitglieder().find(m => m.id === S.me);
+  const trainer = S.istAdmin || S.admin || Object.values(S.meine).some(x => x.rolle === 'trainer');
+  zeige('Menü', `<div class="wer"><div class="ava">${esc(initialen(ich?.name || fb.authObj.currentUser?.displayName || S.email))}</div><div><b>${esc(ich?.name || fb.authObj.currentUser?.displayName || '')}</b><br><span class="hint">${esc(S.email)}${S.istAdmin ? ' · Admin' : S.admin ? ' · Trainer' : ''}</span></div></div>
+    <div class="menu">
+      <a class="mp" href="./?wahl">${ICON.teams}<span>Meine Teams</span></a>
+      ${S.team ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
+      ${trainer ? `<a class="mp" href="${ASSISTR}" target="_blank" rel="noopener">${ICON.link}<span>Assistr</span></a>` : ''}
+      ${istApp ? '' : menuPunkt('installieren', 'app', 'Als App installieren')}
+      ${menuPunkt('abmelden', 'raus', 'Abmelden')}
+    </div>`);
+}
+function dVerwalten() {
+  zeige('Verwalten', `<div class="menu">
+    ${menuPunkt('extra-neu', 'plus', 'Extra-Termin anlegen')}
+    ${menuPunkt('trainings', 'pfeife', 'Trainingszeiten')}
+    ${menuPunkt('aufgaben', 'liste', 'Aufgaben & Dienste')}
+    ${menuPunkt('einladen', 'link', 'Einladungslink')}
+  </div>`);
+}
+const initialen = n => String(n || '?').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 
 // ---------- Mannschaftskasse ----------
 // Buchungen in Cent: + = Forderung (Beitrag, Strafe, Sonstiges), − = Zahlung. Saldo > 0 = noch offen.
@@ -702,6 +740,9 @@ document.addEventListener('click', async ev => {
     if (a === 'kalender') return dKalender();
     if (a === 'katalog') return dKatalog();
     if (a === 'aufgaben') return dAufgaben();
+    if (a === 'menu') return dMenu();
+    if (a === 'verwalten') return dVerwalten();
+    if (a === 'abmelden') { dlg.close(); return fb.auth.signOut(fb.authObj); }
     if (a === 'quoten') return dQuoten();
     if (t.dataset.delQuote) { S.doc.quotenRegeln = (S.doc.quotenRegeln || []).filter(x => x.id !== t.dataset.delQuote); await saveDoc({ quotenRegeln: S.doc.quotenRegeln }); render(); return dQuoten(); }
     if (t.dataset.aufg) { await aufgabeSetzen(t.dataset.aufg, { mid: t.dataset.tun === 'nehmen' ? S.me : null, erledigt: false }); render(); return dTermin(S.offenId); }
@@ -933,6 +974,7 @@ function showUebersicht() {
   zeigeBereich('app'); $('#nav').hidden = true;
   $('#teamName').textContent = '';
   $('#wer').textContent = S.istAdmin ? 'Admin' : '';
+  $('#ava').textContent = initialen(fb.authObj.currentUser?.displayName || S.email);
   if ($('#assistr')) $('#assistr').hidden = !(S.istAdmin || Object.values(S.meine).some(x => x.rolle === 'trainer'));
   const ids = Object.keys(S.meine).filter(teamVon);
   let h = '<h2 class="day">Meine Teams</h2><div class="picker">';
@@ -1041,8 +1083,7 @@ function showBeitritt(user, msg = '') {
 async function angemeldet(user) {
   fb.unsubs.forEach(u => u()); fb.unsubs = [];
   S.email = (user.email || '').toLowerCase();
-  $('#stand').innerHTML = `<span id="wer"></span> <a id="assistr" href="${ASSISTR}" target="_blank" rel="noopener" hidden>Assistr</a> <a href="./?wahl" title="Meine Teams">Meine Teams</a>${istApp ? '' : ' <a href="#" data-act="installieren">App</a>'}<button id="logout">Abmelden</button>`;
-  $('#logout').addEventListener('click', () => fb.auth.signOut(fb.authObj));
+  $('#stand').innerHTML = `<button class="ich-knopf" data-act="menu" aria-label="Menü"><span class="ava" id="ava"></span><span id="wer"></span></button>`;
   const { fs } = fb;
   // Admin-Prüfung mit Diagnose: Fehler = Firestore-Regeln fehlen/alt, „nicht vorhanden“ = kein admins-Dokument für genau diese Adresse
   S.diagnose = '';
