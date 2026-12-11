@@ -183,4 +183,15 @@ await T('Mitglied antwortet nicht auf eingeschränktes Extra (Tage)', setDoc(doc
 await T('Mitglied antwortet auf offenes Extra (Tage)', setDoc(doc(max, 'teams/1/extras/offen/tage/2026-12-20'), { a: { a: { status: 'y' } } }, { merge: true }), true);
 await T('Mitglied antwortet nicht für andere (Extra-Tage)', setDoc(doc(max, 'teams/1/extras/offen/tage/2026-12-20'), { a: { c: { status: 'y' } } }, { merge: true }), false);
 await T('Trainer liest eingeschränkte Extra-Tage', getDocs(collection(tom, 'teams/1/extras/geheim/tage')), true);
+// Push-Geräte
+await T('Person speichert eigenes Push-Gerät', setDoc(doc(max, 'push/g1'), { email: 'max@x.de', token: 'abc', ziele: ['1:a'], erinnerung: true }), true);
+await T('Person liest eigenes Push-Gerät', getDoc(doc(max, 'push/g1')), true);
+await T('Fremdes Push-Gerät nicht lesbar', getDoc(doc(tom, 'push/g1')), false);
+await T('Push-Geräte nicht auflistbar', getDocs(collection(max, 'push')), false);
+await T('Fremdes Push-Gerät nicht überschreibbar', setDoc(doc(tom, 'push/g1'), { email: 'tom@x.de', token: 'x', ziele: [] }), false);
+await T('Kein Push-Gerät für andere anlegen', setDoc(doc(tom, 'push/g2'), { email: 'max@x.de', token: 'x', ziele: [] }), false);
+await T('Push-Gerät mit Zusatzfeldern abgelehnt', setDoc(doc(max, 'push/g3'), { email: 'max@x.de', token: 'x', ziele: [], admin: true }), false);
+await T('Fremdes Push-Gerät nicht löschbar', deleteDoc(doc(tom, 'push/g1')), false);
+await T('Eigenes Push-Gerät löschen', deleteDoc(doc(max, 'push/g1')), true);
+await T('Versandprotokoll für niemanden lesbar', getDoc(doc(boss, 'intern/pushlog-1')), false);
 await env.cleanup();

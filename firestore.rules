@@ -61,6 +61,22 @@ service cloud.firestore {
         && request.resource.data.rolle == 'mitglied'
         && request.resource.data.mitglied == getAfter(zugNachher(t)).data.mitglied;
     }
+    // Push-Geräte: push/{id} {email, token, ziele, erinnerung, ausfall, aufgaben, geraet, geaendert}. Nur die Person selbst;
+    // die GitHub Action (push.mjs) liest sie mit dem Dienstkonto, das an den Regeln vorbeigeht.
+    function pushOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['email', 'token', 'ziele', 'erinnerung', 'ausfall', 'aufgaben', 'geraet', 'geaendert'])
+        && d.email == email() && d.token is string && d.token.size() < 500 && d.ziele is list && d.ziele.size() <= 30;
+    }
+    match /push/{g} {
+      allow get, delete: if ok() && resource.data.email == email();
+      allow create: if ok() && pushOk();
+      allow update: if ok() && resource.data.email == email() && pushOk();
+    }
+    // interne Daten der Action (Versandprotokoll): für niemanden über die App lesbar
+    match /intern/{x} {
+      allow read, write: if false;
+    }
     match /admins/{e} {
       allow get: if ok() && e == email();
       allow list, write: if false;

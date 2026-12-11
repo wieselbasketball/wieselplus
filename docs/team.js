@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=31';
+import { firebaseConfig } from './firebase-config.js?v=32';
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
 const ASSISTR = 'http://assistr.weddinger-wiesel.de/'; // Coaching-Tool des Vereins, Link nur für Trainer // GitHub Pages von wieselbasketball/wiesel-spielplan
@@ -617,6 +617,7 @@ const ICON = {
   app: '<svg viewBox="0 0 24 24" class="ic"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>',
   link: '<svg viewBox="0 0 24 24" class="ic"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   raus: '<svg viewBox="0 0 24 24" class="ic"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></svg>',
+  glocke: '<svg viewBox="0 0 24 24" class="ic"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9M10 20a2 2 0 0 0 4 0"/></svg>',
   plus: '<svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14"/></svg>',
   pfeife: '<svg viewBox="0 0 24 24" class="ic"><path d="M4 14a5 5 0 1 0 10 0V9h7V6H9a5 5 0 0 0-5 5z"/></svg>',
   liste: '<svg viewBox="0 0 24 24" class="ic"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
@@ -629,6 +630,7 @@ function dMenu() {
     <div class="menu">
       ${S.team && S.me ? menuPunkt('profilbild', 'app', 'Profilbild ändern') : ''}
       <a class="mp" href="./?wahl">${ICON.teams}<span>Meine Teams</span></a>
+      ${menuPunkt('push', 'glocke', 'Benachrichtigungen')}
       ${S.team ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
       ${trainer ? `<a class="mp" href="${ASSISTR}" target="_blank" rel="noopener">${ICON.link}<span>Assistr</span></a>` : ''}
       ${istApp ? '' : menuPunkt('installieren', 'app', 'Als App installieren')}
@@ -1001,6 +1003,9 @@ document.addEventListener('click', async ev => {
     if (a === 'einladen') return dEinladung();
     if (a === 'zeitraum') return dZeitraum();
     if (a === 'kalender') return dKalender();
+    if (a === 'push') return dPush();
+    if (a === 'push-an') return pushAn();
+    if (a === 'push-aus') return pushAus();
     if (a === 'katalog') return dKatalog();
     if (a === 'aufgaben') return dAufgaben();
     if (a === 'menu') return dMenu();
@@ -1413,6 +1418,7 @@ function showBeitritt(user, msg = '') {
 async function angemeldet(user) {
   fb.unsubs.forEach(u => u()); fb.unsubs = [];
   S.email = (user.email || '').toLowerCase();
+  setTimeout(() => pushAuffrischen(), 4000);
   $('#stand').innerHTML = `<button class="ich-knopf" data-act="menu" aria-label="Menü"><span class="ava" id="ava"></span><span id="wer"></span></button>`;
   const { fs } = fb;
   // Admin-Prüfung mit Diagnose: Fehler = Firestore-Regeln fehlen/alt, „nicht vorhanden“ = kein admins-Dokument für genau diese Adresse
@@ -1560,7 +1566,7 @@ async function start() {
   let db;
   try { db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); }
   catch (e) { console.warn('Offline-Speicher nicht verfügbar', e); db = fs.getFirestore(app); }
-  fb = { auth, fs, authObj: auth.getAuth(app), db, unsubs: [] };
+  fb = { app, auth, fs, authObj: auth.getAuth(app), db, unsubs: [] };
   auth.onAuthStateChanged(fb.authObj, user => {
     fb.unsubs.forEach(u => u()); fb.unsubs = [];
     if (!user) { $('#stand').textContent = ''; return showLogin(); }
@@ -1568,6 +1574,76 @@ async function start() {
     angemeldet(user);
   });
 }
+// ---------- Push-Benachrichtigungen ----------
+// Firebase Cloud Messaging: das Gerät bekommt ein Token, das unter push/{id} {email, token, ziele:["team:mitglied"], erinnerung, ausfall, aufgaben}
+// gespeichert wird (nur die Person selbst darf es lesen/schreiben). Die GitHub Action push.mjs verschickt stündlich:
+// Erinnerung ~24 h vor Terminen ohne Antwort, Ausfall-Meldungen und neu zugeteilte Aufgaben.
+const VAPID = 'BJWLOVrwe4xmbTrobKfTqQ3vm_eScS2Q50tzVGctZlQujpjDQ-Awp_JNEfBc_s72CNRryHciDG3xQuY4tfhAP8c';
+const PUSH_ARTEN = { erinnerung: 'Erinnerung, wenn du ~24 Std. vor einem Termin noch nicht geantwortet hast', ausfall: 'Termin fällt aus', aufgaben: 'Dir wurde eine Aufgabe zugeteilt' };
+const pushId = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+const istIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+async function pushGeraet() {
+  const id = localStorage.getItem('wp-push-id'); if (!id) return null;
+  try { const d = await fb.fs.getDoc(fb.fs.doc(fb.db, 'push', id)); return d.exists() ? { id, ...d.data() } : null; } catch { return null; }
+}
+async function dPush() {
+  const geht = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  if (!geht) return zeige('Benachrichtigungen', istIOS && !istApp
+    ? '<p>Auf dem iPhone gehen Benachrichtigungen nur in der installierten App: im Safari auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>, dann WieselPlus vom Home-Bildschirm öffnen und hier aktivieren.</p>'
+    : '<p>Dieser Browser kann keine Benachrichtigungen empfangen.</p>');
+  const g = Notification.permission === 'granted' ? await pushGeraet() : null;
+  zeige('Benachrichtigungen', `${Notification.permission === 'denied' ? '<div class="note">Benachrichtigungen sind für WieselPlus im Browser blockiert. Bitte in den Browser- bzw. Handy-Einstellungen erlauben.</div>' : ''}
+    <p class="hint">${g ? 'Auf diesem Gerät aktiv.' : 'Auf diesem Gerät noch aus.'} Gilt für alle deine Teams.</p>
+    <form id="pushf" class="f">${Object.entries(PUSH_ARTEN).map(([k, t]) => `<label class="chk w"><input type="checkbox" name="${k}"${!g || g[k] !== false ? ' checked' : ''}> ${t}</label>`).join('')}
+      <div class="w"><button class="btn" data-act="push-an" type="button">${g ? 'Speichern' : 'Benachrichtigungen aktivieren'}</button>${g ? ' <button class="btn alt" data-act="push-aus" type="button">Auf diesem Gerät ausschalten</button>' : ''}</div></form>
+    ${istIOS && !istApp ? '<p class="hint">iPhone: nur in der installierten App (Teilen → Zum Home-Bildschirm).</p>' : ''}`);
+}
+async function pushAn() {
+  try {
+    const wahl = Object.fromEntries(Object.keys(PUSH_ARTEN).map(k => [k, !!$(`#pushf [name=${k}]`)?.checked]));
+    if (await Notification.requestPermission() !== 'granted') return dPush();
+    const m = await import(FB + 'firebase-messaging.js');
+    const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+    const token = await m.getToken(m.getMessaging(fb.app), { vapidKey: VAPID, serviceWorkerRegistration: reg });
+    if (!token) throw new Error('Kein Token erhalten');
+    const id = await pushId(token);
+    // Ziele: alle eigenen Teams mit Mitglieds-ID (die Action prüft sie zusätzlich gegen den Zugang)
+    const ts = await fb.fs.getDocs(fb.fs.collection(fb.db, 'users', S.email, 'teams'));
+    const ziele = []; ts.forEach(d => { if (d.data().mitglied) ziele.push(`${d.id}:${d.data().mitglied}`); });
+    await fb.fs.setDoc(fb.fs.doc(fb.db, 'push', id), { email: S.email, token, ziele: ziele.slice(0, 30), ...wahl,
+      geraet: (navigator.userAgentData?.platform || navigator.platform || '').slice(0, 40), geaendert: fb.fs.serverTimestamp() });
+    const alt = localStorage.getItem('wp-push-id');
+    if (alt && alt !== id) fb.fs.deleteDoc(fb.fs.doc(fb.db, 'push', alt)).catch(() => {});
+    localStorage.setItem('wp-push-id', id); localStorage.setItem('wp-push-tag', heute);
+    await dPush();
+    if (!ziele.length) alert('Aktiviert. Du bist aber noch in keinem Team als Mitglied eingetragen, deshalb kommen noch keine Nachrichten.');
+  } catch (e) { console.error(e); alert('Benachrichtigungen konnten nicht aktiviert werden: ' + (e.code || e.message)); }
+}
+async function pushAus() {
+  const id = localStorage.getItem('wp-push-id');
+  try { const m = await import(FB + 'firebase-messaging.js'); await m.deleteToken(m.getMessaging(fb.app)); } catch (e) { console.warn(e); }
+  if (id) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'push', id)).catch(() => {});
+  localStorage.removeItem('wp-push-id'); dPush();
+}
+// einmal am Tag die Team-Liste des Geräts auffrischen (neue Teams, neues Token)
+async function pushAuffrischen() {
+  if (!localStorage.getItem('wp-push-id') || localStorage.getItem('wp-push-tag') === heute || Notification?.permission !== 'granted') return;
+  const g = await pushGeraet(); if (!g) { localStorage.removeItem('wp-push-id'); return; }
+  try {
+    const m = await import(FB + 'firebase-messaging.js'), reg = await navigator.serviceWorker.ready;
+    const token = await m.getToken(m.getMessaging(fb.app), { vapidKey: VAPID, serviceWorkerRegistration: reg });
+    const ts = await fb.fs.getDocs(fb.fs.collection(fb.db, 'users', S.email, 'teams'));
+    const ziele = []; ts.forEach(d => { if (d.data().mitglied) ziele.push(`${d.id}:${d.data().mitglied}`); });
+    const id = await pushId(token);
+    if (id !== g.id || token !== g.token || ziele.join() !== (g.ziele || []).join()) {
+      await fb.fs.setDoc(fb.fs.doc(fb.db, 'push', id), { email: S.email, token, ziele: ziele.slice(0, 30), erinnerung: g.erinnerung !== false, ausfall: g.ausfall !== false, aufgaben: g.aufgaben !== false, geraet: g.geraet || '', geaendert: fb.fs.serverTimestamp() });
+      if (id !== g.id) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'push', g.id)).catch(() => {});
+      localStorage.setItem('wp-push-id', id);
+    }
+    localStorage.setItem('wp-push-tag', heute);
+  } catch (e) { console.warn('Push auffrischen', e); }
+}
+
 // ---------- App-Installation (PWA) ----------
 const istApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let installPrompt = null;

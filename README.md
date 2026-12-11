@@ -47,3 +47,11 @@ Danach: App öffnen, mit derselben Adresse wie in Schritt 5 anmelden, Team wähl
 
 - `ical.mjs` schreibt nach jedem Abruf `docs/kalender/<kürzel>.ics` (Spiele, Trainingszeiten, Kampfgericht – nur öffentliche Daten). In der App unter Termine → „Kalender“.
 - WieselPlus ist eine installierbare Web-App (`manifest.webmanifest`, `sw.js`): oben „App“ zeigt, wie man sie auf den Startbildschirm legt.
+
+## Push-Benachrichtigungen
+
+- In der App: Menü → **Benachrichtigungen** → aktivieren (iPhone: nur in der installierten App, iOS 16.4+).
+- Verschickt werden (stündlich ca. 6–23 Uhr, `.github/workflows/push.yml` → `push.mjs`): Erinnerung ~24 Std. vor einem Termin ohne Antwort, „fällt aus“-Meldungen, neu zugeteilte Aufgaben.
+- Einrichtung (einmalig): Firebase-Konsole → Projekteinstellungen → **Dienstkonten** → „Neuen privaten Schlüssel generieren“. Den kompletten Inhalt der JSON-Datei im Repo unter Settings → Secrets and variables → Actions als Secret **`FIREBASE_SERVICE_ACCOUNT`** speichern. Die Datei danach löschen und nirgends sonst teilen.
+- Der öffentliche Web-Push-Schlüssel (VAPID) steht in `docs/team.js` (`VAPID`).
+- Geräte liegen in Firestore unter `push/{id}` (nur die Person selbst), das Versandprotokoll unter `intern/pushlog-{team}` (für die App gesperrt).

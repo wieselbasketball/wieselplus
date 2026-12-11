@@ -1,0 +1,155 @@
+// Push-Benachrichtigungen für WieselPlus (läuft stündlich als GitHub Action, Zeitzone Europe/Berlin).
+// Liest mit dem Dienstkonto (Secret FIREBASE_SERVICE_ACCOUNT) die Team-Daten aus Firestore und verschickt über
+// Firebase Cloud Messaging:
+//   - Erinnerung: Termin beginnt in den nächsten 24 Std. und die Person hat noch nicht geantwortet
+//   - Ausfall: Termin in den nächsten 7 Tagen fällt aus (an alle, die nicht abgesagt haben)
+//   - Aufgabe: dir wurde eine Aufgabe (nächste 14 Tage) zugeteilt
+// Was verschickt wurde, steht in intern/pushlog-{team} (für die App nicht lesbar), damit nichts doppelt kommt.
+// Ohne Secret beendet sich das Skript ohne Fehler. TROCKEN=1: nichts senden/schreiben, nur ausgeben.
+import { readFileSync } from 'fs';
+
+const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
+const TROCKEN = !!process.env.TROCKEN;
+if (!SA && !process.env.FIRESTORE_EMULATOR_HOST) { console.log('Kein FIREBASE_SERVICE_ACCOUNT – Push übersprungen.'); process.exit(0); }
+
+const { initializeApp, cert } = await import('firebase-admin/app');
+const { getFirestore, FieldValue } = await import('firebase-admin/firestore');
+const { getMessaging } = await import('firebase-admin/messaging');
+const app = initializeApp(SA ? { credential: cert(JSON.parse(SA)) } : { projectId: process.env.PROJEKT || 'demo-wp' });
+const db = getFirestore(app), fcm = getMessaging(app);
+
+const BASIS = 'https://wieselbasketball.github.io/wieselplus/';
+const SPIELE = process.env.SPIELE_URL || 'https://wieselbasketball.github.io/wiesel-spielplan/data/spiele.json';
+const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const ds = d => d.toLocaleDateString('sv-SE');
+const pd = s => new Date(s + 'T12:00:00');
+const jetzt = new Date(process.env.JETZT || Date.now());
+const heute = ds(jetzt);
+const plus = n => ds(new Date(jetzt.getTime() + n * 864e5));
+const start = e => new Date(`${e.datum}T${e.von || '12:00'}:00`);
+const kurz = e => `${TAGE[pd(e.datum).getDay()]} ${pd(e.datum).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}${e.von ? ' ' + e.von : ''}`;
+
+// --- Termine wie in der App (team.js: spielTermine, trainingTermine, extraTermine) ---
+const offizielle = team => (team.trainings || []).map(t => ({ ...t, id: `o${t.tag}-${t.von.replace(':', '')}-${t.halle.toLowerCase().replace(/[^a-z0-9]+/g, '')}` }));
+function serienDaten(x) {
+  if (!x.datum) return [];
+  if (!x.wiederholung || x.wiederholung === 'keine') return [x.datum];
+  const out = [], bis = [x.serieBis || x.datum, plus(400)].sort()[0];
+  if (x.wiederholung === 'm1') {
+    const s0 = pd(x.datum), tag = s0.getDate();
+    for (let k = 0; k < 60; k++) { const d = new Date(s0.getFullYear(), s0.getMonth() + k, tag, 12); if (d.getDate() !== tag) continue; if (ds(d) > bis) break; out.push(ds(d)); }
+  } else {
+    const step = x.wiederholung === 'w2' ? 14 : 7;
+    for (let d = pd(x.datum); ds(d) <= bis && out.length < 120; d.setDate(d.getDate() + step)) out.push(ds(d));
+  }
+  return out;
+}
+function termine(team, doc, spiele, extras, bis) {
+  const out = [];
+  for (const s of spiele) out.push({ id: 'g' + s.id, typ: 'spiel', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit, titel: `${s.heim} – ${s.gast}`, abgesagt: !!(s.abgesagt || s.verzicht) });
+  for (const t of [...offizielle(team), ...(doc.trainings || [])]) {
+    for (let d = pd(heute); ds(d) <= bis; d.setDate(d.getDate() + 1)) {
+      const k = ds(d);
+      if (d.getDay() !== Number(t.tag) || (t.ab && k < t.ab) || (t.bis_datum && k > t.bis_datum)) continue;
+      const id = `t${t.id}_${k}`;
+      out.push({ id, typ: 'training', datum: k, von: t.von, titel: `Training ${t.halle || ''}`.trim(), abgesagt: !!doc.ausfall?.[id] });
+    }
+  }
+  for (const x of doc.extras || []) out.push({ ...x, typ: 'extra', titel: x.titel, abgesagt: !!doc.ausfall?.[x.id] });
+  for (const [xid, x] of Object.entries(extras)) for (const d of serienDaten(x)) {
+    if (d < heute || d > bis) continue;
+    out.push({ id: `x${xid}_${d}`, xid, typ: 'extra', datum: d, von: x.von || '', titel: x.titel, alle: x.alle !== false, personen: x.personen || [], abgesagt: !!x.ausfall?.[d] });
+  }
+  return out.filter(e => e.datum >= heute && e.datum <= bis);
+}
+const fuer = (e, mid) => !e.personen || e.alle !== false || e.personen.includes(mid);
+
+// --- Daten laden ---
+const teams = JSON.parse(readFileSync(new URL('./docs/data/teams.json', import.meta.url))).teams;
+const alleSpiele = process.env.SPIELE_DATEI ? JSON.parse(readFileSync(process.env.SPIELE_DATEI)).spiele : (await (await fetch(SPIELE)).json()).spiele;
+let gesendet = 0, fehler = 0;
+const zugCache = {};
+const zugMid = async (team, email) => {
+  const k = `${team}|${email}`;
+  if (!(k in zugCache)) zugCache[k] = (await db.doc(`teams/${team}/zugang/${email}`).get()).data()?.mitglied ?? null;
+  return zugCache[k];
+};
+
+for (const team of teams) {
+  const tid = String(team.teamId);
+  const tdoc = await db.doc(`teams/${tid}`).get();
+  if (!tdoc.exists) continue;
+  const doc = tdoc.data();
+  const [xs, tm, au, bt, logDoc] = await Promise.all([
+    db.collection(`teams/${tid}/extras`).get(),
+    db.collection(`teams/${tid}/termine`).where('d', '>=', heute).where('d', '<=', plus(2)).get(),
+    db.collection(`teams/${tid}/aufgaben`).where('datum', '>=', heute).where('datum', '<=', plus(14)).get(),
+    db.collection(`teams/${tid}/beitritte`).get(),
+    db.doc(`intern/pushlog-${tid}`).get(),
+  ]);
+  const extras = {}; xs.forEach(d => { extras[d.id] = d.data(); });
+  const ant = {}; tm.forEach(d => { ant[d.id] = d.data().a || {}; });
+  const ids = new Set((doc.mitglieder || []).map(m => m.id));
+  const mitglieder = [...(doc.mitglieder || []), ...bt.docs.filter(d => !ids.has(d.id)).map(d => ({ id: d.id, name: d.data().name }))].filter(m => !m.inaktiv);
+  const erstLauf = !logDoc.exists;
+  const log = logDoc.data()?.k || {};
+  const ts = termine(team, doc, alleSpiele.filter(s => String(s.teamId) === tid), extras, plus(7));
+  // Antworten der Extras im 24-Std.-Fenster
+  for (const e of ts.filter(e => e.xid && e.datum <= plus(1))) {
+    const t = await db.doc(`teams/${tid}/extras/${e.xid}/tage/${e.datum}`).get();
+    ant[e.id] = t.data()?.a || {};
+  }
+  const url = id => `${BASIS}?team=${encodeURIComponent(team.slug)}#termin=${encodeURIComponent(id)}`;
+  const neu = []; // {key, art, mid, title, body, url, tag}
+  for (const e of ts) {
+    const bis = start(e) - jetzt;
+    for (const m of mitglieder) {
+      if (!fuer(e, m.id)) continue;
+      const a = ant[e.id]?.[m.id]?.status;
+      if (!e.abgesagt && bis > 0 && bis <= 24 * 36e5 && !a)
+        neu.push({ key: `r:${e.id}:${m.id}`, art: 'erinnerung', mid: m.id, title: `${team.name}: Kommst du?`, body: `${e.typ === 'spiel' ? 'Spiel: ' : e.typ === 'training' ? '' : 'Termin: '}${e.titel} · ${kurz(e)}. Bitte zu- oder absagen.`, url: url(e.id), tag: e.id });
+      if (e.abgesagt && a !== 'n')
+        neu.push({ key: `a:${e.id}:${m.id}`, art: 'ausfall', mid: m.id, title: `${team.name}: fällt aus`, body: `${e.titel} am ${kurz(e)} fällt aus.`, url: url(e.id), tag: e.id, still: erstLauf });
+    }
+  }
+  au.forEach(d => {
+    const a = d.data(); if (!a.mid || a.erledigt) return;
+    const e = ts.find(x => x.id === a.evId);
+    neu.push({ key: `g:${d.id}:${a.mid}`, art: 'aufgaben', mid: a.mid, title: `${team.name}: Aufgabe für dich`, body: `${a.titel}${e ? ` · ${e.titel} ${kurz(e)}` : ` · ${kurz({ datum: a.datum })}`}`, url: url(a.evId), tag: d.id, still: erstLauf });
+  });
+  const offen = neu.filter(n => !log[n.key]);
+  const merken = {};
+  // Empfänger: Geräte, die diese Person in diesem Team als Ziel haben (max. 30 Werte je Abfrage)
+  const ziele = [...new Set(offen.filter(n => !n.still).map(n => `${tid}:${n.mid}`))];
+  const geraete = {};
+  for (let i = 0; i < ziele.length; i += 30) {
+    const q = await db.collection('push').where('ziele', 'array-contains-any', ziele.slice(i, i + 30)).get();
+    q.forEach(d => { geraete[d.id] = { ref: d.ref, ...d.data() }; });
+  }
+  for (const n of offen) {
+    merken[n.key] = heute;
+    if (n.still) continue;
+    for (const g of Object.values(geraete)) {
+      if (!(g.ziele || []).includes(`${tid}:${n.mid}`) || g[n.art] === false || g.weg) continue;
+      if (await zugMid(tid, g.email) !== n.mid) continue; // Ziel muss zum echten Zugang passen
+      if (TROCKEN) { console.log('[trocken]', g.email, '|', n.title, '|', n.body); gesendet++; continue; }
+      try {
+        await fcm.send({ token: g.token, data: { title: n.title, body: n.body, url: n.url, tag: n.tag }, webpush: { headers: { Urgency: 'high', TTL: '43200' }, fcmOptions: { link: n.url } } });
+        gesendet++;
+      } catch (err) {
+        const c = err.code || err.errorInfo?.code || '';
+        if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(c)) { g.weg = true; await g.ref.delete().catch(() => {}); }
+        else { fehler++; console.warn(tid, n.key, c || err.message); }
+      }
+    }
+  }
+  // Protokoll: neue Schlüssel dazu, alte (> 14 Tage) raus
+  const grenze = plus(-14), alt = Object.entries(log).filter(([, d]) => d < grenze).map(([k]) => k);
+  if ((Object.keys(merken).length || alt.length || erstLauf) && !TROCKEN) {
+    const upd = { k: { ...Object.fromEntries(Object.entries(log).filter(([, d]) => d >= grenze)), ...merken }, stand: FieldValue.serverTimestamp() };
+    await db.doc(`intern/pushlog-${tid}`).set(upd);
+  }
+  if (offen.length) console.log(`${team.name}: ${offen.length} neue Meldungen${erstLauf ? ' (erster Lauf: Ausfälle/Aufgaben nur vorgemerkt)' : ''}`);
+}
+console.log(`Push fertig: ${gesendet} gesendet, ${fehler} Fehler.`);
+process.exit(0);

@@ -1,0 +1,29 @@
+name: Push-Benachrichtigungen
+
+on:
+  schedule:
+    - cron: '7 5-21 * * *'   # stündlich ca. 6–23 Uhr (Berlin)
+  workflow_dispatch: {}       # manuell startbar unter „Actions“
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Europe/Berlin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-audit --no-fund firebase-admin@13
+      - run: node push.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
