@@ -1,0 +1,55 @@
+// Prüft firestore.rules im lokalen Emulator (Java nötig):
+//   npm i -D firebase-tools @firebase/rules-unit-testing firebase
+//   npx firebase emulators:exec --only firestore --project demo-wp "node tests/regeln.test.mjs"
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { readFileSync } from 'fs';
+import { doc, getDoc, setDoc, deleteField, collection, getDocs, writeBatch } from 'firebase/firestore';
+const env = await initializeTestEnvironment({ projectId: 'demo-wp', firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 } });
+await env.withSecurityRulesDisabled(async c => {
+  const db = c.firestore();
+  await setDoc(doc(db, 'admins/boss@x.de'), { name: 'B' });
+  await setDoc(doc(db, 'teams/1'), { mitglieder: [{ id: 'a' }, { id: 'c' }] });
+  await setDoc(doc(db, 'teams/2'), { mitglieder: [] });
+  await setDoc(doc(db, 'teams/1/zugang/max@x.de'), { email: 'max@x.de', rolle: 'mitglied', mitglied: 'a' });
+  await setDoc(doc(db, 'teams/1/zugang/tom@x.de'), { email: 'tom@x.de', rolle: 'trainer', mitglied: 'c' });
+  await setDoc(doc(db, 'users/max@x.de/teams/1'), { rolle: 'mitglied', mitglied: 'a' });
+  await setDoc(doc(db, 'users/tom@x.de/teams/1'), { rolle: 'trainer', mitglied: 'c' });
+  await setDoc(doc(db, 'teams/1/antworten/g5__c'), { status: 'y' });
+});
+const as = (e, v = true) => env.authenticatedContext(e, { email: e, email_verified: v }).firestore();
+const max = as('max@x.de'), tom = as('tom@x.de'), boss = as('boss@x.de'), fremd = as('fremd@x.de'), unv = as('max@x.de', false), anon = env.unauthenticatedContext().firestore();
+const T = async (name, p, ok) => { try { await (ok ? assertSucceeds(p) : assertFails(p)); console.log('✓', name); } catch (e) { console.log('✗', name, e.message); process.exitCode = 1; } };
+await T('Mitglied liest Team', getDoc(doc(max, 'teams/1')), true);
+await T('Mitglied liest fremdes Team nicht', getDoc(doc(max, 'teams/2')), false);
+await T('Fremder liest Team nicht', getDoc(doc(fremd, 'teams/1')), false);
+await T('Unbestätigte E-Mail liest nicht', getDoc(doc(unv, 'teams/1')), false);
+await T('Anonym liest nicht', getDoc(doc(anon, 'teams/1')), false);
+await T('Mitglied liest eigenen Zugang', getDoc(doc(max, 'teams/1/zugang/max@x.de')), true);
+await T('Mitglied liest Zugangsliste nicht', getDocs(collection(max, 'teams/1/zugang')), false);
+await T('Trainer liest Zugangsliste', getDocs(collection(tom, 'teams/1/zugang')), true);
+await T('Mitglied liest eigene users', getDocs(collection(max, 'users/max@x.de/teams')), true);
+await T('Mitglied liest fremde users nicht', getDocs(collection(max, 'users/tom@x.de/teams')), false);
+await T('Mitglied liest users-Liste nicht', getDoc(doc(max, 'users/tom@x.de/teams/1')), false);
+await T('Mitglied liest Antworten', getDocs(collection(max, 'teams/1/antworten')), true);
+await T('Mitglied sagt für sich zu', setDoc(doc(max, 'teams/1/antworten/g5__a'), { status: 'y' }, { merge: true }), true);
+await T('Mitglied sagt nicht für andere zu', setDoc(doc(max, 'teams/1/antworten/g5__c'), { status: 'n' }, { merge: true }), false);
+await T('Mitglied setzt keine Anwesenheit', setDoc(doc(max, 'teams/1/antworten/g5__a'), { anwesend: true }, { merge: true }), false);
+await T('Mitglied ändert Kader nicht', setDoc(doc(max, 'teams/1'), { mitglieder: [] }, { merge: true }), false);
+await T('Mitglied gibt sich keine Trainerrechte', setDoc(doc(max, 'teams/1/zugang/max@x.de'), { rolle: 'trainer' }, { merge: true }), false);
+await T('Mitglied trägt sich nicht in fremdes Team ein', setDoc(doc(max, 'users/max@x.de/teams/2'), { rolle: 'trainer' }), false);
+await T('Trainer setzt Anwesenheit', setDoc(doc(tom, 'teams/1/antworten/g5__a'), { anwesend: true }, { merge: true }), true);
+const b = writeBatch(tom);
+b.set(doc(tom, 'teams/1'), { mitglieder: [{ id: 'a' }, { id: 'c' }, { id: 'n' }] }, { merge: true });
+b.set(doc(tom, 'teams/1/zugang/neu@x.de'), { email: 'neu@x.de', rolle: 'mitglied', mitglied: 'n' });
+b.set(doc(tom, 'users/neu@x.de/teams/1'), { rolle: 'mitglied', mitglied: 'n' });
+await T('Trainer trägt Mitglied ein (Batch)', b.commit(), true);
+await T('Trainer kann Person nicht in fremdes Team eintragen', setDoc(doc(tom, 'users/neu@x.de/teams/2'), { rolle: 'trainer', mitglied: 'x' }), false);
+await T('Trainer ändert fremdes Team nicht', setDoc(doc(tom, 'teams/2'), { mitglieder: [] }, { merge: true }), false);
+await T('Trainer liest fremde users nicht', getDocs(collection(tom, 'users/neu@x.de/teams')), false);
+await T('Trainer entfernt Teameintrag', (async () => { const { deleteDoc } = await import('firebase/firestore'); return deleteDoc(doc(tom, 'users/neu@x.de/teams/1')); })(), true);
+await T('Neues Mitglied sieht Team', getDoc(doc(as('neu@x.de'), 'teams/1')), true);
+await T('Admin liest alles', getDoc(doc(boss, 'teams/2')), true);
+await T('Admin ändert jedes Team', setDoc(doc(boss, 'teams/2'), { mitglieder: [{ id: 'z' }] }, { merge: true }), true);
+await T('Admin-Liste nicht lesbar', getDocs(collection(max, 'admins')), false);
+await T('Niemand macht sich zum Admin', setDoc(doc(max, 'admins/max@x.de'), { x: 1 }), false);
+await env.cleanup();

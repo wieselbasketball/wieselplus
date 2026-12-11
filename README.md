@@ -11,8 +11,14 @@ Läuft als GitHub-Pages-Seite unter `https://wieselbasketball.github.io/wieselpl
   Das Kürzel des Teams (`herren-2`, `wu12-2` …) entspricht dem Seiten-Kürzel; Abweichungen in `config.json → slugs` eintragen (`"<DBB-Team-ID>": "<kürzel>"`).
   Zusätzliche Trainings und Ausfälle trägt der Trainer in der App ein.
 
-## Logins und Rollen
-Jede Person meldet sich selbst an: **mit Google** oder **mit E-Mail und Passwort** (die E-Mail muss einmal per Link bestätigt werden).
+## Einstieg, Logins und Rollen
+Alle nutzen dieselbe Adresse `…/wieselplus/` und melden sich selbst an: **mit Google** oder **mit E-Mail und Passwort** (die E-Mail muss einmal per Link bestätigt werden).
+Danach erscheint **„Meine Teams“** mit einer gemeinsamen Terminliste der nächsten drei Wochen (direkt zu-/absagen). Wer nur in einem Team ist, landet direkt dort.
+Eine Person kann in beliebig vielen Teams sein (z. B. Spieler bei Herren 2 und Trainer der mU12).
+
+**Trennung pro Person (in den Firestore-Regeln, nicht nur in der Oberfläche):** Man sieht nur Teams, in deren Kader die eigene E-Mail steht,
+liest nur das eigene Verzeichnis „Meine Teams“ (`users/<e-mail>/teams`), sagt nur für sich selbst zu oder ab und kann sich keine Rechte selbst geben.
+Trainer können nur ihr eigenes Team ändern. Geprüft mit `tests/regeln.test.mjs` (29 Fälle).
 - **Admin** (alle Teams): in Firestore gibt es ein Dokument `admins/<e-mail>`.
 - **Trainer** (ein Team): im Kader mit E-Mail eingetragen und Haken „darf das Team bearbeiten“.
 - **Mitglied**: im Kader mit E-Mail eingetragen → sieht sein Team und sagt für sich zu oder ab.

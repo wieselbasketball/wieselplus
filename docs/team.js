@@ -4,6 +4,7 @@
 // Trainings: data/teams.json (täglich von der Teamseite der Vereins-Website) + zusätzliche aus Firebase.
 // Firebase (eigenes Projekt), Login per Google oder E-Mail/Passwort (E-Mail muss bestätigt sein):
 //   admins/{email}                                   {}  → darf alle Teams bearbeiten (in der Konsole anlegen)
+//   users/{email}/teams/{teamId}                     { rolle, mitglied } → „Meine Teams“, nur selbst lesbar
 //   teams/{teamId}                                   { mitglieder:[{id,name,nr,rolle,inaktiv?}], trainings:[…], ausfall:{eventId:true} }
 //   teams/{teamId}/zugang/{email}                    { email, rolle:'trainer'|'mitglied', mitglied:<mitgliedId> }
 //   teams/{teamId}/antworten/{eventId__mitgliedId}   { status:'y'|'n'|'m', grund, anwesend }
@@ -27,32 +28,32 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString('de-DE'
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { teams: [], team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, me: '', admin: false, vergangen: false, offenId: null };
+const S = { teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, me: '', admin: false, vergangen: false, offenId: null };
 let fb = null;
 
 // ---------- Termine ----------
-function spielTermine() {
-  return S.spiele.map(s => ({
+function spielTermine(c = S) {
+  return c.spiele.map(s => ({
     id: 'g' + s.id, typ: 'spiel', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit,
     titel: `${s.heim} – ${s.gast}`, heimspiel: s.heimspiel, ergebnis: s.ergebnis && s.ergebnis !== '0:0' ? s.ergebnis : '',
     ort: s.halle, adresse: s.adresse, liga: s.liga, abgesagt: s.abgesagt || s.verzicht,
   }));
 }
-function trainingTermine() {
-  const out = [], spielTage = new Set(S.spiele.map(s => s.datum));
+function trainingTermine(c = S) {
+  const out = [], spielTage = new Set(c.spiele.map(s => s.datum));
   const start = pd(heute); start.setDate(start.getDate() - 120);
   const ende = pd(heute); ende.setDate(ende.getDate() + 120);
-  for (const t of [...S.offiziell, ...(S.doc.trainings || [])]) {
+  for (const t of [...c.offiziell, ...(c.doc.trainings || [])]) {
     for (let d = new Date(start); d <= ende; d.setDate(d.getDate() + 1)) {
       const k = ds(d);
       if (d.getDay() !== Number(t.tag) || (t.ab && k < t.ab) || (t.bis_datum && k > t.bis_datum)) continue;
       const id = `t${t.id}_${k}`;
-      out.push({ id, typ: 'training', datum: k, von: t.von, bis: t.bis, titel: t.halle || 'Training', ort: t.halle, abgesagt: !!S.doc.ausfall?.[id], spieltag: spielTage.has(k) });
+      out.push({ id, typ: 'training', datum: k, von: t.von, bis: t.bis, titel: t.halle || 'Training', ort: t.halle, abgesagt: !!c.doc.ausfall?.[id], spieltag: spielTage.has(k) });
     }
   }
   return out;
 }
-const alleTermine = () => [...spielTermine(), ...trainingTermine()].sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
+const alleTermine = (c = S) => [...spielTermine(c), ...trainingTermine(c)].sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
 const aktive = () => S.doc.mitglieder.filter(m => !m.inaktiv);
 const ant = (e, m) => S.ant[`${e}__${m}`];
 
@@ -236,11 +237,20 @@ document.addEventListener('submit', async ev => {
     if (ev.target.id === 'mf') {
       const m = { id: f.mid || uid(), name: f.name.trim(), nr: f.nr.trim(), rolle: f.rolle, ...(f.inaktiv ? { inaktiv: true } : {}) };
       S.doc.mitglieder = [...S.doc.mitglieder.filter(x => x.id !== m.id), m];
-      await saveDoc({ mitglieder: S.doc.mitglieder });
-      const { doc, setDoc, deleteDoc } = fb.fs;
+      // Kader, Teamzugang und „Meine Teams“ der Person in einem Schritt speichern
+      const { doc, writeBatch } = fb.fs, b = writeBatch(fb.db);
       const alt = zugVon(m.id), email = m.inaktiv ? '' : (f.email || '').trim().toLowerCase();
-      if (alt && alt.email !== email) await deleteDoc(doc(fb.db, 'teams', TEAM, 'zugang', alt.email));
-      if (email) await setDoc(doc(fb.db, 'teams', TEAM, 'zugang', email), { email, rolle: f.trainer ? 'trainer' : 'mitglied', mitglied: m.id });
+      const rolle = f.trainer ? 'trainer' : 'mitglied';
+      b.set(doc(fb.db, 'teams', TEAM), { mitglieder: S.doc.mitglieder }, { merge: true });
+      if (alt && alt.email !== email) {
+        b.delete(doc(fb.db, 'teams', TEAM, 'zugang', alt.email));
+        b.delete(doc(fb.db, 'users', alt.email, 'teams', TEAM));
+      }
+      if (email) {
+        b.set(doc(fb.db, 'teams', TEAM, 'zugang', email), { email, rolle, mitglied: m.id });
+        b.set(doc(fb.db, 'users', email, 'teams', TEAM), { rolle, mitglied: m.id });
+      }
+      await b.commit();
       dlg.close(); render();
     }
     if (ev.target.id === 'tf') {
@@ -311,35 +321,96 @@ document.addEventListener('click', async ev => {
   } catch (err) { const m = authFehler(err.code || err.message); if (m) showLogin(m); }
 }, true);
 
-// ---------- Teamauswahl ----------
-function showPicker() {
+// ---------- Übersicht: meine Teams + gemeinsame Terminliste ----------
+const teamVon = id => S.teams.find(t => String(t.teamId) === String(id));
+function uebersichtAbo() {
+  const { fs } = fb;
+  fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'users', S.email, 'teams'), snap => {
+    S.meine = {}; snap.forEach(d => { S.meine[d.id] = d.data(); });
+    // Abos der eigenen Teams anpassen (Teamdaten + Antworten, nur Teams mit Zugang)
+    for (const id of Object.keys(S.uebersicht)) if (!S.meine[id]) { S.uebersicht[id].unsubs.forEach(u => u()); delete S.uebersicht[id]; }
+    for (const id of Object.keys(S.meine)) {
+      if (S.uebersicht[id] || !teamVon(id)) continue;
+      const t = teamVon(id), o = S.uebersicht[id] = { t, doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, unsubs: [],
+        spiele: S.alleSpiele.filter(s => String(s.teamId) === id), offiziell: offizielleTrainings(t) };
+      o.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', id), d2 => { o.doc = { ...o.doc, ...(d2.data() || {}) }; showUebersicht(); }, e => console.warn(id, e.code)));
+      o.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', id, 'antworten'), snap => { o.ant = {}; snap.forEach(x => { o.ant[x.id] = x.data(); }); showUebersicht(); }, e => console.warn(id, e.code)));
+    }
+    fb.unsubs.push(() => Object.values(S.uebersicht).forEach(o => o.unsubs.forEach(u => u())));
+    // genau ein Team und kein Admin: direkt hinein
+    const ids = Object.keys(S.meine).filter(teamVon);
+    if (ids.length === 1 && !S.istAdmin && !QS.has('wahl')) { location.replace(`?team=${teamVon(ids[0]).slug}`); return; }
+    showUebersicht();
+  }, e => { console.error(e); showUebersicht(); }));
+}
+function showUebersicht() {
   zeigeBereich('app'); $('#nav').hidden = true;
   $('#teamName').textContent = '';
-  let letzt = ''; try { letzt = localStorage.getItem('wp_team') || ''; } catch { }
-  const gruppe = n => n.startsWith('Herren') ? 'Herren' : n.startsWith('Damen') ? 'Damen' : 'Jugend';
-  let h = '<h2 class="day">Team wählen</h2><div class="picker">', g = '';
-  for (const t of S.teams) {
-    if (gruppe(t.name) !== g) { g = gruppe(t.name); h += `<h3 class="hall">${g}</h3>`; }
-    h += `<a href="?team=${encodeURIComponent(t.slug)}"${t.slug === letzt ? ' class="last"' : ''}>${esc(t.name)}<small>${esc(t.ligen?.[0] ?? '')}</small></a>`;
+  $('#wer').textContent = S.istAdmin ? 'Admin' : '';
+  const ids = Object.keys(S.meine).filter(teamVon);
+  let h = '<h2 class="day">Meine Teams</h2><div class="picker">';
+  h += ids.map(id => { const t = teamVon(id); return `<a href="?team=${encodeURIComponent(t.slug)}">${esc(t.name)}<small>${S.meine[id].rolle === 'trainer' ? 'Trainer · ' : ''}${esc(t.ligen?.[0] ?? '')}</small></a>`; }).join('')
+    || (S.istAdmin ? '<div class="hint">Du bist selbst in keinem Team eingetragen – als Admin siehst du unten alle Teams.</div>'
+      : `<div class="note">Du bist mit <b>${esc(S.email)}</b> angemeldet, aber noch in keinem Team eingetragen. Bitte deinen Trainer, genau diese Adresse bei dir im Kader einzutragen.</div>`);
+  h += '</div>';
+  // gemeinsame Terminliste: die nächsten 3 Wochen aller eigenen Teams
+  const bis = ds(new Date(Date.now() + 21 * 864e5));
+  const liste = [];
+  for (const id of ids) {
+    const o = S.uebersicht[id]; if (!o) continue;
+    const mid = S.meine[id].mitglied;
+    for (const e of alleTermine(o)) if (e.datum >= heute && e.datum <= bis) liste.push({ ...e, team: o.t, teamId: id, my: mid ? o.ant[`${e.id}__${mid}`]?.status : null, mid });
   }
-  $('#app').innerHTML = h + '</div>';
+  liste.sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
+  if (ids.length) {
+    h += `<h2 class="day">Nächste Termine</h2>`;
+    let tag = '';
+    for (const e of liste) {
+      if (e.datum !== tag) { h += `<h3 class="hall">${fmtDay(e.datum)}${e.datum === heute ? ' · heute' : ''}</h3>`; tag = e.datum; }
+      const kl = e.typ === 'training' ? 'tr' : e.heimspiel ? '' : 'aus';
+      h += `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-geh="${esc(e.team.slug)}">
+        <div class="time">${esc(e.von || 'offen')}</div>
+        <div class="match"><span class="badge ${kl}">${esc(e.team.name)}</span>${e.typ === 'training' ? 'Training · ' : ''}${esc(e.titel)}${e.abgesagt ? ' (fällt aus)' : ''}</div>
+        <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : esc(e.liga ?? '') + (e.ort ? ' · ' + esc(offen(e.ort) ? 'Halle offen' : e.ort) : '')}</div>
+        ${e.mid && !e.abgesagt ? `<div class="mine">${['y', 'm', 'n'].map(x => `<button class="${x}${e.my === x ? ' on' : ''}" data-urs="${x}" data-team="${e.teamId}" data-ev="${e.id}" data-mid="${esc(e.mid)}">${ST[x]}</button>`).join('')}</div>` : ''}
+      </div>`;
+    }
+    if (!liste.length) h += '<div class="empty">Keine Termine in den nächsten drei Wochen.</div>';
+  }
+  if (S.istAdmin) {
+    h += '<h2 class="day">Alle Teams (Admin)</h2><div class="picker">' + S.teams.map(t => `<a href="?team=${encodeURIComponent(t.slug)}">${esc(t.name)}<small>${esc(t.ligen?.[0] ?? '')}</small></a>`).join('') + '</div>';
+  }
+  $('#app').innerHTML = h;
 }
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-urs],[data-geh]'); if (!t) return;
+  ev.stopImmediatePropagation();
+  if (t.dataset.geh && !ev.target.closest('button')) { location.href = `?team=${encodeURIComponent(t.dataset.geh)}`; return; }
+  if (!t.dataset.urs) return;
+  const { doc, setDoc, serverTimestamp } = fb.fs, o = S.uebersicht[t.dataset.team];
+  const key = `${t.dataset.ev}__${t.dataset.mid}`;
+  o.ant[key] = { ...(o.ant[key] || {}), status: t.dataset.urs };
+  showUebersicht();
+  try { await setDoc(doc(fb.db, 'teams', t.dataset.team, 'antworten', key), { status: t.dataset.urs, geaendert: serverTimestamp() }, { merge: true }); }
+  catch (e) { fehler(e); }
+}, true);
 
 // ---------- Daten ----------
 function angemeldet(user) {
   fb.unsubs.forEach(u => u()); fb.unsubs = [];
   S.email = (user.email || '').toLowerCase();
-  $('#stand').innerHTML = `<span id="wer"></span> <a href="./?wahl" title="Team wechseln">Teams</a><button id="logout">Abmelden</button>`;
+  $('#stand').innerHTML = `<span id="wer"></span> <a href="./?wahl" title="Meine Teams">Meine Teams</a><button id="logout">Abmelden</button>`;
   $('#logout').addEventListener('click', () => fb.auth.signOut(fb.authObj));
   const { fs } = fb;
-  fs.getDoc(fs.doc(fb.db, 'admins', S.email)).then(d => { S.istAdmin = d.exists(); if (S.team) render(); }).catch(() => { });
-  if (!S.team) return showPicker();
+  const adminCheck = fs.getDoc(fs.doc(fb.db, 'admins', S.email)).then(d => { S.istAdmin = d.exists(); }).catch(() => { });
+  if (!S.team) return adminCheck.then(uebersichtAbo);
+  adminCheck.then(() => { if (!$('#nav').hidden) render(); });
   zeigeBereich('app');
   const keinZugang = e => {
     console.error(e);
     $('#nav').hidden = true;
     $('#app').innerHTML = e.code === 'permission-denied'
-      ? `<div class="empty">Du bist mit <b>${esc(S.email)}</b> angemeldet, hast aber noch keinen Zugang zu ${esc(S.team.name)}.<br>Bitte deinen Trainer, genau diese Adresse bei dir im Kader einzutragen.<br><br><a href="./?wahl">Anderes Team</a></div>`
+      ? `<div class="empty">Du bist mit <b>${esc(S.email)}</b> angemeldet, hast aber noch keinen Zugang zu ${esc(S.team.name)}.<br>Bitte deinen Trainer, genau diese Adresse bei dir im Kader einzutragen.<br><br><a href="./?wahl">Meine Teams</a></div>`
       : `<div class="empty">Daten konnten nicht geladen werden (${esc(e.code || e.message)}).</div>`;
   };
   fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM), d => {
@@ -363,6 +434,8 @@ function angemeldet(user) {
   }, keinZugang));
 }
 
+const offizielleTrainings = team => (team.trainings || []).map(t => ({ ...t, id: `o${t.tag}-${t.von.replace(':', '')}-${t.halle.toLowerCase().replace(/[^a-z0-9]+/g, '')}` }));
+
 async function start() {
   const [sp, tj] = await Promise.all([
     fetch(SPIELPLAN + 'spiele.json?t=' + Date.now()).then(r => { if (!r.ok) throw new Error('Spielplan: HTTP ' + r.status); return r.json(); }),
@@ -371,17 +444,12 @@ async function start() {
   S.teams = tj.teams;
   const wahl = (QS.get('team') || '').toLowerCase();
   S.team = S.teams.find(t => t.slug === wahl || String(t.teamId) === wahl) || null;
-  if (!S.team && !wahl) { // ohne Adresse: zuletzt benutztes Team
-    let letzt = ''; try { letzt = localStorage.getItem('wp_team') || ''; } catch { }
-    if (letzt && !QS.has('wahl')) S.team = S.teams.find(t => t.slug === letzt) || null;
-  }
+  S.alleSpiele = sp.spiele;
   if (S.team) {
     TEAM = String(S.team.teamId);
-    try { localStorage.setItem('wp_team', S.team.slug); } catch { }
-    if (!QS.get('team')) history.replaceState(null, '', `?team=${S.team.slug}${location.hash}`);
     S.spiele = sp.spiele.filter(s => String(s.teamId) === TEAM);
     S.quelle = S.team.quelle || '';
-    S.offiziell = (S.team.trainings || []).map(t => ({ ...t, id: `o${t.tag}-${t.von.replace(':', '')}-${t.halle.toLowerCase().replace(/[^a-z0-9]+/g, '')}` }));
+    S.offiziell = offizielleTrainings(S.team);
     $('#teamName').textContent = S.team.name;
     document.title = `WieselPlus ${S.team.name}`;
   }
