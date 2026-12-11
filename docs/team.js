@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=30';
+import { firebaseConfig } from './firebase-config.js?v=31';
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
 const ASSISTR = 'http://assistr.weddinger-wiesel.de/'; // Coaching-Tool des Vereins, Link nur für Trainer // GitHub Pages von wieselbasketball/wiesel-spielplan
@@ -488,8 +488,8 @@ const ABZ_STANDARD = [
 ];
 const abzListe = () => S.doc.abzeichen || ABZ_STANDARD;
 const abzText = a => { const [t, e] = ABZ_ARTEN[a.art] || ['', ''];
-  if (a.art === 'manuell') return a.wert > 1 ? `${a.wert}× vom Trainer vergeben` : 'vom Trainer vergeben';
-  if (a.art === 'teamManuell') return a.wert > 1 ? `Team-Ziel: ${a.wert}× vom Trainer gezählt` : 'Team-Ziel, vom Trainer abgehakt';
+  if (a.art === 'manuell') return `${a.wert}× vom Trainer gezählt`;
+  if (a.art === 'teamManuell') return `Team-Ziel: ${a.wert}× vom Trainer gezählt`;
   if (a.art === 'teamQuote') return `ganzes Team mind. ${a.wert} % Trainingsquote (4 Wochen)`;
   if (a.art === 'siege') return `${a.wert} Siege in Folge`;
   return a.art === 'bereit' ? `alle Termine der nächsten ${a.wert} Tage beantwortet` : a.art === 'quote' ? `mind. ${a.wert} % Trainingsquote (4 Wochen)` : `${a.wert} ${t.replace(/ \(.*\)/, '')}`; };
@@ -560,7 +560,7 @@ function dManuell(aid) {
   const a = abzListe().find(x => x.id === aid); if (!a) return;
   zeige(`${a.icon} ${a.name} vergeben`, `<p class="hint">${esc(abzText(a))}. Mit + und − zählst du, wie oft jemand es bekommen hat. Das Abzeichen ist erreicht bei ${a.wert}×; die Zahl änderst du unter „Abzeichen anpassen“.</p>
     ${aktive().filter(m => m.rolle === 'Spieler').map(m => { const n = manuell(aid, m.id); return `<div class="row"><span class="nm mit">${pb(m.id, m.name)}${esc(m.name)}${n >= a.wert ? ' ✓' : ''}</span>
-      <button class="btn alt small" data-man-minus="${esc(m.id)}" data-aid="${esc(aid)}"${n ? '' : ' disabled'}>−</button><b class="zaehler">${n}${a.wert > 1 ? ` / ${a.wert}` : ''}</b><button class="btn alt small" data-man-plus="${esc(m.id)}" data-aid="${esc(aid)}">+</button></div>`; }).join('')}`);
+      <button class="btn alt small" data-man-minus="${esc(m.id)}" data-aid="${esc(aid)}"${n ? '' : ' disabled'}>−</button><b class="zaehler">${n} / ${a.wert}</b><button class="btn alt small" data-man-plus="${esc(m.id)}" data-aid="${esc(aid)}">+</button></div>`; }).join('')}`);
 }
 async function manuellSetzen(aid, wer, n) {
   const k = `${aid}__${wer}`;
@@ -585,8 +585,8 @@ function rErfolge() {
   let h = '';
   const te = teamErfolge();
   if (te.length) h += `<h2 class="day">Team-Erfolge</h2><div class="abz team">${te.map(a => `<div class="ab${a.ok ? ' ok' : ''}"><i>${esc(a.icon)}</i><b>${esc(a.name)}</b><span>${esc(a.text)}</span>
-    ${a.art === 'teamManuell' && !(a.wert > 1) ? '' : `<div class="meter qm"><i style="width:${Math.min(100, Math.round(100 * a.ist / a.wert))}%"></i></div><span>${a.ist}${a.art === 'teamQuote' ? ' %' : ''} von ${a.wert}${a.art === 'teamQuote' ? ' %' : ''}</span>`}
-    ${S.admin && a.art === 'teamManuell' ? (a.wert > 1 ? `<div><button class="btn alt small" data-team-minus="${esc(a.id)}"${a.ist ? '' : ' disabled'}>−</button> <button class="btn alt small" data-team-plus="${esc(a.id)}">+ 1</button></div>`
+    ${`<div class="meter qm"><i style="width:${Math.min(100, Math.round(100 * a.ist / a.wert))}%"></i></div><span>${a.ist}${a.art === 'teamQuote' ? ' %' : ''} von ${a.wert}${a.art === 'teamQuote' ? ' %' : ''}</span>`}
+    ${S.admin && a.art === 'teamManuell' ? (true ? `<div><button class="btn alt small" data-team-minus="${esc(a.id)}"${a.ist ? '' : ' disabled'}>−</button> <button class="btn alt small" data-team-plus="${esc(a.id)}">+ 1</button></div>`
       : `<button class="btn alt small" data-team-abz="${esc(a.id)}">${a.ok ? 'zurücknehmen' : '✓ abhaken'}</button>`) : ''}</div>`).join('')}</div>`;
   const man = abzListe().filter(a => !a.aus && a.art === 'manuell');
   if (S.admin) h += `<h2 class="day">Manuelle Abzeichen vergeben</h2><div class="rang">${man.map(a => `<div class="rz"><span class="nm">${esc(a.icon)} ${esc(a.name)}</span><button class="btn alt small" data-man-abz="${esc(a.id)}">Vergeben</button></div>`).join('')
@@ -595,7 +595,7 @@ function rErfolge() {
   if (S.me) {
     const e = erfolge(S.me);
     h += `<h2 class="day">Deine Erfolge${S.admin ? ' <button class="btn alt small" data-act="abzeichen">Abzeichen anpassen</button>' : ''}</h2><div class="erfolg"><div class="serie"><b>${e.serie ? '🔥 ' : ''}${e.serie}</b><span>Trainings in Folge zugesagt${e.best > e.serie ? ` · Rekord ${e.best}` : ''}</span></div>
-      <div class="abz">${e.abz.map(a => `<div class="ab${a.ok ? ' ok' : ''}" title="${esc(a.text)}"><i>${esc(a.icon)}</i><b>${esc(a.name)}</b><span>${esc(a.text)}</span>${!a.ok && a.ist != null && a.wert > 1 ? `<span class="hint">${a.ist} / ${a.wert}${a.art === 'quote' ? ' %' : ''}</span>` : ''}</div>`).join('')}</div></div>`;
+      <div class="abz">${e.abz.map(a => `<div class="ab${a.ok ? ' ok' : ''}" title="${esc(a.text)}"><i>${esc(a.icon)}</i><b>${esc(a.name)}</b><span>${esc(a.text)}</span>${!a.ok && a.ist != null ? `<span class="hint">${a.ist} / ${a.wert}${a.art === 'quote' ? ' %' : ''}</span>` : ''}</div>`).join('')}</div></div>`;
   }
   if (!S.me && S.admin) h += `<div class="bar"><span class="sp"></span><button class="btn alt" data-act="abzeichen">Abzeichen anpassen</button></div>`;
   if (S.admin && spieler.length) {
