@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=39';
+import { firebaseConfig } from './firebase-config.js?v=40';
 import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=3';
 starteSprache();
 
@@ -686,7 +686,7 @@ function dMenu() {
   const trainer = S.istAdmin || S.admin || Object.values(S.meine).some(x => x.rolle === 'trainer');
   zeige('Menü', `<div class="wer">${ich ? pb(ich.id, ich.name, 'gross') : `<div class="ava">${esc(initialen(fb.authObj.currentUser?.displayName || S.email))}</div>`}<div><b>${esc(ich?.name || fb.authObj.currentUser?.displayName || '')}</b><br><span class="hint">${esc(S.email)}${S.istAdmin ? ' · Admin' : S.admin ? ' · Trainer' : ''}</span></div></div>
     <div class="menu">
-      ${S.team && S.me ? menuPunkt('profil', 'app', 'Mein Profil') : ''}
+      ${menuPunkt('profil', 'app', 'Mein Profil')}
       <a class="mp" href="./?wahl">${ICON.teams}<span>Meine Teams</span></a>
       ${menuPunkt('push', 'glocke', 'Benachrichtigungen')}
       ${S.team ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
@@ -1248,8 +1248,9 @@ document.addEventListener('submit', async ev => {
       const name = f.name.trim().slice(0, 60), nr = f.nr.trim().slice(0, 3); if (!name) return;
       const ts = await fb.fs.getDocs(fb.fs.collection(fb.db, 'users', S.email, 'teams')), b = fb.fs.writeBatch(fb.db);
       ts.forEach(d => { if (d.data().mitglied) b.set(fb.fs.doc(fb.db, 'teams', d.id, 'namen', d.data().mitglied), { name, nr }); });
-      if (S.me && !ts.docs.some(d => d.id === TEAM)) b.set(fb.fs.doc(fb.db, 'teams', TEAM, 'namen', S.me), { name, nr });
-      await b.commit(); S.namen[S.me] = { name, nr }; dlg.close(); return render();
+      if (S.team && S.me && !ts.docs.some(d => d.id === TEAM)) b.set(fb.fs.doc(fb.db, 'teams', TEAM, 'namen', S.me), { name, nr });
+      if (!ts.size && !S.me) { alert('Du bist noch in keinem Team im Kader eingetragen.'); return; }
+      await b.commit(); if (S.me) S.namen[S.me] = { name, nr }; dlg.close(); return S.team ? render() : showUebersicht();
     }
     if (ev.target.id === 'adf') {
       const em = f.email.trim().toLowerCase(); if (!em.includes('@')) return;
@@ -1486,8 +1487,8 @@ async function mitgliedEntfernen(id) {
 }
 // Eigenes Profil: Name und Trikotnummer selbst ändern – gilt in allen eigenen Teams
 function dProfil() {
-  const ich = alleMitglieder().find(m => m.id === S.me); if (!ich) return;
-  zeige('Mein Profil', `<div class="wer">${pb(ich.id, ich.name, 'gross')}<div><button class="btn alt small" data-act="profilbild">Profilbild ändern</button></div></div>
+  const ich = (S.team && S.me && alleMitglieder().find(m => m.id === S.me)) || { id: '', name: fb.authObj.currentUser?.displayName || '', nr: '' };
+  zeige('Mein Profil', `${ich.id ? `<div class="wer">${pb(ich.id, ich.name, 'gross')}<div><button class="btn alt small" data-act="profilbild">Profilbild ändern</button></div></div>` : '<p class="hint">Das Profilbild stellst du innerhalb eines Teams ein (Menü → Mein Profil).</p>'}
     <form id="prof" class="f"><label class="w">Name<input name="name" required maxlength="60" value="${esc(ich.name)}" autocomplete="name"></label>
       <label>Trikotnummer<input name="nr" maxlength="3" inputmode="numeric" value="${esc(ich.nr || '')}"></label>
       <div class="w"><button class="btn">Speichern</button></div></form>
