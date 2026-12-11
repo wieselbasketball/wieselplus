@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=24';
+import { firebaseConfig } from './firebase-config.js?v=25';
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
 const ASSISTR = 'http://assistr.weddinger-wiesel.de/'; // Coaching-Tool des Vereins, Link nur für Trainer // GitHub Pages von wieselbasketball/wiesel-spielplan
@@ -158,7 +158,11 @@ function rTermine() {
   if (!S.me && !S.admin) h += `<div class="note">Deine E-Mail-Adresse ist noch keinem Spieler zugeordnet. Bitte den Trainer, sie bei dir im Kader einzutragen.</div>`;
   if (!S.me && S.admin) h += `<div class="note">Du bist in diesem Team noch nicht im Kader – deshalb siehst du keine Zu-/Absage- und Kommentar-Knöpfe. <button class="btn small" data-act="selbst">Mich in den Kader eintragen</button></div>`;
   const ich = S.me && alleMitglieder().find(m => m.id === S.me);
-  if (ich?.banner) h = `<div class="banner">${esc(ich.banner)}</div>` + h;
+  const balken = (a, ich) => { if (!a || a.aus) return ''; const x = istTeamAbz(a) ? teamErfolge().find(y => y.id === a.id) : ich && erfolge(ich.id).abz.find(y => y.id === a.id);
+    if (!x) return ''; const pct = x.ok ? 100 : x.ist == null ? 0 : Math.min(100, Math.round(100 * x.ist / x.wert));
+    return `<a class="banner balken" href="#erfolge"><span>${esc(x.icon)} ${esc(x.name)}${istTeamAbz(x) ? ' · Team' : ''}</span><span class="bw">${x.ok ? 'geschafft! ✓' : x.ist == null ? 'noch nicht' : `${x.ist} / ${x.wert}${['quote', 'teamQuote'].includes(x.art) ? ' %' : ''}`}</span><div class="bm"><i style="width:${pct}%"></i></div></a>`; };
+  const bannerH = ((ich?.banner ? `<div class="banner">${esc(ich.banner)}</div>` : '') + (ich?.bannerAbz ? balken(abzListe().find(a => a.id === ich.bannerAbz), ich) : '')) || (S.doc.teamBanner ? balken(abzListe().find(a => a.id === S.doc.teamBanner), ich) : '');
+  if (bannerH) h = bannerH + h;
   if (S.me && !S.vergangen) {
     const meine = alleTermine().filter(e => e.datum >= heute).flatMap(e => aufgabenVon(e).filter(a => a.mid === S.me && !a.erledigt).map(a => ({ a, e }))).slice(0, 5);
     if (meine.length) h += `<div class="note"><b>Deine Aufgaben:</b> ${meine.map(({ a, e }) => `<a href="#" data-ev="${esc(e.id)}" class="row-link">${fmtDay(e.datum)}: ${esc(a.titel)}</a>`).join(' · ')}</div>`;
@@ -443,7 +447,28 @@ const ABZ_ARTEN = {
   serie: ['Trainings in Folge zugesagt (Rekord)', 'Anzahl'], serieJetzt: ['Trainings in Folge zugesagt (aktuell)', 'Anzahl'],
   trainings: ['Trainings zugesagt in der Saison', 'Anzahl'], spiele: ['Spiele zugesagt in der Saison', 'Anzahl'], termine: ['Termine insgesamt zugesagt', 'Anzahl'],
   quote: ['Trainingsquote der letzten 4 Wochen', '%'], aufgaben: ['Aufgaben erledigt', 'Anzahl'], bereit: ['alle Termine der nächsten Tage beantwortet', 'Tage'],
+  manuell: ['manuell vom Trainer vergeben (wie oft nötig)', 'Anzahl'],
+  teamQuote: ['TEAM: Trainingsquote aller Spieler, letzte 4 Wochen', '%'], siege: ['TEAM: Siege in Folge', 'Anzahl'], teamManuell: ['TEAM: manuell vom Trainer abgehakt', ''],
 };
+const istTeamAbz = a => ['teamQuote', 'siege', 'teamManuell'].includes(a.art);
+// manuelle Stände im Team-Dokument: abzManuell {abzId__mid: Anzahl, abzId__team: 1}
+const manuell = (aid, wer) => (S.doc.abzManuell || {})[`${aid}__${wer}`] || 0;
+function teamWerte() {
+  const sp = aktive().filter(m => m.rolle === 'Spieler').map(m => m.id);
+  const tr = alleTermine().filter(e => e.typ === 'training' && !e.abgesagt && e.datum < heute && e.datum >= plusTage(-28));
+  let soll = 0, ist = 0; for (const e of tr) for (const mid of sp) if (fuer(e, mid)) { soll++; if (ant(e.id, mid)?.status === 'y') ist++; }
+  // Siege in Folge: letzte gespielte Spiele mit Ergebnis, eigener Punktestand je nach Heim/Auswärts
+  const gesp = spielTermine().filter(e => e.ergebnis && e.datum <= heute).sort((a, b) => a.datum.localeCompare(b.datum));
+  let siege = 0; for (let i = gesp.length - 1; i >= 0; i--) { const [h, g] = gesp[i].ergebnis.split(':').map(Number); if ((gesp[i].heimspiel ? h > g : g > h)) siege++; else break; }
+  return { teamQuote: soll ? Math.round(100 * ist / soll) : 0, siege };
+}
+function teamErfolge() {
+  const w = teamWerte();
+  return abzListe().filter(a => !a.aus && istTeamAbz(a)).map(a => {
+    const ist = a.art === 'teamManuell' ? manuell(a.id, 'team') : w[a.art];
+    return { ...a, text: abzText(a), ist, ok: a.art === 'teamManuell' ? ist > 0 : ist >= a.wert };
+  });
+}
 const ABZ_STANDARD = [
   { id: 's5', icon: '🔥', name: 'Heiß gelaufen', art: 'serie', wert: 5 }, { id: 's10', icon: '⚡', name: 'Nicht zu stoppen', art: 'serie', wert: 10 },
   { id: 't10', icon: '🏀', name: 'Trainingsfleißig', art: 'trainings', wert: 10 }, { id: 't25', icon: '💪', name: 'Hallen-Inventar', art: 'trainings', wert: 25 },
@@ -452,7 +477,12 @@ const ABZ_STANDARD = [
   { id: 'b14', icon: '📅', name: 'Immer bereit', art: 'bereit', wert: 14 },
 ];
 const abzListe = () => S.doc.abzeichen || ABZ_STANDARD;
-const abzText = a => { const [t, e] = ABZ_ARTEN[a.art] || ['', '']; return a.art === 'bereit' ? `alle Termine der nächsten ${a.wert} Tage beantwortet` : a.art === 'quote' ? `mind. ${a.wert} % Trainingsquote (4 Wochen)` : `${a.wert} ${t.replace(/ \(.*\)/, '')}`; };
+const abzText = a => { const [t, e] = ABZ_ARTEN[a.art] || ['', ''];
+  if (a.art === 'manuell') return a.wert > 1 ? `${a.wert}× vom Trainer vergeben` : 'vom Trainer vergeben';
+  if (a.art === 'teamManuell') return 'Team-Ziel, vom Trainer abgehakt';
+  if (a.art === 'teamQuote') return `ganzes Team mind. ${a.wert} % Trainingsquote (4 Wochen)`;
+  if (a.art === 'siege') return `${a.wert} Siege in Folge`;
+  return a.art === 'bereit' ? `alle Termine der nächsten ${a.wert} Tage beantwortet` : a.art === 'quote' ? `mind. ${a.wert} % Trainingsquote (4 Wochen)` : `${a.wert} ${t.replace(/ \(.*\)/, '')}`; };
 function werte(mid) {
   const verg = alleTermine().filter(e => !e.abgesagt && e.datum < heute && fuer(e, mid));
   const tr = verg.filter(e => e.typ === 'training'), ja = e => ant(e.id, mid)?.status === 'y';
@@ -465,8 +495,8 @@ function werte(mid) {
 }
 function erfolge(mid) {
   const w = werte(mid);
-  const abz = abzListe().filter(a => !a.aus).map(a => {
-    const ist = a.art === 'bereit' ? null : w[a.art] ?? 0;
+  const abz = abzListe().filter(a => !a.aus && !istTeamAbz(a)).map(a => {
+    const ist = a.art === 'bereit' ? null : a.art === 'manuell' ? manuell(a.id, mid) : w[a.art] ?? 0;
     return { ...a, text: abzText(a), ok: a.art === 'bereit' ? w.bereitBis(a.wert) : ist >= a.wert, ist };
   });
   return { serie: w.serieJetzt, best: w.serie, trJa: w.trainings, abz };
@@ -503,16 +533,30 @@ function dAbzeichen() {
   const ls = abzListe();
   zeige('Abzeichen anpassen', `${ls.map(a => `<div class="row"><span class="nm"><b>${esc(a.icon)} ${esc(a.name)}</b> · ${esc(abzText(a))}${a.aus ? ' <span class="hint">(aus)</span>' : ''}</span>
       <button class="btn alt small" data-abz-edit="${esc(a.id)}">Ändern</button> <button class="btn alt small" data-abz-aus="${esc(a.id)}">${a.aus ? 'Einschalten' : 'Ausschalten'}</button> <button class="btn alt small" data-abz-del="${esc(a.id)}">✕</button></div>`).join('')}
+    <form id="tbf" class="f" style="margin-top:12px"><label class="w">Team-Banner oben bei den Terminen (für alle ohne eigenen Banner)<select name="teamBanner"><option value="">keiner</option>${ls.filter(a => !a.aus).map(a => `<option value="${esc(a.id)}"${S.doc.teamBanner === a.id ? ' selected' : ''}>${esc(a.icon)} ${esc(a.name)}${istTeamAbz(a) ? ' (Team)' : ''}</option>`).join('')}</select></label></form>
     <h3 id="abz-form-titel">Neues Abzeichen</h3>${abzForm()}
     <p class="hint">Alles wird aus den Zusagen und erledigten Aufgaben berechnet. ${S.doc.abzeichen ? '<button class="btn alt small" data-act="abz-standard">Standard wiederherstellen</button>' : ''}</p>`);
 }
 const abzForm = (a = { id: '', icon: '⭐', name: '', art: 'trainings', wert: 10 }) => `<form id="abzf" class="f">
     <label>Symbol (Emoji)<input name="icon" required maxlength="4" value="${esc(a.icon)}"></label>
     <label>Name<input name="name" required maxlength="30" value="${esc(a.name)}" placeholder="z. B. Frühaufsteher"></label>
-    <label class="w">Bedingung<select name="art">${Object.entries(ABZ_ARTEN).map(([k, [t]]) => `<option value="${k}"${k === a.art ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label class="w">Bedingung<select name="art"><optgroup label="Für jede Person">${Object.entries(ABZ_ARTEN).filter(([k]) => !istTeamAbz({ art: k })).map(([k, [t]]) => `<option value="${k}"${k === a.art ? ' selected' : ''}>${t}</option>`).join('')}</optgroup>
+      <optgroup label="Für das ganze Team">${Object.entries(ABZ_ARTEN).filter(([k]) => istTeamAbz({ art: k })).map(([k, [t]]) => `<option value="${k}"${k === a.art ? ' selected' : ''}>${t.replace('TEAM: ', '')}</option>`).join('')}</optgroup></select></label>
     <label>mindestens (Anzahl, % oder Tage)<input name="wert" type="number" min="1" max="1000" required value="${esc(a.wert)}"></label>
     <input type="hidden" name="aid" value="${esc(a.id)}"><div class="w"><button class="btn">${a.id ? 'Änderung speichern' : 'Abzeichen hinzufügen'}</button></div></form>`;
 const abzSpeichern = async liste => { S.doc.abzeichen = liste; await saveDoc({ abzeichen: liste }); render(); dAbzeichen(); };
+
+function dManuell(aid) {
+  const a = abzListe().find(x => x.id === aid); if (!a) return;
+  zeige(`${a.icon} ${a.name} vergeben`, `<p class="hint">${esc(abzText(a))}. Mit + und − zählst du, wie oft jemand es bekommen hat.</p>
+    ${aktive().filter(m => m.rolle === 'Spieler').map(m => { const n = manuell(aid, m.id); return `<div class="row"><span class="nm mit">${pb(m.id, m.name)}${esc(m.name)}${n >= a.wert ? ' ✓' : ''}</span>
+      <button class="btn alt small" data-man-minus="${esc(m.id)}" data-aid="${esc(aid)}"${n ? '' : ' disabled'}>−</button><b class="zaehler">${n}</b><button class="btn alt small" data-man-plus="${esc(m.id)}" data-aid="${esc(aid)}">+</button></div>`; }).join('')}`);
+}
+async function manuellSetzen(aid, wer, n) {
+  const k = `${aid}__${wer}`;
+  S.doc.abzManuell = { ...(S.doc.abzManuell || {}), [k]: n };
+  await saveDoc({ abzManuell: { [k]: n > 0 ? n : fb.fs.deleteField() } });
+}
 
 function dPreise() {
   const ps = S.doc.preise || [], abzNamen = abzListe().filter(a => !a.aus);
@@ -529,6 +573,12 @@ function dPreise() {
 function rErfolge() {
   const spieler = aktive().filter(m => m.rolle === 'Spieler');
   let h = '';
+  const te = teamErfolge();
+  if (te.length) h += `<h2 class="day">Team-Erfolge</h2><div class="abz team">${te.map(a => `<div class="ab${a.ok ? ' ok' : ''}"><i>${esc(a.icon)}</i><b>${esc(a.name)}</b><span>${esc(a.text)}</span>
+    ${a.art === 'teamManuell' ? '' : `<div class="meter qm"><i style="width:${Math.min(100, Math.round(100 * a.ist / a.wert))}%"></i></div><span>${a.ist}${a.art === 'teamQuote' ? ' %' : ''} von ${a.wert}${a.art === 'teamQuote' ? ' %' : ''}</span>`}
+    ${S.admin && a.art === 'teamManuell' ? `<button class="btn alt small" data-team-abz="${esc(a.id)}">${a.ok ? 'zurücknehmen' : 'abhaken'}</button>` : ''}</div>`).join('')}</div>`;
+  const man = abzListe().filter(a => !a.aus && a.art === 'manuell');
+  if (S.admin && man.length) h += `<h2 class="day">Manuelle Abzeichen vergeben</h2><div class="rang">${man.map(a => `<div class="rz"><span class="nm">${esc(a.icon)} ${esc(a.name)}</span><button class="btn alt small" data-man-abz="${esc(a.id)}">Vergeben</button></div>`).join('')}</div>`;
   if (S.me) {
     const e = erfolge(S.me);
     h += `<h2 class="day">Deine Erfolge${S.admin ? ' <button class="btn alt small" data-act="abzeichen">Abzeichen anpassen</button>' : ''}</h2><div class="erfolg"><div class="serie"><b>${e.serie ? '🔥 ' : ''}${e.serie}</b><span>Trainings in Folge zugesagt${e.best > e.serie ? ` · Rekord ${e.best}` : ''}</span></div>
@@ -834,6 +884,7 @@ function dMitglied(id, vorlage = null) {
     <label class="w chk"><input type="checkbox" name="trainer"${z?.rolle === 'trainer' ? ' checked' : ''}> darf das Team bearbeiten (Trainer-Rechte)</label>
     <label class="w chk"><input type="checkbox" name="kasse"${z?.kasse ? ' checked' : ''}> verwaltet die Mannschaftskasse (Kassenwart, braucht E-Mail)</label>
     <label class="w">Persönlicher Banner (optional, sieht nur diese Person)<input name="banner" maxlength="80" value="${esc(m.banner || '')}" placeholder="z. B. Danke fürs Trikotwaschen!"></label>
+    <label class="w">… oder ein Erfolgsbalken als Banner<select name="bannerAbz"><option value="">keiner</option>${abzListe().filter(a => !a.aus).map(a => `<option value="${esc(a.id)}"${m.bannerAbz === a.id ? ' selected' : ''}>${esc(a.icon)} ${esc(a.name)}</option>`).join('')}</select></label>
     ${m.id ? `<label class="w chk"><input type="checkbox" name="inaktiv"${m.inaktiv ? ' checked' : ''}> inaktiv (taucht nicht mehr in Listen auf, Statistik bleibt)</label>` : ''}
     <div class="w"><button class="btn">Speichern</button></div>
     <input type="hidden" name="mid" value="${esc(m.id)}"></form>
@@ -892,6 +943,9 @@ document.addEventListener('click', async ev => {
     if (a === 'profilbild') return dProfilbild();
     if (a === 'preise') return dPreise();
     if (a === 'abzeichen') return dAbzeichen();
+    if (t.dataset.manAbz) return dManuell(t.dataset.manAbz);
+    if (t.dataset.manPlus || t.dataset.manMinus) { const mid = t.dataset.manPlus || t.dataset.manMinus; await manuellSetzen(t.dataset.aid, mid, Math.max(0, manuell(t.dataset.aid, mid) + (t.dataset.manPlus ? 1 : -1))); render(); return dManuell(t.dataset.aid); }
+    if (t.dataset.teamAbz) { await manuellSetzen(t.dataset.teamAbz, 'team', manuell(t.dataset.teamAbz, 'team') ? 0 : 1); return render(); }
     if (a === 'abz-standard') { S.doc.abzeichen = null; await saveDoc({ abzeichen: fb.fs.deleteField() }); render(); return dAbzeichen(); }
     if (t.dataset.abzEdit) { const x = abzListe().find(y => y.id === t.dataset.abzEdit); $('#abzf').outerHTML = abzForm(x); $('#abz-form-titel').textContent = `„${x.name}“ ändern`; $('#abzf').scrollIntoView({ behavior: 'smooth' }); return; }
     if (t.dataset.abzAus) return abzSpeichern(abzListe().map(y => y.id === t.dataset.abzAus ? { ...y, aus: !y.aus } : y));
@@ -970,6 +1024,7 @@ document.addEventListener('change', async ev => {
       S.stat[k] = t.value; return render();
     }
     if (t.id === 'grund' && S.me) return kommentarSpeichern();
+    if (t.name === 'teamBanner') { S.doc.teamBanner = t.value || null; await saveDoc({ teamBanner: t.value || fb.fs.deleteField() }); return; }
     if (t.dataset.aufgSet) { await aufgabeSetzen(t.dataset.aufgSet, { mid: t.value || null, erledigt: false }); render(); return dTermin(S.offenId); }
     if (t.dataset.aufgOk) { await aufgabeSetzen(t.dataset.aufgOk, { erledigt: t.checked }); render(); return dTermin(S.offenId); }
     if (t.dataset.set) { await saveAnt(S.offenId, t.dataset.set, { status: t.value || null }); render(); return dTermin(S.offenId); }
@@ -980,7 +1035,7 @@ document.addEventListener('submit', async ev => {
   const f = Object.fromEntries(new FormData(ev.target));
   try {
     if (ev.target.id === 'mf') {
-      const m = { id: f.mid || uid(), name: f.name.trim(), nr: f.nr.trim(), rolle: f.rolle, ...(f.inaktiv ? { inaktiv: true } : {}), ...(f.banner?.trim() ? { banner: f.banner.trim() } : {}) };
+      const m = { id: f.mid || uid(), name: f.name.trim(), nr: f.nr.trim(), rolle: f.rolle, ...(f.inaktiv ? { inaktiv: true } : {}), ...(f.banner?.trim() ? { banner: f.banner.trim() } : {}), ...(f.bannerAbz ? { bannerAbz: f.bannerAbz } : {}) };
       S.doc.mitglieder = [...alleMitglieder().filter(x => x.id !== m.id).map(({ perLink, ...x }) => x), m];
       // Kader, Teamzugang und „Meine Teams“ der Person in einem Schritt speichern
       const { doc, writeBatch } = fb.fs, b = writeBatch(fb.db);

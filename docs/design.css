@@ -145,3 +145,12 @@ label.mp { cursor:pointer; }
 td.mit { white-space:nowrap; }
 .abzmini { font-size:18px; letter-spacing:2px; }
 @media (max-width:640px) { header nav a { font-size:10.5px; } }
+.abz.team { margin-bottom:6px; }
+.abz.team .ab { background:#fff; box-shadow:var(--shadow); }
+.abz.team .ab.ok { background:#fff7ed; }
+.abz.team .meter { margin:6px 4px 2px; }
+.zaehler { min-width:26px; text-align:center; }
+.banner.balken { display:grid; grid-template-columns:1fr auto; gap:6px 10px; text-align:left; font-size:18px; text-decoration:none; color:#fff; padding:12px 16px; }
+.banner.balken .bw { font-size:16px; opacity:.9; }
+.banner.balken .bm { grid-column:1 / -1; height:10px; border-radius:5px; background:rgba(255,255,255,.25); overflow:hidden; }
+.banner.balken .bm i { display:block; height:100%; background:#fff; border-radius:5px; }
