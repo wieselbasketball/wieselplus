@@ -8,7 +8,10 @@
 //   teams/{teamId}                                   { mitglieder:[{id,name,nr,rolle,inaktiv?}], trainings:[…], ausfall:{eventId:true} }
 //   teams/{teamId}/zugang/{email}                    { email, rolle:'trainer'|'mitglied', mitglied:<mitgliedId> }
 //   teams/{teamId}/antworten/{eventId__mitgliedId}   { status:'y'|'n'|'m', grund (= Kommentar zur Antwort) }
-import { firebaseConfig } from './firebase-config.js?v=13';
+//   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
+//                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
+//   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
+import { firebaseConfig } from './firebase-config.js?v=14';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -28,7 +31,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString('de-DE'
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { kg: {}, art: 'alle', stat: { preset: 'saison', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, me: '', admin: false, vergangen: false, offenId: null };
+const S = { kg: {}, art: 'alle', stat: { preset: 'saison', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, extras: {}, xant: {}, me: '', admin: false, vergangen: false, offenId: null };
 let fb = null;
 
 // ---------- Termine ----------
@@ -63,9 +66,39 @@ function extraTermine(c = S) {
     out.push({ id: 'k' + s.id, typ: 'extra', art: 'kg', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit,
       titel: `Kampfgericht: ${s.heim} – ${s.gast}`, ort: s.halle, adresse: s.adresse, liga: s.liga, spielVon: s.cpName || s.team, abgesagt: s.abgesagt || s.verzicht });
   }
-  for (const x of c.doc.extras || []) out.push({ ...x, typ: 'extra', art: 'eigen', abgesagt: !!c.doc.ausfall?.[x.id] });
+  // alte Extras (bis Dez. 2026 als Liste im Team-Dokument) – werden beim Bearbeiten in eigene Dokumente überführt
+  for (const x of c.doc.extras || []) out.push({ ...x, typ: 'extra', art: 'eigen', legacy: true, abgesagt: !!c.doc.ausfall?.[x.id] });
+  for (const [xid, x] of Object.entries(c.extras || {})) {
+    const serie = !!x.wiederholung && x.wiederholung !== 'keine';
+    for (const d of serienDaten(x)) out.push({ id: `x${xid}_${d}`, xid, typ: 'extra', art: 'eigen', datum: d, von: x.von || '', bis: x.bis || '',
+      titel: x.titel, ort: x.ort, info: x.info, frist: x.fristStd ?? null, max: x.max ?? null, alle: x.alle !== false, personen: x.personen || [],
+      serie, abgesagt: !!x.ausfall?.[d] });
+  }
   return out;
 }
+// Termine einer Extra-Reihe (max. gut ein Jahr voraus)
+function serienDaten(x) {
+  if (!x.datum) return [];
+  if (!x.wiederholung || x.wiederholung === 'keine') return [x.datum];
+  const out = [], bis = [x.serieBis || x.datum, ds(new Date(Date.now() + 400 * 864e5))].sort()[0];
+  if (x.wiederholung === 'm1') {
+    const s0 = pd(x.datum), tag = s0.getDate();
+    for (let k = 0; k < 60; k++) { const d = new Date(s0.getFullYear(), s0.getMonth() + k, tag, 12); if (d.getDate() !== tag) continue; if (ds(d) > bis) break; out.push(ds(d)); }
+  } else {
+    const step = x.wiederholung === 'w2' ? 14 : 7;
+    for (let d = pd(x.datum); ds(d) <= bis && out.length < 120; d.setDate(d.getDate() + step)) out.push(ds(d));
+  }
+  return out;
+}
+const WIEDERHOLUNG = { keine: 'einmalig', w1: 'jede Woche', w2: 'alle 2 Wochen', m1: 'jeden Monat' };
+// Personenkreis, Zusagefrist, Höchstzahl. Sichtbarkeit erzwingen die Firestore-Regeln, Frist und Höchstzahl die App.
+const fuer = (e, mid) => !e.personen || e.alle !== false || e.personen.includes(mid);
+const fristEnde = e => e.frist == null ? null : new Date(new Date(`${e.datum}T${e.von || '00:00'}`).getTime() - e.frist * 36e5);
+const fristVorbei = e => { const f = fristEnde(e); return !!f && Date.now() > f; };
+const fmtFrist = e => { const f = fristEnde(e); return `${TAGE[f.getDay()]} ${f.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} ${f.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`; };
+const XRE = /^x([a-z0-9]+)_(\d{4}-\d{2}-\d{2})$/;
+const zusagen = (c, e) => { const x = XRE.exec(e.id); return x ? Object.entries(c.xant?.[x[1]] || {}).filter(([k, v]) => k.startsWith(x[2] + '__') && v.status === 'y').length : 0; };
+const voll = (c, e, mid) => e.max != null && zusagen(c, e) >= e.max && antVon(c, e.id, mid)?.status !== 'y';
 const passtArt = (e, art) => !art || art === 'alle' || e.typ === art;
 const alleTermine = (c = S) => [...spielTermine(c), ...trainingTermine(c), ...extraTermine(c)].sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
 // Kader = vom Trainer gepflegte Liste + per Einladungslink Beigetretene (bis der Trainer sie bearbeitet)
@@ -75,11 +108,22 @@ const alleMitglieder = () => {
     .map(([id, b]) => ({ id, name: b.name, nr: b.nr || '', rolle: 'Spieler', perLink: true }))];
 };
 const aktive = () => alleMitglieder().filter(m => !m.inaktiv);
-const ant = (e, m) => S.ant[`${e}__${m}`];
+const teilnehmer = e => aktive().filter(m => fuer(e, m.id));
+// Antworten: normal in teams/{t}/antworten/{eventId__mid}, bei Extras in teams/{t}/extras/{xid}/antworten/{datum__mid}
+function antVon(c, evId, mid) { const x = XRE.exec(evId); return x ? c.xant?.[x[1]]?.[`${x[2]}__${mid}`] : c.ant[`${evId}__${mid}`]; }
+const ant = (e, m) => antVon(S, e, m);
+function antRef(team, evId, mid) {
+  const { doc } = fb.fs, x = XRE.exec(evId);
+  return x ? doc(fb.db, 'teams', team, 'extras', x[1], 'antworten', `${x[2]}__${mid}`) : doc(fb.db, 'teams', team, 'antworten', `${evId}__${mid}`);
+}
+function antMerken(c, evId, mid, patch) {
+  const x = XRE.exec(evId), tab = x ? ((c.xant ??= {})[x[1]] ??= {}) : c.ant, k = x ? `${x[2]}__${mid}` : `${evId}__${mid}`;
+  tab[k] = { ...(tab[k] || {}), ...patch };
+}
 
 function zaehle(e) {
   const c = { y: 0, n: 0, m: 0, o: 0 };
-  for (const m of aktive()) c[ant(e.id, m.id)?.status || 'o']++;
+  for (const m of teilnehmer(e)) c[ant(e.id, m.id)?.status || 'o']++;
   return c;
 }
 
@@ -94,9 +138,9 @@ function render() {
   $('#app').innerHTML = { termine: rTermine, kader: rKader, statistik: rStatistik }[view()]();
   // Direktlink auf einen Termin (z. B. aus „Meine Teams“): #termin=<id>
   if (location.hash.startsWith('#termin=') && !dlg.open && S.doc.geladen) {
-    const id = decodeURIComponent(location.hash.slice(8));
-    history.replaceState(null, '', location.pathname + location.search + '#termine');
-    if (alleTermine().some(e => e.id === id)) dTermin(id);
+    const id = decodeURIComponent(location.hash.slice(8)), da = alleTermine().some(e => e.id === id);
+    if (da || !XRE.test(id) || S.xGeladen) history.replaceState(null, '', location.pathname + location.search + '#termine');
+    if (da) dTermin(id);
   }
 }
 
@@ -114,6 +158,7 @@ function rTermine() {
   for (const e of liste.slice(0, 80)) {
     if (e.datum !== tag) { h += `<h2 class="day${e.datum === heute ? ' today' : ''}">${fmtDay(e.datum)}${e.datum === heute ? ' · heute' : ''}</h2>`; tag = e.datum; }
     const c = zaehle(e), myA = S.me ? ant(e.id, S.me) || {} : {}, my = myA.status;
+    const darf = S.me && fuer(e, S.me), zu = fristVorbei(e), vl = S.me && voll(S, e, S.me);
     const kl = e.typ === 'training' ? 'tr' : e.typ === 'extra' ? 'ex' : e.heimspiel ? '' : 'aus';
     const badge = e.typ === 'training' ? 'Training' : e.typ === 'extra' ? (e.art === 'kg' ? 'Kampfgericht' : 'Extra') : e.heimspiel ? 'Heim' : 'Auswärts';
     const m = maps(e.ort, e.adresse);
@@ -121,13 +166,21 @@ function rTermine() {
     h += `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-ev="${e.id}">
       <div class="time">${esc(e.von || 'offen')}</div>
       <div class="match"><span class="badge ${kl}">${badge}</span>${esc(e.art === 'kg' ? e.titel.replace(/^Kampfgericht: /, '') : e.titel)}${e.ergebnis ? ` <b>${esc(e.ergebnis)}</b>` : ''}${e.abgesagt ? ' (fällt aus)' : ''}</div>
-      <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : e.typ === 'extra' ? [e.art === 'kg' ? `Spiel von ${esc(e.spielVon)}` : e.bis ? `bis ${esc(e.bis)}` : '', e.ort ? ort : ''].filter(Boolean).join(' · ') : `${esc(e.liga ?? '')} · ${ort}`}</div>
+      <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : e.typ === 'extra' ? [e.art === 'kg' ? `Spiel von ${esc(e.spielVon)}` : e.bis ? `bis ${esc(e.bis)}` : '', e.ort ? ort : '', ...extraMeta(e)].filter(Boolean).join(' · ') : `${esc(e.liga ?? '')} · ${ort}`}</div>
       <div class="cnt"><span class="y">${c.y}</span><span class="m">${c.m}</span><span class="n">${c.n}</span><span class="o">${c.o}</span></div>
-      ${S.me && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}">${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : ' Kommentar'}</button></div>${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}
+      ${darf && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : ' Kommentar'}</button></div>${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}
     </div>`;
   }
   if (!liste.length) h += `<div class="empty">Keine Termine.</div>`;
   return h;
+}
+
+// Kurzinfos zu Extras: Reihe, Personenkreis, Plätze, Frist
+function extraMeta(e, c = S) {
+  if (e.art !== 'eigen') return [];
+  return [e.serie ? '↻ Reihe' : '', e.alle === false ? `🔒 ${e.personen.length} Pers.` : '',
+    e.max != null ? `${zusagen(c, e)}/${e.max} Plätze${zusagen(c, e) >= e.max ? ' – voll' : ''}` : '',
+    e.frist != null ? (fristVorbei(e) ? 'Frist abgelaufen' : `Frist ${fmtFrist(e)}`) : ''];
 }
 
 function rKader() {
@@ -154,13 +207,13 @@ function rStatistik() {
   const ev = alleTermine().filter(e => !e.abgesagt && e.datum >= von && e.datum <= bis && passtArt(e, f.art));
   const personen = f.person ? aktive().filter(m => m.id === f.person) : aktive();
   const rows = personen.map(m => {
-    const r = { m, y: 0, m_: 0, n: 0, o: 0 };
-    for (const e of ev) { const st = ant(e.id, m.id)?.status; if (st === 'y') r.y++; else if (st === 'm') r.m_++; else if (st === 'n') r.n++; else r.o++; }
+    const r = { m, y: 0, m_: 0, n: 0, o: 0, total: 0 };
+    for (const e of ev) { if (!fuer(e, m.id)) continue; r.total++; const st = ant(e.id, m.id)?.status; if (st === 'y') r.y++; else if (st === 'm') r.m_++; else if (st === 'n') r.n++; else r.o++; }
     return r;
   });
   const pct = (a, b) => b ? Math.round(100 * a / b) : null;
   const bar = v => v == null ? '<span class="hint">–</span>' : `<div style="display:flex;gap:6px;align-items:center"><div class="meter" style="flex:1"><i style="width:${v}%"></i></div>${v} %</div>`;
-  const sum = k => rows.reduce((s, r) => s + r[k], 0), gesamt = rows.length * ev.length;
+  const sum = k => rows.reduce((s, r) => s + r[k], 0), gesamt = sum('total');
   const zukunft = ev.filter(e => e.datum >= heute).length;
   rows.sort((a, b) => b.y - a.y || a.n - b.n || a.m.name.localeCompare(b.m.name));
   const sel = (id, opts, v) => `<select id="${id}">${Object.entries(opts).map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
@@ -178,10 +231,10 @@ function rStatistik() {
     <div class="kpi"><b>${sum('n')}</b><span>Absagen</span></div>
   </div>
   <table><tr><th>Name</th><th>Zusagen</th><th class="r">✓</th><th class="r hide-s">?</th><th class="r">✗</th><th class="r">offen</th></tr>
-  ${rows.map(r => `<tr${r.m.id === S.me ? ' class="ich"' : ''}><td>${esc(r.m.name)}</td><td>${bar(pct(r.y, ev.length))}</td><td class="r">${r.y}</td><td class="r hide-s">${r.m_}</td><td class="r">${r.n}</td><td class="r">${r.o ? `<b style="color:var(--red)">${r.o}</b>` : '0'}</td></tr>`).join('')}</table>`;
+  ${rows.map(r => `<tr${r.m.id === S.me ? ' class="ich"' : ''}><td>${esc(r.m.name)}</td><td>${bar(pct(r.y, r.total))}</td><td class="r">${r.y}</td><td class="r hide-s">${r.m_}</td><td class="r">${r.n}</td><td class="r">${r.o ? `<b style="color:var(--red)">${r.o}</b>` : '0'}</td></tr>`).join('')}</table>`;
   if (f.person && ev.length) {
     const m = personen[0];
-    h += `<h2 class="day">Antworten von ${esc(m?.name ?? '')}</h2>` + ev.map(e => {
+    h += `<h2 class="day">Antworten von ${esc(m?.name ?? '')}</h2>` + ev.filter(e => fuer(e, m.id)).map(e => {
       const a = ant(e.id, m.id) || {}, st = a.status || 'o';
       return `<div class="row click" data-ev="${e.id}"><span class="nm">${fmtDay(e.datum)} · ${e.typ === 'training' ? 'Training' : esc(e.titel)}${a.grund ? ` <span class="hint">– ${esc(a.grund)}</span>` : ''}</span><span class="cnt"><span class="${st}">${st === 'o' ? 'offen' : ST[st]}</span></span></div>`;
     }).join('');
@@ -197,18 +250,23 @@ function dTermin(id) {
   const e = alleTermine().find(x => x.id === id); if (!e) return;
   S.offenId = id;
   const verg = e.datum < heute;
-  const grp = (s, t) => { const ms = aktive().filter(m => (ant(id, m.id)?.status || 'o') === s); return ms.length ? `<div class="grp"><h3>${t} (${ms.length})</h3>${ms.map(m => {
+  const grp = (s, t) => { const ms = teilnehmer(e).filter(m => (ant(id, m.id)?.status || 'o') === s); return ms.length ? `<div class="grp"><h3>${t} (${ms.length})</h3>${ms.map(m => {
     const a = ant(id, m.id) || {};
     return `<div class="row"><span class="nm">${esc(m.name)}${a.grund ? ` <span class="hint">– ${esc(a.grund)}</span>` : ''}</span>
       ${S.admin ? `<select data-set="${esc(m.id)}">${['', 'y', 'm', 'n'].map(v => `<option value="${v}"${(a.status || '') === v ? ' selected' : ''}>${v ? ST[v] : 'keine Antwort'}</option>`).join('')}</select>` : ''}
 </div>`; }).join('')}</div>` : ''; };
-  const my = S.me ? ant(id, S.me) || {} : null;
+  const my = S.me && fuer(e, S.me) ? ant(id, S.me) || {} : null;
+  const zu = fristVorbei(e), vl = S.me && voll(S, e, S.me);
   const c = zaehle(e), mp = maps(e.ort, e.adresse);
   const info = [
-    ['Wann', `${fmtDay(e.datum)}, ${esc(e.von || 'Zeit offen')}${e.bis ? '–' + esc(e.bis) : ''} Uhr`],
+    ['Wann', `${fmtDay(e.datum)}, ${e.von ? `${esc(e.von)}${e.bis ? '–' + esc(e.bis) : ''} Uhr` : 'Zeit offen'}`],
     ['Wo', offen(e.ort) ? 'Halle noch offen' : `${mp ? `<a href="${mp}" target="_blank" rel="noopener">${esc(e.ort)}</a>` : esc(e.ort)}${e.adresse ? `<br><span class="hint">${esc(e.adresse)}</span>` : ''}`],
     ...(e.art === 'kg' ? [['Dienst', `Kampfgericht beim Heimspiel von <b>${esc(e.spielVon)}</b> (${esc(e.liga ?? '')})`]] : []),
     ...(e.art === 'eigen' && e.info ? [['Info', esc(e.info).replace(/\n/g, '<br>')]] : []),
+    ...(e.serie ? [['Reihe', esc(WIEDERHOLUNG[S.extras[e.xid]?.wiederholung] || '') + (S.extras[e.xid]?.serieBis ? ` bis ${fmtDay(S.extras[e.xid].serieBis)}` : '')]] : []),
+    ...(e.alle === false ? [['Für', `${esc(teilnehmer(e).map(m => m.name).join(', ')) || '–'}<br><span class="hint">Nur diese Personen (und Trainer) sehen den Termin.</span>`]] : []),
+    ...(e.max != null ? [['Plätze', `${zusagen(S, e)} von ${e.max} belegt${zusagen(S, e) >= e.max ? ' – <b>voll</b>' : ''}`]] : []),
+    ...(e.frist != null ? [['Zusagefrist', `${fmtFrist(e)} Uhr${zu ? ' – <b>abgelaufen</b>' : ''}`]] : []),
     ...(e.typ === 'spiel' ? [['Spiel', `${e.heimspiel ? 'Heimspiel' : 'Auswärtsspiel'}${e.ergebnis ? ` · Ergebnis <b>${esc(e.ergebnis)}</b>` : ''}`], ['Liga', `${esc(e.liga ?? '')}${e.spieltag ? ` · ${esc(e.spieltag)}. Spieltag` : ''}${e.spielNr ? ` · Nr. ${esc(e.spielNr)}` : ''}`]] : []),
     ['Status', e.abgesagt ? '<b>fällt aus</b>' : `<span class="cnt" style="display:inline-flex"><span class="y">${c.y} Zusagen</span><span class="m">${c.m} vielleicht</span><span class="n">${c.n} Absagen</span><span class="o">${c.o} offen</span></span>`],
   ];
@@ -216,17 +274,17 @@ function dTermin(id) {
     <table class="info">${info.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>
     ${e.typ === 'spiel' ? '<div class="hint" style="margin-top:6px">Spieldaten automatisch von basketball-bund.net.</div>' : ''}
     ${e.typ === 'training' && e.spielAmTag ? '<div class="note" style="margin-top:8px">An diesem Tag ist auch ein Spiel.</div>' : ''}
-    ${my && !e.abgesagt && !verg ? `<div class="f" style="margin-top:12px"><label class="w">Meine Antwort<span class="mine" style="margin:0">${['y', 'm', 'n'].map(s => `<button class="${s}${my.status === s ? ' on' : ''}" data-rs="${s}" data-ev="${id}">${ST[s]}</button>`).join('')}</span></label>
+    ${my && !e.abgesagt && !verg ? `<div class="f" style="margin-top:12px"><label class="w">Meine Antwort<span class="mine" style="margin:0">${['y', 'm', 'n'].map(s => `<button class="${s}${my.status === s ? ' on' : ''}" data-rs="${s}" data-ev="${id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}</span>${zu ? '<span class="hint">Die Zusagefrist ist abgelaufen – Änderungen nur noch über den Trainer.</span>' : vl ? '<span class="hint">Alle Plätze sind vergeben.</span>' : ''}</label>
       <label class="w">Kommentar zu meiner Antwort (optional)<textarea id="grund" rows="2" maxlength="200" placeholder="z. B. komme 15 Min. später, krank, bringe Bälle mit">${esc(my.grund)}</textarea><span class="saved" id="grund-ok"></span></label></div>` : ''}
     ${S.admin && e.typ === 'training' ? `<p><button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Training findet doch statt' : 'Training fällt aus'}</button></p>` : ''}
-    ${S.admin && e.art === 'eigen' ? `<p><button class="btn alt small" data-act="extra-bearb" data-id="${esc(e.id)}">Bearbeiten</button> <button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Findet doch statt' : 'Fällt aus'}</button> <button class="btn alt small" data-act="extra-weg" data-id="${esc(e.id)}">Löschen</button></p>` : ''}
+    ${S.admin && e.art === 'eigen' ? `<p><button class="btn alt small" data-act="extra-bearb" data-id="${esc(e.xid || e.id)}">${e.serie ? 'Reihe bearbeiten' : 'Bearbeiten'}</button> <button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Findet doch statt' : e.serie ? 'Dieser Termin fällt aus' : 'Fällt aus'}</button> <button class="btn alt small" data-act="extra-weg" data-id="${esc(e.xid || e.id)}">${e.serie ? 'Ganze Reihe löschen' : 'Löschen'}</button></p>` : ''}
     ${grp('y', 'Zusagen')}${grp('m', 'Vielleicht')}${grp('n', 'Absagen')}${grp('o', 'Keine Antwort')}`);
 }
 
 // Für einen Zeitraum zu- oder absagen (z. B. Urlaub): setzt die Antwort für alle Termine darin
 function zeitraumTermine(f) {
   return alleTermine().filter(e => !e.abgesagt && e.datum >= heute && e.datum >= f.von && e.datum <= f.bis
-    && passtArt(e, f.art));
+    && passtArt(e, f.art) && fuer(e, f.mid) && (S.admin || !fristVorbei(e)) && !(f.status === 'y' && voll(S, e, f.mid)));
 }
 function dZeitraum() {
   const fuer = S.admin ? aktive() : aktive().filter(m => m.id === S.me);
@@ -246,27 +304,98 @@ function dZeitraum() {
 async function speichereZeitraum(f) {
   const liste = zeitraumTermine(f).slice(0, 450);
   if (!liste.length) return 0;
-  const { doc, writeBatch, serverTimestamp } = fb.fs, b = writeBatch(fb.db);
+  const { writeBatch, serverTimestamp } = fb.fs, b = writeBatch(fb.db);
   for (const e of liste) {
-    const key = `${e.id}__${f.mid}`, d = { status: f.status, grund: f.grund.trim(), geaendert: serverTimestamp() };
-    S.ant[key] = { ...(S.ant[key] || {}), ...d };
-    b.set(doc(fb.db, 'teams', TEAM, 'antworten', key), d, { merge: true });
+    const d = { status: f.status, grund: f.grund.trim(), geaendert: serverTimestamp() };
+    antMerken(S, e.id, f.mid, d);
+    b.set(antRef(TEAM, e.id, f.mid), d, { merge: true });
   }
   await b.commit();
   return liste.length;
 }
 
 function dExtra(id) {
-  const x = (S.doc.extras || []).find(y => y.id === id) || { id: '', titel: '', datum: heute, von: '', bis: '', ort: '', info: '' };
-  zeige(id ? 'Extra bearbeiten' : 'Neuer Extra-Termin', `<form id="xf" class="f">
-    <label class="w">Titel<input name="titel" required maxlength="80" value="${esc(x.titel)}" placeholder="z. B. Teamabend, Turnier, Kampfgericht-Schulung"></label>
-    <label>Datum<input type="date" name="datum" required value="${esc(x.datum)}"></label>
+  const alt = (S.doc.extras || []).find(y => y.id === id);
+  const x = S.extras[id] || alt || { titel: '', datum: heute, von: '', bis: '', ort: '', info: '', wiederholung: 'keine', alle: true, personen: [] };
+  const alle = x.alle !== false, frist = x.fristStd ?? '';
+  const FRISTEN = { '': 'keine', 1: '1 Std. vorher', 3: '3 Std. vorher', 12: '12 Std. vorher', 24: '1 Tag vorher', 48: '2 Tage vorher', 72: '3 Tage vorher', 168: '1 Woche vorher' };
+  if (frist !== '' && !FRISTEN[frist]) FRISTEN[frist] = `${frist} Std. vorher`;
+  zeige(id ? (x.wiederholung && x.wiederholung !== 'keine' ? 'Extra-Reihe bearbeiten' : 'Extra bearbeiten') : 'Neuer Extra-Termin', `<form id="xf" class="f">
+    <label class="w">Titel<input name="titel" required maxlength="80" value="${esc(x.titel)}" placeholder="z. B. Teamabend, Turnier, Athletiktraining"></label>
+    <label>${'Datum'}<input type="date" name="datum" required value="${esc(x.datum)}"></label>
     <label>Ort<input name="ort" maxlength="80" value="${esc(x.ort)}"></label>
     <label>von<input type="time" name="von" value="${esc(x.von)}"></label>
     <label>bis<input type="time" name="bis" value="${esc(x.bis)}"></label>
+    <label>Wiederholung<select name="wiederholung">${Object.entries(WIEDERHOLUNG).map(([k, t]) => `<option value="${k}"${(x.wiederholung || 'keine') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label>Reihe endet am<input type="date" name="serieBis" value="${esc(x.serieBis || '')}"></label>
+    <label>Zusagefrist<select name="frist">${Object.entries(FRISTEN).map(([k, t]) => `<option value="${k}"${String(frist) === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label>Max. Teilnehmer<input type="number" name="max" min="1" max="999" value="${esc(x.max ?? '')}" placeholder="unbegrenzt"></label>
     <label class="w">Info (optional)<textarea name="info" rows="3" maxlength="500">${esc(x.info)}</textarea></label>
-    <input type="hidden" name="xid" value="${esc(x.id)}">
-    <div class="w"><button class="btn">Speichern</button></div></form>`);
+    <fieldset class="w kreis"><legend>Wer ist eingeladen und sieht den Termin?</legend>
+      <label class="chk"><input type="radio" name="kreis" value="alle"${alle ? ' checked' : ''}> ganzes Team</label>
+      <label class="chk"><input type="radio" name="kreis" value="auswahl"${alle ? '' : ' checked'}> nur ausgewählte Personen</label>
+      <div class="personen"${alle ? ' hidden' : ''}>${aktive().map(m => `<label class="chk"><input type="checkbox" name="p" value="${esc(m.id)}"${(x.personen || []).includes(m.id) ? ' checked' : ''}> ${esc(m.name)}</label>`).join('')}</div>
+    </fieldset>
+    <input type="hidden" name="xid" value="${esc(S.extras[id] ? id : '')}"><input type="hidden" name="altid" value="${esc(alt ? alt.id : '')}">
+    <div class="w"><button class="btn">Speichern</button></div></form>
+    <p class="hint">Bei einer Reihe gelten Änderungen für alle Termine; einzelne Termine sagst du direkt am Termin ab. Frist und Höchstzahl gelten für Spieler, Trainer können weiter für alle eintragen.</p>`);
+  $('#xf').addEventListener('change', ev => { if (ev.target.name === 'kreis') $('#xf .personen').hidden = ev.target.value !== 'auswahl'; });
+}
+async function speichereExtra(form, f) {
+  const { doc, writeBatch, serverTimestamp } = fb.fs, fd = new FormData(form);
+  const alle = f.kreis !== 'auswahl', personen = alle ? [] : fd.getAll('p'), wied = f.wiederholung || 'keine';
+  if (!alle && !personen.length) return alert('Bitte mindestens eine Person auswählen.'), false;
+  if (wied !== 'keine' && (!f.serieBis || f.serieBis < f.datum)) return alert('Bitte angeben, bis wann die Reihe läuft (nach dem Startdatum).'), false;
+  if (f.von && f.bis && f.bis < f.von) return alert('„bis“ liegt vor „von“.'), false;
+  const xid = f.xid || uid();
+  const x = { titel: f.titel.trim(), datum: f.datum, von: f.von, bis: f.bis, ort: f.ort.trim(), info: f.info.trim(), wiederholung: wied,
+    serieBis: wied === 'keine' ? null : f.serieBis, fristStd: f.frist ? Number(f.frist) : null, max: f.max ? Number(f.max) : null, alle, personen };
+  const b = writeBatch(fb.db);
+  if (f.altid) {
+    // altes Extra aus dem Team-Dokument übernehmen, inkl. Antworten und Ausfall
+    if (S.doc.ausfall?.[f.altid]) x.ausfall = { [x.datum]: true };
+    for (const [k, a] of Object.entries(S.ant)) if (k.startsWith(f.altid + '__')) {
+      const mid = k.slice(f.altid.length + 2), d = { status: a.status ?? null, grund: a.grund ?? '', geaendert: serverTimestamp() };
+      b.set(doc(fb.db, 'teams', TEAM, 'extras', xid, 'antworten', `${x.datum}__${mid}`), d);
+    }
+    S.doc.extras = (S.doc.extras || []).filter(y => y.id !== f.altid);
+    b.set(doc(fb.db, 'teams', TEAM), { extras: S.doc.extras }, { merge: true });
+  }
+  // extras-Dokument zuerst schreiben, damit die Regeln für die Antworten den Personenkreis kennen
+  await fb.fs.setDoc(doc(fb.db, 'teams', TEAM, 'extras', xid), x, { merge: true });
+  await b.commit();
+  S.extras = { ...S.extras, [xid]: { ...(S.extras[xid] || {}), ...x } };
+  return true;
+}
+async function loescheExtra(id) {
+  const { doc, writeBatch } = fb.fs;
+  if (!S.extras[id]) { S.doc.extras = (S.doc.extras || []).filter(x => x.id !== id); return saveDoc({ extras: S.doc.extras }); }
+  const b = writeBatch(fb.db);
+  for (const k of Object.keys(S.xant[id] || {}).slice(0, 480)) b.delete(doc(fb.db, 'teams', TEAM, 'extras', id, 'antworten', k));
+  b.delete(doc(fb.db, 'teams', TEAM, 'extras', id));
+  await b.commit();
+  const { [id]: _, ...rest } = S.extras; S.extras = rest;
+}
+
+// Extras abonnieren: Trainer/Admin die ganze Sammlung, Mitglieder nur offene und die, in deren Personenkreis sie stehen
+// (mehr lassen die Firestore-Regeln auch gar nicht zu). Dazu je Extra die Antworten.
+function extrasAbo(c, team, istTrainer, mid, neu) {
+  const { fs } = fb, unsubs = [], antAbo = {};
+  const col = fs.collection(fb.db, 'teams', team, 'extras');
+  const qs = istTrainer ? [col] : [fs.query(col, fs.where('alle', '==', true)), ...(mid ? [fs.query(col, fs.where('personen', 'array-contains', mid))] : [])];
+  const teile = qs.map(() => null);
+  c.extras = {}; c.xant = {}; c.xGeladen = false;
+  const setze = () => {
+    c.extras = Object.assign({}, ...teile.map(t => t || {}));
+    c.xGeladen = teile.every(Boolean);
+    for (const xid of Object.keys(antAbo)) if (!c.extras[xid]) { antAbo[xid](); delete antAbo[xid]; delete c.xant[xid]; }
+    for (const xid of Object.keys(c.extras)) if (!antAbo[xid]) antAbo[xid] = fs.onSnapshot(fs.collection(fb.db, 'teams', team, 'extras', xid, 'antworten'),
+      s => { c.xant[xid] = {}; s.forEach(d => { c.xant[xid][d.id] = d.data(); }); neu(); }, e => console.warn('Extra-Antworten', xid, e.code));
+    neu();
+  };
+  qs.forEach((q, i) => unsubs.push(fs.onSnapshot(q, s => { teile[i] = {}; s.forEach(d => { teile[i][d.id] = d.data(); }); setze(); },
+    e => { console.warn('Extras', e.code); teile[i] = {}; setze(); })));
+  return () => { unsubs.forEach(u => u()); Object.values(antAbo).forEach(u => u()); };
 }
 
 const zugVon = mId => Object.values(S.zug).find(z => z.mitglied === mId);
@@ -306,9 +435,9 @@ async function saveDoc(patch) {
   await setDoc(doc(fb.db, 'teams', TEAM), patch, { merge: true });
 }
 async function saveAnt(evId, mId, patch) {
-  const { doc, setDoc, serverTimestamp } = fb.fs;
-  S.ant[`${evId}__${mId}`] = { ...(S.ant[`${evId}__${mId}`] || {}), ...patch };
-  await setDoc(doc(fb.db, 'teams', TEAM, 'antworten', `${evId}__${mId}`), { ...patch, geaendert: serverTimestamp() }, { merge: true });
+  const { setDoc, serverTimestamp } = fb.fs;
+  antMerken(S, evId, mId, patch);
+  await setDoc(antRef(TEAM, evId, mId), { ...patch, geaendert: serverTimestamp() }, { merge: true });
 }
 const fehler = e => { console.error(e); alert('Speichern fehlgeschlagen: ' + (e.code || e.message)); };
 
@@ -331,11 +460,21 @@ document.addEventListener('click', async ev => {
     if (a === 'zeitraum') return dZeitraum();
     if (a === 'extra-neu') return dExtra('');
     if (a === 'extra-bearb') return dExtra(t.dataset.id);
-    if (a === 'extra-weg') { if (!confirm('Extra-Termin löschen?')) return; S.doc.extras = (S.doc.extras || []).filter(x => x.id !== t.dataset.id); await saveDoc({ extras: S.doc.extras }); dlg.close(); return render(); }
+    if (a === 'extra-weg') {
+      const reihe = S.extras[t.dataset.id]?.wiederholung && S.extras[t.dataset.id].wiederholung !== 'keine';
+      if (!confirm(reihe ? 'Die ganze Reihe mit allen Terminen und Antworten löschen? (Einzelne Termine besser mit „fällt aus“ absagen.)' : 'Extra-Termin löschen?')) return;
+      await loescheExtra(t.dataset.id); dlg.close(); return render();
+    }
     if (t.dataset.art) { S.art = t.dataset.art; return render(); }
     if (a === 'link-neu') return neueEinladung(Number(t.dataset.tage));
     if (a === 'link-aus') { await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'einladungen', t.dataset.code), { aktiv: false }); return; }
     if (a === 'link-kopieren') { await navigator.clipboard.writeText(t.dataset.url); t.textContent = 'Kopiert ✓'; return; }
+    if (a === 'ausfall' && XRE.test(S.offenId)) {
+      const [, xid, d] = XRE.exec(S.offenId), x = S.extras[xid], weg = !!x.ausfall?.[d];
+      x.ausfall = { ...(x.ausfall || {}) }; if (weg) delete x.ausfall[d]; else x.ausfall[d] = true;
+      await fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'extras', xid), { ausfall: { [d]: weg ? fb.fs.deleteField() : true } }, { merge: true });
+      render(); return dTermin(S.offenId);
+    }
     if (a === 'ausfall') {
       const weg = !!S.doc.ausfall?.[S.offenId];
       S.doc.ausfall = { ...(S.doc.ausfall || {}) }; if (weg) delete S.doc.ausfall[S.offenId]; else S.doc.ausfall[S.offenId] = true;
@@ -402,9 +541,7 @@ document.addEventListener('submit', async ev => {
       if (!n) alert('Im gewählten Zeitraum gibt es keine Termine.');
     }
     if (ev.target.id === 'xf') {
-      const x = { id: f.xid || 'x' + uid(), titel: f.titel.trim(), datum: f.datum, von: f.von, bis: f.bis, ort: f.ort.trim(), info: f.info.trim() };
-      S.doc.extras = [...(S.doc.extras || []).filter(y => y.id !== x.id), x].sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
-      await saveDoc({ extras: S.doc.extras }); dlg.close(); render();
+      if (await speichereExtra(ev.target, f)) { dlg.close(); render(); }
     }
     if (ev.target.id === 'tf') {
       const tr = { id: uid(), tag: Number(f.tag), von: f.von, bis: f.bis, halle: f.halle.trim(), ...(f.ab ? { ab: f.ab } : {}), ...(f.bis_datum ? { bis_datum: f.bis_datum } : {}) };
@@ -492,6 +629,7 @@ function uebersichtAbo() {
         spiele: S.alleSpiele.filter(s => String(s.teamId) === id), offiziell: offizielleTrainings(t), teamName: t.name };
       o.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', id), d2 => { o.doc = { ...o.doc, ...(d2.data() || {}) }; showUebersicht(); }, e => console.warn(id, e.code)));
       o.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', id, 'antworten'), snap => { o.ant = {}; snap.forEach(x => { o.ant[x.id] = x.data(); }); showUebersicht(); }, e => console.warn(id, e.code)));
+      o.unsubs.push(extrasAbo(o, id, S.istAdmin || S.meine[id].rolle === 'trainer', S.meine[id].mitglied, showUebersicht));
     }
     fb.unsubs.push(() => Object.values(S.uebersicht).forEach(o => o.unsubs.forEach(u => u())));
     // genau ein Team und kein Admin: direkt hinein
@@ -517,7 +655,7 @@ function showUebersicht() {
   for (const id of ids) {
     const o = S.uebersicht[id]; if (!o) continue;
     const mid = S.meine[id].mitglied;
-    for (const e of alleTermine(o)) if (e.datum >= heute && e.datum <= bis) liste.push({ ...e, team: o.t, teamId: id, my: mid ? o.ant[`${e.id}__${mid}`]?.status : null, mid });
+    for (const e of alleTermine(o)) if (e.datum >= heute && e.datum <= bis) liste.push({ ...e, team: o.t, teamId: id, my: mid ? antVon(o, e.id, mid)?.status : null, mid, zu: fristVorbei(e), vl: mid && voll(o, e, mid), meta: extraMeta(e, o).filter(Boolean).join(' · ') });
   }
   liste.sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
   if (ids.length) {
@@ -529,8 +667,8 @@ function showUebersicht() {
       h += `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-geh="${esc(e.team.slug)}" data-eid="${esc(e.id)}">
         <div class="time">${esc(e.von || 'offen')}</div>
         <div class="match"><span class="badge ${kl}">${esc(e.team.name)}</span>${e.typ === 'training' ? 'Training · ' : ''}${esc(e.titel)}${e.abgesagt ? ' (fällt aus)' : ''}</div>
-        <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : e.typ === 'extra' ? esc(e.ort ?? '') : esc(e.liga ?? '') + (e.ort ? ' · ' + esc(offen(e.ort) ? 'Halle offen' : e.ort) : '')}</div>
-        ${e.mid && !e.abgesagt ? `<div class="mine">${['y', 'm', 'n'].map(x => `<button class="${x}${e.my === x ? ' on' : ''}" data-urs="${x}" data-team="${e.teamId}" data-ev="${e.id}" data-mid="${esc(e.mid)}">${ST[x]}</button>`).join('')}</div>` : ''}
+        <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : e.typ === 'extra' ? [esc(e.ort ?? ''), e.meta].filter(Boolean).join(' · ') : esc(e.liga ?? '') + (e.ort ? ' · ' + esc(offen(e.ort) ? 'Halle offen' : e.ort) : '')}</div>
+        ${e.mid && !e.abgesagt && fuer(e, e.mid) ? `<div class="mine">${['y', 'm', 'n'].map(x => `<button class="${x}${e.my === x ? ' on' : ''}" data-urs="${x}" data-team="${e.teamId}" data-ev="${e.id}" data-mid="${esc(e.mid)}"${e.zu || (x === 'y' && e.vl) ? ' disabled' : ''}>${ST[x]}</button>`).join('')}</div>` : ''}
       </div>`;
     }
     if (!liste.length) h += '<div class="empty">Keine Termine in den nächsten drei Wochen.</div>';
@@ -545,11 +683,10 @@ document.addEventListener('click', async ev => {
   ev.stopImmediatePropagation();
   if (t.dataset.geh && !ev.target.closest('button')) { location.href = `?team=${encodeURIComponent(t.dataset.geh)}#termin=${encodeURIComponent(t.dataset.eid)}`; return; }
   if (!t.dataset.urs) return;
-  const { doc, setDoc, serverTimestamp } = fb.fs, o = S.uebersicht[t.dataset.team];
-  const key = `${t.dataset.ev}__${t.dataset.mid}`;
-  o.ant[key] = { ...(o.ant[key] || {}), status: t.dataset.urs };
+  const { setDoc, serverTimestamp } = fb.fs, o = S.uebersicht[t.dataset.team];
+  antMerken(o, t.dataset.ev, t.dataset.mid, { status: t.dataset.urs });
   showUebersicht();
-  try { await setDoc(doc(fb.db, 'teams', t.dataset.team, 'antworten', key), { status: t.dataset.urs, geaendert: serverTimestamp() }, { merge: true }); }
+  try { await setDoc(antRef(t.dataset.team, t.dataset.ev, t.dataset.mid), { status: t.dataset.urs, geaendert: serverTimestamp() }, { merge: true }); }
   catch (e) { fehler(e); }
 }, true);
 
@@ -640,8 +777,19 @@ async function angemeldet(user) {
     if (!dlg.open) render();
   }, keinZugang));
   // Eigener Zugang (darf jeder lesen); die ganze Liste mit E-Mail-Adressen nur Trainer/Admin
+  // Extras je nach Rolle abonnieren; neu starten, wenn sich Rolle oder Mitglieds-ID ändert
+  let xKey = null, xStop = null;
+  const extrasStart = () => {
+    const z = S.zug[S.email], tr = S.istAdmin || z?.rolle === 'trainer', k = `${tr}|${z?.mitglied || ''}`;
+    if (k === xKey || (!z && !S.istAdmin)) return;
+    xKey = k; xStop?.();
+    xStop = extrasAbo(S, TEAM, tr, z?.mitglied, () => { if (!dlg.open) render(); });
+  };
+  fb.unsubs.push(() => { xStop?.(); xKey = null; });
+  adminCheck.then(extrasStart);
   fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM, 'zugang', S.email), d => {
     if (d.exists()) S.zug[S.email] = d.data(); else delete S.zug[S.email];
+    extrasStart();
     if (!dlg.open) render();
   }, keinZugang));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'zugang'), snap => {

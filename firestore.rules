@@ -16,6 +16,11 @@ service cloud.firestore {
     function hat(t) { return ok() && exists(zugPfad(t)); }
     function darfSehen(t) { return admin() || hat(t); }
     function trainer(t) { return admin() || (hat(t) && get(zugPfad(t)).data.rolle == 'trainer'); }
+    function meinMid(t) { return get(zugPfad(t)).data.mitglied; }
+    function extraSichtbar(t, x) {
+      let e = get(/databases/$(database)/documents/teams/$(t)/extras/$(x)).data;
+      return e.alle == true || meinMid(t) in e.personen;
+    }
     function nurEigeneAntwort(t, id) {
       return hat(t)
         && id.matches('.*__' + get(zugPfad(t)).data.mitglied)
@@ -64,6 +69,22 @@ service cloud.firestore {
           // eigene, feste Mitglieds-ID: kann nie die eines anderen Spielers sein
           && request.resource.data.mitglied == 'link-' + request.auth.uid
           && einladungGueltig(t, request.resource.data.einladung);
+      }
+      // Extras (eigene Termine/Terminreihen der Trainer) mit optional eingeschränktem Personenkreis:
+      // alle == true → ganzes Team; sonst sehen nur die Mitglieder in personen (Liste von Mitglieds-IDs) und Trainer
+      // den Termin – und nur sie sehen und schreiben die Antworten darauf.
+      match /extras/{x} {
+        allow read: if trainer(t) || (hat(t) && (resource.data.alle == true || meinMid(t) in resource.data.personen));
+        allow create, update: if trainer(t)
+          && request.resource.data.alle is bool && request.resource.data.personen is list;
+        allow delete: if trainer(t);
+        match /antworten/{id} {
+          allow read: if trainer(t) || (hat(t) && extraSichtbar(t, x));
+          allow create, update: if trainer(t) || (hat(t) && extraSichtbar(t, x)
+            && id.matches('.*__' + meinMid(t))
+            && request.resource.data.keys().hasOnly(['status', 'grund', 'geaendert']));
+          allow delete: if trainer(t);
+        }
       }
       // Einladungslinks verwalten nur Trainer
       match /einladungen/{code} {

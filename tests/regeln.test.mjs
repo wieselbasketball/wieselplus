@@ -3,7 +3,7 @@
 //   npx firebase emulators:exec --only firestore --project demo-wp "node tests/regeln.test.mjs"
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'fs';
-import { doc, getDoc, setDoc, deleteField, collection, getDocs, writeBatch, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, deleteField, collection, getDocs, writeBatch, Timestamp, query, where, deleteDoc } from 'firebase/firestore';
 const env = await initializeTestEnvironment({ projectId: 'demo-wp', firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 } });
 await env.withSecurityRulesDisabled(async c => {
   const db = c.firestore();
@@ -15,6 +15,9 @@ await env.withSecurityRulesDisabled(async c => {
   await setDoc(doc(db, 'users/max@x.de/teams/1'), { rolle: 'mitglied', mitglied: 'a' });
   await setDoc(doc(db, 'users/tom@x.de/teams/1'), { rolle: 'trainer', mitglied: 'c' });
   await setDoc(doc(db, 'teams/1/antworten/g5__c'), { status: 'y' });
+  await setDoc(doc(db, 'teams/1/extras/offen'), { titel: 'Teamabend', alle: true, personen: [] });
+  await setDoc(doc(db, 'teams/1/extras/geheim'), { titel: 'Zusatztraining Gruppe C', alle: false, personen: ['c'] });
+  await setDoc(doc(db, 'teams/1/extras/geheim/antworten/2026-12-20__c'), { status: 'y', grund: 'nur für Gruppe C' });
   await setDoc(doc(db, 'teams/1/einladungen/gut'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + 864e5) });
   await setDoc(doc(db, 'teams/1/einladungen/alt'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() - 864e5) });
   await setDoc(doc(db, 'teams/1/einladungen/aus'), { aktiv: false, ablauf: Timestamp.fromMillis(Date.now() + 864e5) });
@@ -85,4 +88,28 @@ await T('Wieder-Beitritt nach Entzug mit gültigem Link', beitritt(as('a1@x.de')
 await T('Fremder liest Beitritte nicht', getDocs(collection(fremd, 'teams/1/beitritte')), false);
 await T('Trainer erzeugt Einladung', setDoc(doc(tom, 'teams/1/einladungen/neu'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + 864e5) }), true);
 await T('Mitglied erzeugt keine Einladung', setDoc(doc(max, 'teams/1/einladungen/frech'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + 864e5) }), false);
+// --- Extras mit eingeschränktem Personenkreis ---
+await T('Mitglied liest offenes Extra', getDoc(doc(max, 'teams/1/extras/offen')), true);
+await T('Mitglied liest eingeschränktes Extra nicht', getDoc(doc(max, 'teams/1/extras/geheim')), false);
+await T('Mitglied listet alle Extras nicht', getDocs(collection(max, 'teams/1/extras')), false);
+await T('Mitglied: Abfrage offene Extras', getDocs(query(collection(max, 'teams/1/extras'), where('alle', '==', true))), true);
+await T('Mitglied: Abfrage eigene Extras (array-contains a)', getDocs(query(collection(max, 'teams/1/extras'), where('personen', 'array-contains', 'a'))), true);
+await T('Mitglied: Abfrage fremder Personenkreis (array-contains c)', getDocs(query(collection(max, 'teams/1/extras'), where('personen', 'array-contains', 'c'))), false);
+await T('Mitglied liest Antworten auf eingeschränktes Extra nicht', getDocs(collection(max, 'teams/1/extras/geheim/antworten')), false);
+await T('Mitglied antwortet nicht auf eingeschränktes Extra', setDoc(doc(max, 'teams/1/extras/geheim/antworten/2026-12-20__a'), { status: 'y' }), false);
+await T('Mitglied antwortet auf offenes Extra', setDoc(doc(max, 'teams/1/extras/offen/antworten/2026-12-20__a'), { status: 'y', grund: 'gern' }), true);
+await T('Mitglied antwortet nicht für andere auf Extra', setDoc(doc(max, 'teams/1/extras/offen/antworten/2026-12-20__c'), { status: 'n' }), false);
+await T('Mitglied legt kein Extra an', setDoc(doc(max, 'teams/1/extras/neu'), { titel: 'x', alle: true, personen: [] }), false);
+await T('Mitglied nimmt sich nicht in Personenkreis auf', setDoc(doc(max, 'teams/1/extras/geheim'), { personen: ['c', 'a'] }, { merge: true }), false);
+await T('Trainer liest eingeschränktes Extra', getDoc(doc(tom, 'teams/1/extras/geheim')), true);
+await T('Trainer listet alle Extras', getDocs(collection(tom, 'teams/1/extras')), true);
+await T('Trainer (im Personenkreis) liest Antworten', getDocs(collection(tom, 'teams/1/extras/geheim/antworten')), true);
+await T('Trainer legt eingeschränktes Extra an', setDoc(doc(tom, 'teams/1/extras/neu'), { titel: 'Video', alle: false, personen: ['a'] }), true);
+await T('Jetzt sieht Mitglied a das neue Extra', getDoc(doc(max, 'teams/1/extras/neu')), true);
+await T('Extra ohne Personenliste wird abgelehnt', setDoc(doc(tom, 'teams/1/extras/kaputt'), { titel: 'x', alle: false }), false);
+await T('Fremder sieht offenes Extra nicht', getDoc(doc(fremd, 'teams/1/extras/offen')), false);
+await T('Mitglied löscht kein Extra', deleteDoc(doc(max, 'teams/1/extras/offen')), false);
+await T('Mitglied löscht keine Extra-Antwort', deleteDoc(doc(max, 'teams/1/extras/offen/antworten/2026-12-20__a')), false);
+await T('Trainer löscht Extra-Antwort', deleteDoc(doc(tom, 'teams/1/extras/offen/antworten/2026-12-20__a')), true);
+await T('Trainer löscht Extra(-Reihe)', deleteDoc(doc(tom, 'teams/1/extras/neu')), true);
 await env.cleanup();
