@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=32';
+import { firebaseConfig } from './firebase-config.js?v=34';
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
 const ASSISTR = 'http://assistr.weddinger-wiesel.de/'; // Coaching-Tool des Vereins, Link nur für Trainer // GitHub Pages von wieselbasketball/wiesel-spielplan
@@ -141,6 +141,7 @@ function zaehle(e) {
 // ---------- Anzeige ----------
 const view = () => location.hash.startsWith('#termin=') ? 'termine' : ['termine', 'kader', 'kasse', 'erfolge', 'statistik'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'termine';
 function render() {
+  if (!S.team) { if (S.email) showUebersicht(); return; } // ohne Team immer „Meine Teams“, nie eine leere Team-Seite
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view()));
   const z = S.zug[S.email];
   S.admin = S.istAdmin || z?.rolle === 'trainer';
@@ -173,9 +174,12 @@ function rTermine() {
     return `<a class="banner balken" href="#erfolge"><span>${esc(x.icon)} ${esc(x.name)}${istTeamAbz(x) ? ' · Team' : ''}</span><span class="bw">${x.ok ? 'geschafft! ✓' : x.ist == null ? 'noch nicht' : `${x.ist} / ${x.wert}${['quote', 'teamQuote'].includes(x.art) ? ' %' : ''}`}</span><div class="bm"><i style="width:${pct}%"></i></div></a>`; };
   const bannerH = ((ich?.banner ? `<div class="banner">${esc(ich.banner)}</div>` : '') + (ich?.bannerAbz ? balken(abzListe().find(a => a.id === ich.bannerAbz), ich) : '')) || (S.doc.teamBanner ? balken(abzListe().find(a => a.id === S.doc.teamBanner), ich) : '');
   if (bannerH) h = bannerH + h;
+  h = `<a class="zurueck" href="./?wahl">‹ Meine Teams</a>` + h;
   if (S.me && !S.vergangen) {
     const meine = alleTermine().filter(e => e.datum >= heute).flatMap(e => aufgabenVon(e).filter(a => a.mid === S.me && !a.erledigt).map(a => ({ a, e }))).slice(0, 5);
-    if (meine.length) h += `<div class="note"><b>Deine Aufgaben:</b> ${meine.map(({ a, e }) => `<a href="#" data-ev="${esc(e.id)}" class="row-link">${fmtDay(e.datum)}: ${esc(a.titel)}</a>`).join(' · ')}</div>`;
+    const frei = freieAufgaben().filter(a => a.mid === S.me && !a.erledigt);
+    if (meine.length || frei.length) h += `<div class="note"><b>Deine Aufgaben:</b> ${[...frei.map(a => `<span class="frei${a.frist && a.frist < heute ? ' minus' : ''}">${esc(a.titel)}${a.frist ? ` (bis ${fmtDay(a.frist)})` : ''}${a.typ === 'strafe' && a.grund ? ` <span class="hint">· Strafe: ${esc(a.grund)}</span>` : ''} <button class="btn alt small" data-aufg-fertig="${esc(a.id)}">✓ erledigt</button></span>`),
+      ...meine.map(({ a, e }) => `<a href="#" data-ev="${esc(e.id)}" class="row-link">${fmtDay(e.datum)}: ${esc(a.titel)}${a.typ === 'strafe' ? ' (Strafe)' : ''}</a>`)].join(' · ')}</div>`;
   }
   if (S.me && !S.vergangen) {
     const unter = (S.doc.quotenRegeln || []).map(r => ({ r, q: quote(r, S.me) })).filter(x => x.q.ok === false);
@@ -351,8 +355,24 @@ function aufgabenVon(e) {
     out.push({ id, evId: e.id, typ: ty.id, titel: ty.titel, datum: e.datum, mid: null, erledigt: false, ...(S.aufg[id] || {}) });
   }
   // einzelne Aufgaben nur für diesen Termin
-  for (const [id, a] of Object.entries(S.aufg)) if (a.evId === e.id && a.typ === 'einzel') out.push({ id, ...a });
+  for (const [id, a] of Object.entries(S.aufg)) if (a.evId === e.id && (a.typ === 'einzel' || a.typ === 'strafe')) out.push({ id, ...a });
   return out;
+}
+// Aufgaben ohne Termin (evId leer): {typ:'frei'|'strafe', titel, datum (angelegt), frist?, mid, erledigt, grund?}
+const freieAufgaben = () => Object.entries(S.aufg).filter(([, a]) => !a.evId).map(([id, a]) => ({ id, ...a })).sort((a, b) => (a.frist || '9').localeCompare(b.frist || '9'));
+// Strafe aus dem Katalog → Aufgabe: am nächsten passenden Termin oder ohne Termin mit Frist
+const STRAF_WANN = { training: 'beim nächsten Training', spiel: 'beim nächsten Spiel', termin: 'beim nächsten Termin', frei: 'ohne Termin, mit Frist' };
+async function strafAufgabe(x, mid) {
+  const ab = heute;
+  if (x.aufgabeWann && x.aufgabeWann !== 'frei') {
+    const e = alleTermine().find(e => e.datum >= ab && !e.abgesagt && fuer(e, mid) && (x.aufgabeWann === 'termin' || e.typ === x.aufgabeWann)
+      && (e.datum > heute || !e.von || e.von > new Date().toTimeString().slice(0, 5)));
+    if (e) { const id = `${e.id}__s${uid()}__0`, d = { evId: e.id, typ: 'strafe', titel: x.aufgabe, datum: e.datum, mid, erledigt: false, grund: x.text };
+      S.aufg[id] = d; await fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', id), d); return `${x.aufgabe} (${fmtDay(e.datum)})`; }
+  }
+  const frist = ds(new Date(Date.now() + (x.aufgabeTage || 7) * 864e5)), id = `f${uid()}`;
+  const d = { evId: '', typ: 'strafe', titel: x.aufgabe, datum: heute, frist, mid, erledigt: false, grund: x.text };
+  S.aufg[id] = d; await fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', id), d); return `${x.aufgabe} (bis ${fmtDay(frist)})`;
 }
 const nameVon = mid => alleMitglieder().find(m => m.id === mid)?.name || '?';
 function aufgabenZeile(e) {
@@ -365,7 +385,7 @@ function aufgabenBlock(e) {
   const as = aufgabenVon(e);
   if (!as.length && !S.admin) return '';
   const opts = mid => `<option value="">frei</option>${aktive().map(m => `<option value="${esc(m.id)}"${m.id === mid ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}`;
-  return `<div class="grp"><h3>Aufgaben</h3>${as.map(a => `<div class="row"><span class="nm">${esc(a.titel)}${a.typ === 'einzel' && S.admin ? ` <button class="btn alt small" data-aufg-weg="${esc(a.id)}">✕</button>` : ''}</span>
+  return `<div class="grp"><h3>Aufgaben</h3>${as.map(a => `<div class="row"><span class="nm">${esc(a.titel)}${a.typ === 'strafe' ? ` <span class="hint">(Strafe${a.grund ? ': ' + esc(a.grund) : ''})</span>` : ''}${(a.typ === 'einzel' || a.typ === 'strafe') && S.admin ? ` <button class="btn alt small" data-aufg-weg="${esc(a.id)}">✕</button>` : ''}</span>
     ${S.admin ? `<select data-aufg-set="${esc(a.id)}">${opts(a.mid)}</select>`
       : a.mid ? `<span>${esc(nameVon(a.mid))}</span>` : S.me && !as.some(x => x.typ === a.typ && x.mid === S.me) ? `<button class="btn small" data-aufg="${esc(a.id)}" data-tun="nehmen">Übernehmen</button>` : '<span class="hint">frei</span>'}
     ${a.mid && (a.mid === S.me || S.admin) ? `<label class="chk"><input type="checkbox" data-aufg-ok="${esc(a.id)}"${a.erledigt ? ' checked' : ''}> erledigt</label>` : ''}
@@ -373,6 +393,7 @@ function aufgabenBlock(e) {
     ${S.admin ? `<form id="af1" class="f" style="margin-top:6px"><label>Aufgabe nur für diesen Termin<input name="titel" maxlength="40" required placeholder="z. B. Ball-Netz mitbringen"></label><label>für<select name="wer">${opts('')}</select></label><input type="hidden" name="ev" value="${esc(e.id)}"><div class="w"><button class="btn alt small">Hinzufügen</button></div></form>` : ''}</div>`;
 }
 async function aufgabeSetzen(id, patch) {
+  if (S.aufg[id] && !S.aufg[id].evId) { S.aufg[id] = { ...S.aufg[id], ...patch }; return fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', id), patch, { merge: true }); }
   const [evId] = id.split('__'), e = alleTermine().find(x => x.id === evId), a = e && aufgabenVon(e).find(x => x.id === id);
   if (!a) return;
   const { id: _, ...basis } = a, neu = S.aufg[id] ? patch : { evId: a.evId, typ: a.typ, titel: a.titel, datum: a.datum, mid: a.mid, erledigt: a.erledigt, ...patch };
@@ -381,7 +402,10 @@ async function aufgabeSetzen(id, patch) {
 }
 function dAufgaben() {
   const ts = S.doc.aufgabenTypen || [];
-  zeige('Aufgaben & Dienste', `<p class="hint">Aufgaben, die bei bestimmten Terminen anfallen. Spieler sehen sie am Termin und können sich selbst eintragen; du kannst sie auch reihum verteilen.</p>
+  const fr = freieAufgaben().filter(a => !a.erledigt || a.datum >= ds(new Date(Date.now() - 14 * 864e5)));
+  const freiH = `<div class="grp"><h3>Aufgaben ohne Termin</h3>${fr.map(a => `<div class="row"><span class="nm"><b>${esc(a.titel)}</b> · ${a.mid ? esc(nameVon(a.mid)) : '<i>frei</i>'}${a.frist ? ` · bis ${fmtDay(a.frist)}` : ''}${a.typ === 'strafe' ? ` <span class="hint">(Strafe${a.grund ? ': ' + esc(a.grund) : ''})</span>` : ''}</span>
+      <label class="chk"><input type="checkbox" data-aufg-frei-ok="${esc(a.id)}"${a.erledigt ? ' checked' : ''}> erledigt</label> <button class="btn alt small" data-aufg-frei-weg="${esc(a.id)}">✕</button></div>`).join('') || '<div class="hint">Keine. Neue legst du über + → Aufgabe an.</div>'}</div>`;
+  zeige('Aufgaben & Dienste', `${freiH}<h3>Wiederkehrende Dienste</h3><p class="hint">Aufgaben, die bei bestimmten Terminen anfallen. Spieler sehen sie am Termin und können sich selbst eintragen; du kannst sie auch reihum verteilen.</p>
     ${ts.map(t => `<div class="row"><span class="nm"><b>${esc(t.titel)}</b> · ${AUFG_FUER[t.fuer]}${t.anzahl > 1 ? ` · ${t.anzahl} Personen` : ''}</span>
       <button class="btn alt small" data-reihum="${esc(t.id)}">Reihum verteilen</button> <button class="btn alt small" data-del-typ="${esc(t.id)}">✕</button></div>`).join('') || '<div class="hint">Noch keine.</div>'}
     <form id="atf" class="f" style="margin-top:12px">
@@ -665,11 +689,12 @@ function dAusfallWahl() {
 }
 function dAufgabeNeu() {
   const ts = alleTermine().filter(e => e.datum >= heute && !e.abgesagt).sort((a, b) => (a.datum + (a.von || '')).localeCompare(b.datum + (b.von || ''))).slice(0, 30);
-  zeige('Aufgabe anlegen', `<p class="hint">Eine Aufgabe für einen bestimmten Termin, direkt einer Person zugeordnet (oder frei, dann kann sich jemand eintragen). Die Person sieht sie oben in den Terminen und am Termin.</p>
+  zeige('Aufgabe anlegen', `<p class="hint">Eine Aufgabe für einen bestimmten Termin oder ohne Termin mit Frist, direkt einer Person zugeordnet (oder frei, dann kann sich jemand eintragen). Die Person sieht sie oben in den Terminen und am Termin.</p>
     <form id="af1" class="f">
-      <label class="w">Termin<select name="ev" required>${ts.map(e => `<option value="${esc(e.id)}">${fmtDay(e.datum)} · ${e.typ === 'training' ? 'Training' : esc(e.titel)}</option>`).join('')}</select></label>
+      <label class="w">Termin<select name="ev"><option value="">– ohne Termin (mit Frist) –</option>${ts.map(e => `<option value="${esc(e.id)}">${fmtDay(e.datum)} · ${e.typ === 'training' ? 'Training' : esc(e.titel)}</option>`).join('')}</select></label>
       <label>Aufgabe<input name="titel" maxlength="40" required placeholder="z. B. Trikots waschen"></label>
       <label>für<select name="wer"><option value="">frei</option>${aktive().map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>
+      <label>Frist (nur ohne Termin, optional)<input type="date" name="frist" min="${heute}"></label>
       <input type="hidden" name="ausplus" value="1">
       <div class="w"><button class="btn">Aufgabe anlegen</button></div></form>
     <p class="hint">Aufgaben, die regelmäßig anfallen (z. B. bei jedem Heimspiel), richtest du unter „Aufgaben &amp; Dienste“ ein, dort auch „Reihum verteilen“. <button class="btn alt small" data-act="aufgaben">Öffnen</button></p>`);
@@ -723,10 +748,11 @@ function dKonto(mid) {
   zeige(`Kasse: ${m.name}`, `<p>Stand: ${saldoHtml(saldo(mid))}</p>
     <form id="bf" class="f"><input type="hidden" name="mid" value="${esc(mid)}">
       <label>Art<select name="art">${Object.entries(KARTEN).map(([k, t]) => `<option value="${k}"${k === 'zahlung' ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-      ${strafen.length ? `<label>aus Katalog<select name="vorlage"><option value="">–</option>${strafen.map(x => `<option value="${esc(x.id)}">${esc(x.text)} (${euro(x.betrag)})</option>`).join('')}</select></label>` : ''}
-      <label>Betrag in €<input name="betrag" required inputmode="decimal" placeholder="5,00"></label>
+      ${strafen.length ? `<label>aus Katalog<select name="vorlage"><option value="">–</option>${strafen.map(x => `<option value="${esc(x.id)}">${esc(x.text)} (${[x.betrag ? euro(x.betrag) : '', x.aufgabe ? '+ Aufgabe' : ''].filter(Boolean).join(' ')})</option>`).join('')}</select></label>` : ''}
+      <label>Betrag in €<input name="betrag" inputmode="decimal" placeholder="5,00"></label>
       <label>Datum<input type="date" name="datum" required value="${heute}"></label>
       <label class="w">Text<input name="text" maxlength="80" placeholder="z. B. bar bezahlt, zu spät zum Training"></label>
+      <p class="w hint" id="bf-aufg" hidden></p>
       <div class="w"><button class="btn">Buchen</button></div></form>
     <h3>Buchungen</h3>${buchungsListe(mid, true)}`);
 }
@@ -741,9 +767,13 @@ function dBeitrag() {
 }
 function dKatalog() {
   const k = S.kkonf, strafen = k.strafen || [];
-  zeige('Strafenkatalog & Beitrag', `${strafen.map(x => `<div class="row"><span class="nm">${esc(x.text)}</span><span>${euro(x.betrag)}</span> <button class="btn alt small" data-del-strafe="${esc(x.id)}">✕</button></div>`).join('') || '<div class="hint">Noch keine Strafen.</div>'}
+  zeige('Strafenkatalog & Beitrag', `${strafen.map(x => `<div class="row"><span class="nm">${esc(x.text)}${x.aufgabe ? `<br><span class="hint">+ Aufgabe: ${esc(x.aufgabe)} (${x.aufgabeWann === 'frei' ? `Frist ${x.aufgabeTage || 7} Tage` : STRAF_WANN[x.aufgabeWann]})</span>` : ''}</span><span>${x.betrag ? euro(x.betrag) : ''}</span> <button class="btn alt small" data-del-strafe="${esc(x.id)}">✕</button></div>`).join('') || '<div class="hint">Noch keine Strafen.</div>'}
     <form id="sf" class="f" style="margin-top:10px"><label class="w">Strafe<input name="text" required maxlength="60" placeholder="z. B. zu spät zum Training"></label>
-      <label>Betrag in €<input name="betrag" required inputmode="decimal" placeholder="2,00"></label><div><button class="btn alt">Hinzufügen</button></div></form>
+      <label>Betrag in € (0 = nur Aufgabe)<input name="betrag" inputmode="decimal" placeholder="2,00"></label>
+      <label class="w">Folge-Aufgabe (optional)<input name="aufgabe" maxlength="40" placeholder="z. B. Bälle aufpumpen, Trikots waschen"></label>
+      <label>Aufgabe fällig<select name="aufgabeWann">${Object.entries(STRAF_WANN).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
+      <label>Frist in Tagen (bei „ohne Termin“)<input name="aufgabeTage" type="number" min="1" max="60" value="7"></label>
+      <div class="w"><button class="btn alt">Hinzufügen</button></div></form>
     <form id="kf" class="f" style="margin-top:18px"><label>Beitrag in €<input name="beitrag" inputmode="decimal" value="${k.beitrag ? (k.beitrag / 100).toFixed(2).replace('.', ',') : ''}"></label>
       <label>Beitrag gilt<input name="beitragText" maxlength="40" value="${esc(k.beitragText || 'pro Monat')}"></label>
       <label class="w">Zahlungsinfo für alle (z. B. PayPal oder Kontoverbindung)<textarea name="zahlinfo" rows="2" maxlength="300">${esc(k.zahlinfo || '')}</textarea></label>
@@ -1036,6 +1066,8 @@ document.addEventListener('click', async ev => {
     if (a === 'quoten') return dQuoten();
     if (t.dataset.delQuote) { S.doc.quotenRegeln = (S.doc.quotenRegeln || []).filter(x => x.id !== t.dataset.delQuote); await saveDoc({ quotenRegeln: S.doc.quotenRegeln }); render(); return dQuoten(); }
     if (t.dataset.aufg) { await aufgabeSetzen(t.dataset.aufg, { mid: t.dataset.tun === 'nehmen' ? S.me : null, erledigt: false }); render(); return dTermin(S.offenId); }
+    if (t.dataset.aufgFertig) { await aufgabeSetzen(t.dataset.aufgFertig, { erledigt: true }); return render(); }
+    if (t.dataset.aufgFreiWeg) { if (!confirm('Aufgabe löschen?')) return; await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', t.dataset.aufgFreiWeg)); delete S.aufg[t.dataset.aufgFreiWeg]; render(); return dAufgaben(); }
     if (t.dataset.aufgWeg) { await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', t.dataset.aufgWeg)); delete S.aufg[t.dataset.aufgWeg]; render(); return dTermin(S.offenId); }
     if (t.dataset.delTyp) { if (!confirm('Aufgabe entfernen? Bereits eingetragene Personen bleiben gespeichert, werden aber nicht mehr angezeigt.')) return; S.doc.aufgabenTypen = (S.doc.aufgabenTypen || []).filter(x => x.id !== t.dataset.delTyp); await saveDoc({ aufgabenTypen: S.doc.aufgabenTypen }); render(); return dAufgaben(); }
     if (t.dataset.reihum) { const n = await reihum(t.dataset.reihum); render(); dAufgaben(); return alert(n ? `${n} Plätze verteilt.` : 'Keine freien Plätze in den nächsten Terminen.'); }
@@ -1097,7 +1129,8 @@ document.addEventListener('change', async ev => {
   try {
     if (t.id === 'f-verg') { S.vergangen = t.checked; return render(); }
     if (t.id === 'pb-datei' && t.files[0]) { const b = await bildVerkleinern(t.files[0]); return bildSpeichern({ bild: b }); }
-    if (t.name === 'vorlage' && t.form?.id === 'bf') { const x = (S.kkonf.strafen || []).find(y => y.id === t.value); if (x) { t.form.art.value = 'strafe'; t.form.betrag.value = (x.betrag / 100).toFixed(2).replace('.', ','); t.form.text.value = x.text; } return; }
+    if (t.name === 'vorlage' && t.form?.id === 'bf') { const x = (S.kkonf.strafen || []).find(y => y.id === t.value); const hin = $('#bf-aufg'); if (x) { t.form.art.value = 'strafe'; t.form.betrag.value = x.betrag ? (x.betrag / 100).toFixed(2).replace('.', ',') : ''; t.form.text.value = x.text; }
+      if (hin) { hin.hidden = !x?.aufgabe; hin.textContent = x?.aufgabe ? `Dazu wird die Aufgabe „${x.aufgabe}“ ${x.aufgabeWann === 'frei' ? `mit Frist ${x.aufgabeTage || 7} Tage` : STRAF_WANN[x.aufgabeWann]} zugeteilt.` : ''; } return; }
     if (t.id?.startsWith('st-')) {
       const k = t.id.slice(3);
       if (k === 'preset' && t.value === 'frei') { const [v, b] = statZeitraum(); S.stat.von = v; S.stat.bis = b; }
@@ -1106,6 +1139,7 @@ document.addEventListener('change', async ev => {
     if (t.id === 'grund' && S.me) return kommentarSpeichern();
     if (t.name === 'teamBanner') { S.doc.teamBanner = t.value || null; await saveDoc({ teamBanner: t.value || fb.fs.deleteField() }); return; }
     if (t.dataset.aufgSet) { await aufgabeSetzen(t.dataset.aufgSet, { mid: t.value || null, erledigt: false }); render(); return dTermin(S.offenId); }
+    if (t.dataset.aufgFreiOk) { await aufgabeSetzen(t.dataset.aufgFreiOk, { erledigt: t.checked }); render(); return dAufgaben(); }
     if (t.dataset.aufgOk) { await aufgabeSetzen(t.dataset.aufgOk, { erledigt: t.checked }); render(); return dTermin(S.offenId); }
     if (t.dataset.set) { await saveAnt(S.offenId, t.dataset.set, { status: t.value || null }); render(); return dTermin(S.offenId); }
   } catch (e) { fehler(e); }
@@ -1162,6 +1196,11 @@ document.addEventListener('submit', async ev => {
       S.doc.aufgabenTypen = [...(S.doc.aufgabenTypen || []), { id: uid(), titel: f.titel.trim(), fuer: f.fuer, anzahl: Math.max(1, Math.min(10, Number(f.anzahl) || 1)) }];
       await saveDoc({ aufgabenTypen: S.doc.aufgabenTypen }); render(); return dAufgaben();
     }
+    if (ev.target.id === 'af1' && !f.ev) {
+      const id = `f${uid()}`, d = { evId: '', typ: 'frei', titel: f.titel.trim(), datum: heute, ...(f.frist ? { frist: f.frist } : {}), mid: f.wer || null, erledigt: false };
+      S.aufg[id] = d; await fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', id), d); render(); dlg.close();
+      return alert(`Aufgabe „${d.titel}“ ${d.mid ? 'für ' + nameVon(d.mid) + ' ' : ''}angelegt${d.frist ? `, Frist ${fmtDay(d.frist)}` : ''}.`);
+    }
     if (ev.target.id === 'af1') {
       const id = `${f.ev}__e${uid()}__0`, d = { evId: f.ev, typ: 'einzel', titel: f.titel.trim(), datum: alleTermine().find(x => x.id === f.ev)?.datum || heute, mid: f.wer || null, erledigt: false };
       S.aufg[id] = d; await fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', id), d); render();
@@ -1169,9 +1208,11 @@ document.addEventListener('submit', async ev => {
       return dTermin(f.ev);
     }
     if (ev.target.id === 'bf') {
-      const c = cent(f.betrag); if (!(c > 0)) return alert('Bitte einen Betrag größer 0 eingeben.');
-      await buche([{ mid: f.mid, art: f.art, betrag: ['zahlung', 'gutschrift'].includes(f.art) ? -c : c, text: f.text.trim(), datum: f.datum }]);
-      render(); return dKonto(f.mid);
+      const x = f.vorlage ? (S.kkonf.strafen || []).find(y => y.id === f.vorlage) : null, c = f.betrag?.trim() ? cent(f.betrag) : 0;
+      if (!(c > 0) && !x?.aufgabe) return alert('Bitte einen Betrag größer 0 eingeben.');
+      if (c > 0) await buche([{ mid: f.mid, art: f.art, betrag: ['zahlung', 'gutschrift'].includes(f.art) ? -c : c, text: f.text.trim(), datum: f.datum }]);
+      const auf = x?.aufgabe ? await strafAufgabe(x, f.mid) : '';
+      render(); dKonto(f.mid); if (auf) alert(`Aufgabe zugeteilt: ${auf}`); return;
     }
     if (ev.target.id === 'beif') {
       const c = cent(f.betrag), ps = new FormData(ev.target).getAll('p');
@@ -1181,8 +1222,9 @@ document.addEventListener('submit', async ev => {
       dlg.close(); return render();
     }
     if (ev.target.id === 'sf') {
-      const c = cent(f.betrag); if (!(c > 0)) return alert('Bitte einen Betrag größer 0 eingeben.');
-      await saveKonf({ strafen: [...(S.kkonf.strafen || []), { id: uid(), text: f.text.trim(), betrag: c }] }); render(); return dKatalog();
+      const c = f.betrag?.trim() ? cent(f.betrag) : 0, auf = (f.aufgabe || '').trim();
+      if (!(c >= 0) || (!c && !auf)) return alert('Bitte einen Betrag oder eine Folge-Aufgabe angeben.');
+      await saveKonf({ strafen: [...(S.kkonf.strafen || []), { id: uid(), text: f.text.trim(), betrag: c, ...(auf ? { aufgabe: auf, aufgabeWann: f.aufgabeWann, aufgabeTage: Math.max(1, Math.min(60, Number(f.aufgabeTage) || 7)) } : {}) }] }); render(); return dKatalog();
     }
     if (ev.target.id === 'kf') {
       const c = f.beitrag ? cent(f.beitrag) : null; if (f.beitrag && !(c > 0)) return alert('Beitrag bitte als Betrag, z. B. 10,00.');
@@ -1601,6 +1643,7 @@ async function dPush() {
 async function pushAn() {
   try {
     const wahl = Object.fromEntries(Object.keys(PUSH_ARTEN).map(k => [k, !!$(`#pushf [name=${k}]`)?.checked]));
+    const knopf = $('[data-act=push-an]'); if (knopf) { knopf.disabled = true; knopf.textContent = 'Wird gespeichert …'; }
     if (await Notification.requestPermission() !== 'granted') return dPush();
     const m = await import(FB + 'firebase-messaging.js');
     const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
@@ -1616,8 +1659,15 @@ async function pushAn() {
     if (alt && alt !== id) fb.fs.deleteDoc(fb.fs.doc(fb.db, 'push', alt)).catch(() => {});
     localStorage.setItem('wp-push-id', id); localStorage.setItem('wp-push-tag', heute);
     await dPush();
+    $('#dlg .hint')?.insertAdjacentHTML('beforebegin', '<div class="note ok">✓ Gespeichert. Zur Probe kommt gleich eine Test-Benachrichtigung.</div>');
+    reg.showNotification('WieselPlus', { body: 'Benachrichtigungen sind auf diesem Gerät aktiv ✓', icon: 'icons/ball-192.png', tag: 'wp-test' }).catch(() => {});
     if (!ziele.length) alert('Aktiviert. Du bist aber noch in keinem Team als Mitglied eingetragen, deshalb kommen noch keine Nachrichten.');
-  } catch (e) { console.error(e); alert('Benachrichtigungen konnten nicht aktiviert werden: ' + (e.code || e.message)); }
+  } catch (e) {
+    console.error(e);
+    const k = String(e.code || e.message || e);
+    alert('Benachrichtigungen konnten nicht aktiviert werden: ' + (/permission/i.test(k) ? 'keine Berechtigung in der Datenbank – die neuen Firestore-Regeln sind vermutlich noch nicht in Firebase eingefügt.' : k));
+    dPush();
+  }
 }
 async function pushAus() {
   const id = localStorage.getItem('wp-push-id');

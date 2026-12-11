@@ -137,7 +137,8 @@ service cloud.firestore {
       match /aufgaben/{a} {
         allow read: if darfSehen(t);
         allow delete: if trainer(t);
-        allow create: if trainer(t) || (hat(t)
+        // Kassenwart darf Straf-Aufgaben zuteilen (Strafenkatalog mit Folge-Aufgabe)
+        allow create: if trainer(t) || (kassenwart(t) && request.resource.data.typ == 'strafe') || (hat(t)
           && request.resource.data.mid == meinMid(t)
           && request.resource.data.keys().hasOnly(['evId', 'typ', 'titel', 'datum', 'mid', 'erledigt']));
         allow update: if trainer(t) || (hat(t)

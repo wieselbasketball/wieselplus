@@ -183,6 +183,10 @@ await T('Mitglied antwortet nicht auf eingeschränktes Extra (Tage)', setDoc(doc
 await T('Mitglied antwortet auf offenes Extra (Tage)', setDoc(doc(max, 'teams/1/extras/offen/tage/2026-12-20'), { a: { a: { status: 'y' } } }, { merge: true }), true);
 await T('Mitglied antwortet nicht für andere (Extra-Tage)', setDoc(doc(max, 'teams/1/extras/offen/tage/2026-12-20'), { a: { c: { status: 'y' } } }, { merge: true }), false);
 await T('Trainer liest eingeschränkte Extra-Tage', getDocs(collection(tom, 'teams/1/extras/geheim/tage')), true);
+// Straf-Aufgaben durch Kassenwart
+await T('Kassenwart teilt Straf-Aufgabe zu', setDoc(doc(kim, 'teams/1/aufgaben/fs1'), { evId: '', typ: 'strafe', titel: 'Bälle', datum: '2026-12-11', mid: 'b', erledigt: false }), true);
+await T('Kassenwart legt keine normale Aufgabe an', setDoc(doc(kim, 'teams/1/aufgaben/fs2'), { evId: '', typ: 'frei', titel: 'X', datum: '2026-12-11', mid: 'b', erledigt: false }), false);
+await T('Mitglied teilt keine Straf-Aufgabe zu', setDoc(doc(max, 'teams/1/aufgaben/fs3'), { evId: '', typ: 'strafe', titel: 'X', datum: '2026-12-11', mid: 'b', erledigt: false }), false);
 // Push-Geräte
 await T('Person speichert eigenes Push-Gerät', setDoc(doc(max, 'push/g1'), { email: 'max@x.de', token: 'abc', ziele: ['1:a'], erinnerung: true }), true);
 await T('Person liest eigenes Push-Gerät', getDoc(doc(max, 'push/g1')), true);

@@ -3,7 +3,7 @@
 // Firebase Cloud Messaging:
 //   - Erinnerung: Termin beginnt in den nächsten 24 Std. und die Person hat noch nicht geantwortet
 //   - Ausfall: Termin in den nächsten 7 Tagen fällt aus (an alle, die nicht abgesagt haben)
-//   - Aufgabe: dir wurde eine Aufgabe (nächste 14 Tage) zugeteilt
+//   - Aufgabe: dir wurde eine Aufgabe (nächste 14 Tage oder ohne Termin, auch aus Strafen) zugeteilt
 // Was verschickt wurde, steht in intern/pushlog-{team} (für die App nicht lesbar), damit nichts doppelt kommt.
 // Ohne Secret beendet sich das Skript ohne Fehler. TROCKEN=1: nichts senden/schreiben, nur ausgeben.
 import { readFileSync } from 'fs';
@@ -83,7 +83,7 @@ for (const team of teams) {
   const [xs, tm, au, bt, logDoc] = await Promise.all([
     db.collection(`teams/${tid}/extras`).get(),
     db.collection(`teams/${tid}/termine`).where('d', '>=', heute).where('d', '<=', plus(2)).get(),
-    db.collection(`teams/${tid}/aufgaben`).where('datum', '>=', heute).where('datum', '<=', plus(14)).get(),
+    db.collection(`teams/${tid}/aufgaben`).where('datum', '>=', plus(-2)).where('datum', '<=', plus(14)).get(),
     db.collection(`teams/${tid}/beitritte`).get(),
     db.doc(`intern/pushlog-${tid}`).get(),
   ]);
@@ -115,7 +115,9 @@ for (const team of teams) {
   au.forEach(d => {
     const a = d.data(); if (!a.mid || a.erledigt) return;
     const e = ts.find(x => x.id === a.evId);
-    neu.push({ key: `g:${d.id}:${a.mid}`, art: 'aufgaben', mid: a.mid, title: `${team.name}: Aufgabe für dich`, body: `${a.titel}${e ? ` · ${e.titel} ${kurz(e)}` : ` · ${kurz({ datum: a.datum })}`}`, url: url(a.evId), tag: d.id, still: erstLauf });
+    const body = a.evId ? `${a.titel}${e ? ` · ${e.titel} ${kurz(e)}` : ` · ${kurz({ datum: a.datum })}`}` : `${a.titel}${a.frist ? ` · bis ${kurz({ datum: a.frist })}` : ''}`;
+    neu.push({ key: `g:${d.id}:${a.mid}`, art: 'aufgaben', mid: a.mid, title: `${team.name}: ${a.typ === 'strafe' ? 'Strafe: Aufgabe für dich' : 'Aufgabe für dich'}`, body: body + (a.typ === 'strafe' && a.grund ? ` (${a.grund})` : ''),
+      url: a.evId ? url(a.evId) : `${BASIS}?team=${encodeURIComponent(team.slug)}#termine`, tag: d.id, still: erstLauf });
   });
   const offen = neu.filter(n => !log[n.key]);
   const merken = {};
