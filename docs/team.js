@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=20';
+import { firebaseConfig } from './firebase-config.js?v=21';
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
 const ASSISTR = 'http://assistr.weddinger-wiesel.de/'; // Coaching-Tool des Vereins, Link nur für Trainer // GitHub Pages von wieselbasketball/wiesel-spielplan
@@ -155,6 +155,8 @@ function rTermine() {
   <div class="bar"><label class="chip"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''}> Vergangene</label><span class="sp"></span>${S.me || S.admin ? '<button class="btn alt" data-act="zeitraum">Zeitraum zu-/absagen</button>' : ''} <button class="btn alt" data-act="kalender">Kalender</button>${S.admin ? ' <button class="btn alt" data-act="trainings">Trainingszeiten</button> <button class="btn alt" data-act="aufgaben">Aufgaben</button> <button class="btn alt" data-act="extra-neu">+ Extra</button>' : ''}</div>`;
   if (!S.me && !S.admin) h += `<div class="note">Deine E-Mail-Adresse ist noch keinem Spieler zugeordnet. Bitte den Trainer, sie bei dir im Kader einzutragen.</div>`;
   if (!S.me && S.admin) h += `<div class="note">Du bist in diesem Team noch nicht im Kader – deshalb siehst du keine Zu-/Absage- und Kommentar-Knöpfe. <button class="btn small" data-act="selbst">Mich in den Kader eintragen</button></div>`;
+  const ich = S.me && alleMitglieder().find(m => m.id === S.me);
+  if (ich?.banner) h = `<div class="banner">${esc(ich.banner)}</div>` + h;
   if (S.me && !S.vergangen) {
     const meine = alleTermine().filter(e => e.datum >= heute).flatMap(e => aufgabenVon(e).filter(a => a.mid === S.me && !a.erledigt).map(a => ({ a, e }))).slice(0, 5);
     if (meine.length) h += `<div class="note"><b>Deine Aufgaben:</b> ${meine.map(({ a, e }) => `<a href="#" data-ev="${esc(e.id)}" class="row-link">${fmtDay(e.datum)}: ${esc(a.titel)}</a>`).join(' · ')}</div>`;
@@ -645,6 +647,7 @@ function dMitglied(id, vorlage = null) {
     <label class="w">E-Mail für den Login (optional)<input name="email" type="email" value="${esc(z?.email)}" placeholder="z. B. name@gmail.com"></label>
     <label class="w chk"><input type="checkbox" name="trainer"${z?.rolle === 'trainer' ? ' checked' : ''}> darf das Team bearbeiten (Trainer-Rechte)</label>
     <label class="w chk"><input type="checkbox" name="kasse"${z?.kasse ? ' checked' : ''}> verwaltet die Mannschaftskasse (Kassenwart, braucht E-Mail)</label>
+    <label class="w">Persönlicher Banner (optional, sieht nur diese Person)<input name="banner" maxlength="80" value="${esc(m.banner || '')}" placeholder="z. B. Danke fürs Trikotwaschen!"></label>
     ${m.id ? `<label class="w chk"><input type="checkbox" name="inaktiv"${m.inaktiv ? ' checked' : ''}> inaktiv (taucht nicht mehr in Listen auf, Statistik bleibt)</label>` : ''}
     <div class="w"><button class="btn">Speichern</button></div>
     <input type="hidden" name="mid" value="${esc(m.id)}"></form>
@@ -770,7 +773,7 @@ document.addEventListener('submit', async ev => {
   const f = Object.fromEntries(new FormData(ev.target));
   try {
     if (ev.target.id === 'mf') {
-      const m = { id: f.mid || uid(), name: f.name.trim(), nr: f.nr.trim(), rolle: f.rolle, ...(f.inaktiv ? { inaktiv: true } : {}) };
+      const m = { id: f.mid || uid(), name: f.name.trim(), nr: f.nr.trim(), rolle: f.rolle, ...(f.inaktiv ? { inaktiv: true } : {}), ...(f.banner?.trim() ? { banner: f.banner.trim() } : {}) };
       S.doc.mitglieder = [...alleMitglieder().filter(x => x.id !== m.id).map(({ perLink, ...x }) => x), m];
       // Kader, Teamzugang und „Meine Teams“ der Person in einem Schritt speichern
       const { doc, writeBatch } = fb.fs, b = writeBatch(fb.db);

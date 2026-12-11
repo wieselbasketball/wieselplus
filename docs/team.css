@@ -115,3 +115,4 @@ table.qt td,table.qt th{white-space:nowrap}
 .scroll{overflow-x:auto}
 tr.ich td{background:#ffe3e7} tr.ich td:first-child{box-shadow:inset 4px 0 0 var(--red)}
 .du{font-size:11px;background:var(--red);color:#fff;border-radius:4px;padding:1px 5px;vertical-align:1px}
+.banner{background:linear-gradient(90deg,#d0102b,#111);color:#fff;font:800 22px/1.2 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.5px;text-align:center;padding:12px;border-radius:10px;margin-bottom:12px}
