@@ -1,8 +1,9 @@
-name: Teams und Trainingszeiten abrufen
+name: Teams, Trainings und Kampfgericht abrufen
 
 on:
   schedule:
-    - cron: '41 4 * * *'   # täglich 04:41 UTC (nach dem Spielplan-Abruf in wiesel-spielplan)
+    - cron: '41 4 * * *'      # täglich 04:41 UTC (nach dem Spielplan-Abruf in wiesel-spielplan)
+    - cron: '17 6-21/2 * * *' # tagsüber alle 2 Stunden (Kampfgericht-Einteilung ändert sich öfter)
   workflow_dispatch: {}        # manuell startbar unter „Actions“
 
 permissions:
@@ -22,9 +23,14 @@ jobs:
         with:
           node-version: 20
       - run: node sync.mjs
+      - run: node kg.mjs
+        env:
+          KG_PASSWORT: ${{ secrets.KG_PASSWORT }}
       - name: Änderungen committen
         run: |
           git config user.name "wieselplus-bot"
           git config user.email "actions@users.noreply.github.com"
           git add docs/data
-          git diff --cached --quiet || (git commit -m "Teams und Trainingszeiten aktualisiert" && git push)
+          git diff --cached --quiet && exit 0
+          git commit -m "Teams, Trainings und Kampfgericht aktualisiert"
+          git pull --rebase origin main && git push

@@ -4,5 +4,10 @@
   "hallenAlias": {
     "Herbert-Hoover-Oberschule": "Wiesenstraße"
   },
-  "teamsApi": "https://weddinger-wiesel.de/wp-json/wiesel/v1/teams"
+  "teamsApi": "https://weddinger-wiesel.de/wp-json/wiesel/v1/teams",
+  "kampfgericht": {
+    "projectId": "wiesel-spielplan",
+    "apiKey": "AIzaSyC6p1J8JneGPiHl6gwydS822K2OMb0i8-s",
+    "email": "spielplan@weddinger-wiesel.de"
+  }
 }

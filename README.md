@@ -12,6 +12,10 @@ Läuft als GitHub-Pages-Seite unter `https://wieselbasketball.github.io/wieselpl
   und schreibt `docs/data/teams.json`: Kürzel, Name, DBB-Team-ID und Trainingszeiten jedes aktiven Teams. Teams ohne DBB-ID (Freizeit, Kitasport) haben nur Trainings.
   Zusätzliche Trainings und Ausfälle trägt der Trainer in der App ein.
 
+- **Extras**: Kampfgericht-Dienste des Teams kommen aus dem Spielplan-Portal (`kg.mjs`, nur lesend, tagsüber alle 2 Stunden → `docs/data/kg.json`).
+  Dafür braucht das Repo das Secret `KG_PASSWORT` (Passwort des Lese-Kontos `spielplan@weddinger-wiesel.de`). Dazu kommen eigene Extra-Termine der Trainer (Teamabend, Turnier …).
+  Termine lassen sich nach Spiele / Training / Extras filtern, die Statistik ebenso.
+
 ## Einstieg, Logins und Rollen
 Alle nutzen dieselbe Adresse `…/wieselplus/` und melden sich selbst an: **mit Google** oder **mit E-Mail und Passwort** (die E-Mail muss einmal per Link bestätigt werden).
 Danach erscheint **„Meine Teams“** mit einer gemeinsamen Terminliste der nächsten drei Wochen (direkt zu-/absagen). Wer nur in einem Team ist, landet direkt dort.

@@ -89,3 +89,7 @@ tr.ich td { background:#fff5f6; font-weight:600; }
 .f textarea { font:inherit; font-size:16px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; width:100%; resize:vertical; }
 .f .saved { font-size:12px; color:var(--green); font-weight:400; min-height:14px; }
 .grp .row .hint { font-style:italic; }
+.ev.ex { border-left-color:#7c3aed; } .badge.ex { background:#7c3aed; }
+.bar.arten { gap:6px; margin-bottom:8px; }
+.bar.arten .chip { font:inherit; font-size:15px; cursor:pointer; }
+.bar.arten .chip.on { border-color:var(--red); background:var(--red); color:#fff; font-weight:600; }

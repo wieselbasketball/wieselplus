@@ -8,7 +8,7 @@
 //   teams/{teamId}                                   { mitglieder:[{id,name,nr,rolle,inaktiv?}], trainings:[…], ausfall:{eventId:true} }
 //   teams/{teamId}/zugang/{email}                    { email, rolle:'trainer'|'mitglied', mitglied:<mitgliedId> }
 //   teams/{teamId}/antworten/{eventId__mitgliedId}   { status:'y'|'n'|'m', grund (= Kommentar zur Antwort) }
-import { firebaseConfig } from './firebase-config.js?v=11';
+import { firebaseConfig } from './firebase-config.js?v=12';
 
 const SPIELPLAN = '/wiesel-spielplan/data/'; // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -28,7 +28,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString('de-DE'
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { stat: { preset: 'saison', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, me: '', admin: false, vergangen: false, offenId: null };
+const S = { kg: {}, art: 'alle', stat: { preset: 'saison', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, me: '', admin: false, vergangen: false, offenId: null };
 let fb = null;
 
 // ---------- Termine ----------
@@ -53,7 +53,19 @@ function trainingTermine(c = S) {
   }
   return out;
 }
-const alleTermine = (c = S) => [...spielTermine(c), ...trainingTermine(c)].sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
+// Extras: Kampfgericht-Dienste des Teams (aus dem Spielplan-Portal, data/kg.json) + eigene Extra-Termine des Trainers
+function extraTermine(c = S) {
+  const out = [], name = c.teamName ?? S.team?.name;
+  for (const s of S.alleSpiele || []) {
+    if (!s.heimspiel || !name || S.kg[s.id] !== name) continue;
+    out.push({ id: 'k' + s.id, typ: 'extra', art: 'kg', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit,
+      titel: `Kampfgericht: ${s.heim} – ${s.gast}`, ort: s.halle, adresse: s.adresse, liga: s.liga, spielVon: s.cpName || s.team, abgesagt: s.abgesagt || s.verzicht });
+  }
+  for (const x of c.doc.extras || []) out.push({ ...x, typ: 'extra', art: 'eigen', abgesagt: !!c.doc.ausfall?.[x.id] });
+  return out;
+}
+const passtArt = (e, art) => !art || art === 'alle' || e.typ === art;
+const alleTermine = (c = S) => [...spielTermine(c), ...trainingTermine(c), ...extraTermine(c)].sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
 // Kader = vom Trainer gepflegte Liste + per Einladungslink Beigetretene (bis der Trainer sie bearbeitet)
 const alleMitglieder = () => {
   const ids = new Set(S.doc.mitglieder.map(m => m.id));
@@ -87,9 +99,11 @@ function render() {
 }
 
 function rTermine() {
-  const liste = alleTermine().filter(e => S.vergangen ? e.datum < heute : e.datum >= heute);
+  const liste = alleTermine().filter(e => (S.vergangen ? e.datum < heute : e.datum >= heute) && passtArt(e, S.art));
   if (S.vergangen) liste.reverse();
-  let h = `<div class="bar"><label class="chip"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''}> Vergangene</label><span class="sp"></span>${S.me || S.admin ? '<button class="btn alt" data-act="zeitraum">Zeitraum zu-/absagen</button>' : ''}${S.admin ? ' <button class="btn alt" data-act="trainings">Trainingszeiten</button>' : ''}</div>`;
+  const arten = { alle: 'Alle', spiel: 'Spiele', training: 'Training', extra: 'Extras' };
+  let h = `<div class="bar arten">${Object.entries(arten).map(([k, t]) => `<button class="chip${(S.art || 'alle') === k ? ' on' : ''}" data-art="${k}">${t}</button>`).join('')}</div>
+  <div class="bar"><label class="chip"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''}> Vergangene</label><span class="sp"></span>${S.me || S.admin ? '<button class="btn alt" data-act="zeitraum">Zeitraum zu-/absagen</button>' : ''}${S.admin ? ' <button class="btn alt" data-act="trainings">Trainingszeiten</button> <button class="btn alt" data-act="extra-neu">+ Extra</button>' : ''}</div>`;
   if (!S.me && !S.admin) h += `<div class="note">Deine E-Mail-Adresse ist noch keinem Spieler zugeordnet. Bitte den Trainer, sie bei dir im Kader einzutragen.</div>`;
   if (!S.me && S.admin) h += `<div class="note">Du bist in diesem Team noch nicht im Kader – deshalb siehst du keine Zu-/Absage- und Kommentar-Knöpfe. <button class="btn small" data-act="selbst">Mich in den Kader eintragen</button></div>`;
   if (!aktive().length) h += `<div class="note">Noch kein Kader angelegt. ${S.admin ? 'Unter „Kader“ Spieler hinzufügen.' : 'Das macht der Trainer.'}</div>`;
@@ -98,14 +112,14 @@ function rTermine() {
   for (const e of liste.slice(0, 80)) {
     if (e.datum !== tag) { h += `<h2 class="day${e.datum === heute ? ' today' : ''}">${fmtDay(e.datum)}${e.datum === heute ? ' · heute' : ''}</h2>`; tag = e.datum; }
     const c = zaehle(e), myA = S.me ? ant(e.id, S.me) || {} : {}, my = myA.status;
-    const kl = e.typ === 'training' ? 'tr' : e.heimspiel ? '' : 'aus';
-    const badge = e.typ === 'training' ? 'Training' : e.heimspiel ? 'Heim' : 'Auswärts';
+    const kl = e.typ === 'training' ? 'tr' : e.typ === 'extra' ? 'ex' : e.heimspiel ? '' : 'aus';
+    const badge = e.typ === 'training' ? 'Training' : e.typ === 'extra' ? (e.art === 'kg' ? 'Kampfgericht' : 'Extra') : e.heimspiel ? 'Heim' : 'Auswärts';
     const m = maps(e.ort, e.adresse);
     const ort = offen(e.ort) ? 'Halle noch offen' : m ? `<a href="${m}" target="_blank" rel="noopener">${esc(e.ort)}</a>` : esc(e.ort);
     h += `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-ev="${e.id}">
       <div class="time">${esc(e.von || 'offen')}</div>
-      <div class="match"><span class="badge ${kl}">${badge}</span>${esc(e.titel)}${e.ergebnis ? ` <b>${esc(e.ergebnis)}</b>` : ''}${e.abgesagt ? ' (fällt aus)' : ''}</div>
-      <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : `${esc(e.liga ?? '')} · ${ort}`}</div>
+      <div class="match"><span class="badge ${kl}">${badge}</span>${esc(e.art === 'kg' ? e.titel.replace(/^Kampfgericht: /, '') : e.titel)}${e.ergebnis ? ` <b>${esc(e.ergebnis)}</b>` : ''}${e.abgesagt ? ' (fällt aus)' : ''}</div>
+      <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : e.typ === 'extra' ? [e.art === 'kg' ? `Spiel von ${esc(e.spielVon)}` : e.bis ? `bis ${esc(e.bis)}` : '', e.ort ? ort : ''].filter(Boolean).join(' · ') : `${esc(e.liga ?? '')} · ${ort}`}</div>
       <div class="cnt"><span class="y">${c.y}</span><span class="m">${c.m}</span><span class="n">${c.n}</span><span class="o">${c.o}</span></div>
       ${S.me && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}">${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : ' Kommentar'}</button></div>${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}
     </div>`;
@@ -135,7 +149,7 @@ function statZeitraum() {
 }
 function rStatistik() {
   const f = S.stat, [von, bis] = statZeitraum();
-  const ev = alleTermine().filter(e => !e.abgesagt && e.datum >= von && e.datum <= bis && (f.art === 'alle' || (f.art === 'training') === (e.typ === 'training')));
+  const ev = alleTermine().filter(e => !e.abgesagt && e.datum >= von && e.datum <= bis && passtArt(e, f.art));
   const personen = f.person ? aktive().filter(m => m.id === f.person) : aktive();
   const rows = personen.map(m => {
     const r = { m, y: 0, m_: 0, n: 0, o: 0 };
@@ -151,7 +165,7 @@ function rStatistik() {
   let h = `<div class="filters statf">
     ${sel('st-preset', STAT_PRESETS, f.preset)}
     ${f.preset === 'frei' ? `<input type="date" id="st-von" value="${esc(von)}"><input type="date" id="st-bis" value="${esc(bis)}">` : ''}
-    ${sel('st-art', { alle: 'alle Termine', training: 'nur Trainings', spiel: 'nur Spiele' }, f.art)}
+    ${sel('st-art', { alle: 'alle Termine', spiel: 'nur Spiele', training: 'nur Trainings', extra: 'nur Extras' }, f.art)}
     ${sel('st-person', { '': 'alle Personen', ...Object.fromEntries(aktive().map(m => [m.id, m.name])) }, f.person)}
   </div>
   <div class="count">${fmtDay(von)} bis ${fmtDay(bis)} · ${ev.length} Termine${zukunft ? `, davon ${zukunft} in der Zukunft (zählen mit den bisherigen Antworten)` : ''}</div>
@@ -191,23 +205,26 @@ function dTermin(id) {
   const info = [
     ['Wann', `${fmtDay(e.datum)}, ${esc(e.von || 'Zeit offen')}${e.bis ? '–' + esc(e.bis) : ''} Uhr`],
     ['Wo', offen(e.ort) ? 'Halle noch offen' : `${mp ? `<a href="${mp}" target="_blank" rel="noopener">${esc(e.ort)}</a>` : esc(e.ort)}${e.adresse ? `<br><span class="hint">${esc(e.adresse)}</span>` : ''}`],
+    ...(e.art === 'kg' ? [['Dienst', `Kampfgericht beim Heimspiel von <b>${esc(e.spielVon)}</b> (${esc(e.liga ?? '')})`]] : []),
+    ...(e.art === 'eigen' && e.info ? [['Info', esc(e.info).replace(/\n/g, '<br>')]] : []),
     ...(e.typ === 'spiel' ? [['Spiel', `${e.heimspiel ? 'Heimspiel' : 'Auswärtsspiel'}${e.ergebnis ? ` · Ergebnis <b>${esc(e.ergebnis)}</b>` : ''}`], ['Liga', `${esc(e.liga ?? '')}${e.spieltag ? ` · ${esc(e.spieltag)}. Spieltag` : ''}${e.spielNr ? ` · Nr. ${esc(e.spielNr)}` : ''}`]] : []),
     ['Status', e.abgesagt ? '<b>fällt aus</b>' : `<span class="cnt" style="display:inline-flex"><span class="y">${c.y} Zusagen</span><span class="m">${c.m} vielleicht</span><span class="n">${c.n} Absagen</span><span class="o">${c.o} offen</span></span>`],
   ];
-  zeige(e.typ === 'training' ? `Training ${e.ort || ''}` : e.titel, `
+  zeige(e.typ === 'training' ? `Training ${e.ort || ''}` : e.titel, `${e.art === 'kg' ? '<div class="hint">Kampfgericht-Einteilung automatisch aus dem Spielplan-Portal.</div>' : ''}
     <table class="info">${info.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>
     ${e.typ === 'spiel' ? '<div class="hint" style="margin-top:6px">Spieldaten automatisch von basketball-bund.net.</div>' : ''}
     ${e.typ === 'training' && e.spielAmTag ? '<div class="note" style="margin-top:8px">An diesem Tag ist auch ein Spiel.</div>' : ''}
     ${my && !e.abgesagt && !verg ? `<div class="f" style="margin-top:12px"><label class="w">Meine Antwort<span class="mine" style="margin:0">${['y', 'm', 'n'].map(s => `<button class="${s}${my.status === s ? ' on' : ''}" data-rs="${s}" data-ev="${id}">${ST[s]}</button>`).join('')}</span></label>
       <label class="w">Kommentar zu meiner Antwort (optional)<textarea id="grund" rows="2" maxlength="200" placeholder="z. B. komme 15 Min. später, krank, bringe Bälle mit">${esc(my.grund)}</textarea><span class="saved" id="grund-ok"></span></label></div>` : ''}
     ${S.admin && e.typ === 'training' ? `<p><button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Training findet doch statt' : 'Training fällt aus'}</button></p>` : ''}
+    ${S.admin && e.art === 'eigen' ? `<p><button class="btn alt small" data-act="extra-bearb" data-id="${esc(e.id)}">Bearbeiten</button> <button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Findet doch statt' : 'Fällt aus'}</button> <button class="btn alt small" data-act="extra-weg" data-id="${esc(e.id)}">Löschen</button></p>` : ''}
     ${grp('y', 'Zusagen')}${grp('m', 'Vielleicht')}${grp('n', 'Absagen')}${grp('o', 'Keine Antwort')}`);
 }
 
 // Für einen Zeitraum zu- oder absagen (z. B. Urlaub): setzt die Antwort für alle Termine darin
 function zeitraumTermine(f) {
   return alleTermine().filter(e => !e.abgesagt && e.datum >= heute && e.datum >= f.von && e.datum <= f.bis
-    && (f.art === 'alle' || (f.art === 'training') === (e.typ === 'training')));
+    && passtArt(e, f.art));
 }
 function dZeitraum() {
   const fuer = S.admin ? aktive() : aktive().filter(m => m.id === S.me);
@@ -215,7 +232,7 @@ function dZeitraum() {
     ${S.admin ? `<label class="w">Für<select name="mid">${fuer.map(m => `<option value="${esc(m.id)}"${m.id === S.me ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>` : `<input type="hidden" name="mid" value="${esc(S.me)}">`}
     <label>von<input type="date" name="von" required value="${heute}" min="${heute}"></label>
     <label>bis<input type="date" name="bis" required min="${heute}"></label>
-    <label>Termine<select name="art"><option value="alle">alle</option><option value="training">nur Trainings</option><option value="spiel">nur Spiele</option></select></label>
+    <label>Termine<select name="art"><option value="alle">alle</option><option value="spiel">nur Spiele</option><option value="training">nur Trainings</option><option value="extra">nur Extras</option></select></label>
     <label>Antwort<select name="status"><option value="n">Absage</option><option value="y">Zusage</option><option value="m">Vielleicht</option></select></label>
     <label class="w">Kommentar (optional)<input name="grund" maxlength="200" placeholder="z. B. Urlaub"></label>
     <div class="w hint" id="zf-info">Zeitraum wählen.</div>
@@ -235,6 +252,19 @@ async function speichereZeitraum(f) {
   }
   await b.commit();
   return liste.length;
+}
+
+function dExtra(id) {
+  const x = (S.doc.extras || []).find(y => y.id === id) || { id: '', titel: '', datum: heute, von: '', bis: '', ort: '', info: '' };
+  zeige(id ? 'Extra bearbeiten' : 'Neuer Extra-Termin', `<form id="xf" class="f">
+    <label class="w">Titel<input name="titel" required maxlength="80" value="${esc(x.titel)}" placeholder="z. B. Teamabend, Turnier, Kampfgericht-Schulung"></label>
+    <label>Datum<input type="date" name="datum" required value="${esc(x.datum)}"></label>
+    <label>Ort<input name="ort" maxlength="80" value="${esc(x.ort)}"></label>
+    <label>von<input type="time" name="von" value="${esc(x.von)}"></label>
+    <label>bis<input type="time" name="bis" value="${esc(x.bis)}"></label>
+    <label class="w">Info (optional)<textarea name="info" rows="3" maxlength="500">${esc(x.info)}</textarea></label>
+    <input type="hidden" name="xid" value="${esc(x.id)}">
+    <div class="w"><button class="btn">Speichern</button></div></form>`);
 }
 
 const zugVon = mId => Object.values(S.zug).find(z => z.mitglied === mId);
@@ -297,6 +327,10 @@ document.addEventListener('click', async ev => {
     if (a === 'selbst') return dMitglied('', { name: fb.authObj.currentUser?.displayName || '', email: S.email, trainer: true, rolle: S.istAdmin ? 'Trainer' : 'Spieler' });
     if (a === 'einladen') return dEinladung();
     if (a === 'zeitraum') return dZeitraum();
+    if (a === 'extra-neu') return dExtra('');
+    if (a === 'extra-bearb') return dExtra(t.dataset.id);
+    if (a === 'extra-weg') { if (!confirm('Extra-Termin löschen?')) return; S.doc.extras = (S.doc.extras || []).filter(x => x.id !== t.dataset.id); await saveDoc({ extras: S.doc.extras }); dlg.close(); return render(); }
+    if (t.dataset.art) { S.art = t.dataset.art; return render(); }
     if (a === 'link-neu') return neueEinladung(Number(t.dataset.tage));
     if (a === 'link-aus') { await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'einladungen', t.dataset.code), { aktiv: false }); return; }
     if (a === 'link-kopieren') { await navigator.clipboard.writeText(t.dataset.url); t.textContent = 'Kopiert ✓'; return; }
@@ -364,6 +398,11 @@ document.addEventListener('submit', async ev => {
       const n = await speichereZeitraum(f);
       dlg.close(); render();
       if (!n) alert('Im gewählten Zeitraum gibt es keine Termine.');
+    }
+    if (ev.target.id === 'xf') {
+      const x = { id: f.xid || 'x' + uid(), titel: f.titel.trim(), datum: f.datum, von: f.von, bis: f.bis, ort: f.ort.trim(), info: f.info.trim() };
+      S.doc.extras = [...(S.doc.extras || []).filter(y => y.id !== x.id), x].sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
+      await saveDoc({ extras: S.doc.extras }); dlg.close(); render();
     }
     if (ev.target.id === 'tf') {
       const tr = { id: uid(), tag: Number(f.tag), von: f.von, bis: f.bis, halle: f.halle.trim(), ...(f.ab ? { ab: f.ab } : {}), ...(f.bis_datum ? { bis_datum: f.bis_datum } : {}) };
@@ -448,7 +487,7 @@ function uebersichtAbo() {
     for (const id of Object.keys(S.meine)) {
       if (S.uebersicht[id] || !teamVon(id)) continue;
       const t = teamVon(id), o = S.uebersicht[id] = { t, doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, unsubs: [],
-        spiele: S.alleSpiele.filter(s => String(s.teamId) === id), offiziell: offizielleTrainings(t) };
+        spiele: S.alleSpiele.filter(s => String(s.teamId) === id), offiziell: offizielleTrainings(t), teamName: t.name };
       o.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', id), d2 => { o.doc = { ...o.doc, ...(d2.data() || {}) }; showUebersicht(); }, e => console.warn(id, e.code)));
       o.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', id, 'antworten'), snap => { o.ant = {}; snap.forEach(x => { o.ant[x.id] = x.data(); }); showUebersicht(); }, e => console.warn(id, e.code)));
     }
@@ -484,11 +523,11 @@ function showUebersicht() {
     let tag = '';
     for (const e of liste) {
       if (e.datum !== tag) { h += `<h3 class="hall">${fmtDay(e.datum)}${e.datum === heute ? ' · heute' : ''}</h3>`; tag = e.datum; }
-      const kl = e.typ === 'training' ? 'tr' : e.heimspiel ? '' : 'aus';
+      const kl = e.typ === 'training' ? 'tr' : e.typ === 'extra' ? 'ex' : e.heimspiel ? '' : 'aus';
       h += `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-geh="${esc(e.team.slug)}" data-eid="${esc(e.id)}">
         <div class="time">${esc(e.von || 'offen')}</div>
         <div class="match"><span class="badge ${kl}">${esc(e.team.name)}</span>${e.typ === 'training' ? 'Training · ' : ''}${esc(e.titel)}${e.abgesagt ? ' (fällt aus)' : ''}</div>
-        <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : esc(e.liga ?? '') + (e.ort ? ' · ' + esc(offen(e.ort) ? 'Halle offen' : e.ort) : '')}</div>
+        <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : e.typ === 'extra' ? esc(e.ort ?? '') : esc(e.liga ?? '') + (e.ort ? ' · ' + esc(offen(e.ort) ? 'Halle offen' : e.ort) : '')}</div>
         ${e.mid && !e.abgesagt ? `<div class="mine">${['y', 'm', 'n'].map(x => `<button class="${x}${e.my === x ? ' on' : ''}" data-urs="${x}" data-team="${e.teamId}" data-ev="${e.id}" data-mid="${esc(e.mid)}">${ST[x]}</button>`).join('')}</div>` : ''}
       </div>`;
     }
@@ -634,6 +673,8 @@ async function start() {
   const wahl = (QS.get('team') || '').toLowerCase();
   S.team = S.teams.find(t => t.slug === wahl || String(t.teamId) === wahl) || null;
   S.alleSpiele = sp.spiele;
+  // Kampfgericht-Einteilung (optional, vom täglichen Abruf aus dem Spielplan-Portal)
+  S.kg = await fetch('data/kg.json?t=' + Date.now()).then(r => r.ok ? r.json() : {}).then(d => d.kg || {}).catch(() => ({}));
   if (S.team) {
     TEAM = String(S.team.teamId);
     S.spiele = sp.spiele.filter(s => String(s.teamId) === TEAM);
