@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=23';
+import { firebaseConfig } from './firebase-config.js?v=24';
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
 const ASSISTR = 'http://assistr.weddinger-wiesel.de/'; // Coaching-Tool des Vereins, Link nur für Trainer // GitHub Pages von wieselbasketball/wiesel-spielplan
@@ -129,7 +129,7 @@ function zaehle(e) {
 }
 
 // ---------- Anzeige ----------
-const view = () => location.hash.startsWith('#termin=') ? 'termine' : ['termine', 'kader', 'kasse', 'statistik'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'termine';
+const view = () => location.hash.startsWith('#termin=') ? 'termine' : ['termine', 'kader', 'kasse', 'erfolge', 'statistik'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'termine';
 function render() {
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view()));
   const z = S.zug[S.email];
@@ -139,7 +139,7 @@ function render() {
   S.me = z?.mitglied && alleMitglieder().some(m => m.id === z.mitglied) ? z.mitglied : '';
   $('#wer').textContent = S.me ? alleMitglieder().find(m => m.id === S.me).name : S.istAdmin ? 'Admin' : S.admin ? 'Trainer' : '';
   setzeKopfBild();
-  $('#app').innerHTML = { termine: rTermine, kader: rKader, kasse: rKasse, statistik: rStatistik }[view()]();
+  $('#app').innerHTML = { termine: rTermine, kader: rKader, kasse: rKasse, erfolge: rErfolge, statistik: rStatistik }[view()]();
   // Direktlink auf einen Termin (z. B. aus „Meine Teams“): #termin=<id>
   if (location.hash.startsWith('#termin=') && !dlg.open && S.doc.geladen) {
     const id = decodeURIComponent(location.hash.slice(8)), da = alleTermine().some(e => e.id === id);
@@ -299,7 +299,7 @@ function rStatistik() {
   const zukunft = ev.filter(e => e.datum >= heute).length;
   rows.sort((a, b) => b.y - a.y || a.n - b.n || a.m.name.localeCompare(b.m.name));
   const sel = (id, opts, v) => `<select id="${id}">${Object.entries(opts).map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-  let h = erfolgeBlock() + quotenBlock() + `${(S.doc.quotenRegeln || []).length || S.admin ? '<h2 class="day">Zu- und Absagen</h2>' : ''}<div class="filters statf">
+  let h = quotenBlock() + `${(S.doc.quotenRegeln || []).length || S.admin ? '<h2 class="day">Zu- und Absagen</h2>' : ''}<div class="filters statf">
     ${sel('st-preset', STAT_PRESETS, f.preset)}
     ${f.preset === 'frei' ? `<input type="date" id="st-von" value="${esc(von)}"><input type="date" id="st-bis" value="${esc(bis)}">` : ''}
     ${sel('st-art', { alle: 'alle Termine', spiel: 'nur Spiele', training: 'nur Trainings', extra: 'nur Extras' }, f.art)}
@@ -438,26 +438,38 @@ async function bildSpeichern(daten) {
 
 // ---------- Erfolge (Gamification) ----------
 // Alles aus den Zusagen berechnet, nichts extra gespeichert.
-function erfolge(mid) {
+// Abzeichen: im Team-Dokument abzeichen [{id, icon, name, art, wert, aus?}] – fehlt die Liste, gelten die Standard-Abzeichen.
+const ABZ_ARTEN = {
+  serie: ['Trainings in Folge zugesagt (Rekord)', 'Anzahl'], serieJetzt: ['Trainings in Folge zugesagt (aktuell)', 'Anzahl'],
+  trainings: ['Trainings zugesagt in der Saison', 'Anzahl'], spiele: ['Spiele zugesagt in der Saison', 'Anzahl'], termine: ['Termine insgesamt zugesagt', 'Anzahl'],
+  quote: ['Trainingsquote der letzten 4 Wochen', '%'], aufgaben: ['Aufgaben erledigt', 'Anzahl'], bereit: ['alle Termine der nächsten Tage beantwortet', 'Tage'],
+};
+const ABZ_STANDARD = [
+  { id: 's5', icon: '🔥', name: 'Heiß gelaufen', art: 'serie', wert: 5 }, { id: 's10', icon: '⚡', name: 'Nicht zu stoppen', art: 'serie', wert: 10 },
+  { id: 't10', icon: '🏀', name: 'Trainingsfleißig', art: 'trainings', wert: 10 }, { id: 't25', icon: '💪', name: 'Hallen-Inventar', art: 'trainings', wert: 25 },
+  { id: 'g5', icon: '🏆', name: 'Matchday', art: 'spiele', wert: 5 }, { id: 'q90', icon: '🎯', name: 'Dauerbrenner', art: 'quote', wert: 90 },
+  { id: 'a1', icon: '🤝', name: 'Teamplayer', art: 'aufgaben', wert: 1 }, { id: 'a5', icon: '🧺', name: 'Mannschaftsdienst', art: 'aufgaben', wert: 5 },
+  { id: 'b14', icon: '📅', name: 'Immer bereit', art: 'bereit', wert: 14 },
+];
+const abzListe = () => S.doc.abzeichen || ABZ_STANDARD;
+const abzText = a => { const [t, e] = ABZ_ARTEN[a.art] || ['', '']; return a.art === 'bereit' ? `alle Termine der nächsten ${a.wert} Tage beantwortet` : a.art === 'quote' ? `mind. ${a.wert} % Trainingsquote (4 Wochen)` : `${a.wert} ${t.replace(/ \(.*\)/, '')}`; };
+function werte(mid) {
   const verg = alleTermine().filter(e => !e.abgesagt && e.datum < heute && fuer(e, mid));
   const tr = verg.filter(e => e.typ === 'training'), ja = e => ant(e.id, mid)?.status === 'y';
-  let serie = 0; for (let i = tr.length - 1; i >= 0 && ja(tr[i]); i--) serie++;
-  let best = 0, cur = 0; for (const e of tr) { cur = ja(e) ? cur + 1 : 0; best = Math.max(best, cur); }
-  const trJa = tr.filter(ja).length, spJa = verg.filter(e => e.typ === 'spiel' && ja(e)).length;
-  const aufg = Object.values(S.aufg).filter(a => a.mid === mid && a.erledigt).length;
-  const bald = alleTermine().filter(e => !e.abgesagt && e.datum >= heute && e.datum <= plusTage(14) && fuer(e, mid));
-  const allesBeantwortet = bald.length > 0 && bald.every(e => ant(e.id, mid)?.status);
-  const abz = [
-    ['🔥', 'Heiß gelaufen', '5 Trainings in Folge', best >= 5],
-    ['⚡', 'Nicht zu stoppen', '10 Trainings in Folge', best >= 10],
-    ['🏀', 'Trainingsfleißig', '10 Trainings zugesagt', trJa >= 10],
-    ['💪', 'Hallen-Inventar', '25 Trainings zugesagt', trJa >= 25],
-    ['🏆', 'Matchday', '5 Spiele zugesagt', spJa >= 5],
-    ['🤝', 'Teamplayer', 'eine Aufgabe erledigt', aufg >= 1],
-    ['🧺', 'Mannschaftsdienst', '5 Aufgaben erledigt', aufg >= 5],
-    ['📅', 'Immer bereit', 'alle Termine der nächsten 2 Wochen beantwortet', allesBeantwortet],
-  ].map(([icon, name, text, ok]) => ({ icon, name, text, ok }));
-  return { serie, best, trJa, abz };
+  let serieJetzt = 0; for (let i = tr.length - 1; i >= 0 && ja(tr[i]); i--) serieJetzt++;
+  let serie = 0, cur = 0; for (const e of tr) { cur = ja(e) ? cur + 1 : 0; serie = Math.max(serie, cur); }
+  const tr4 = tr.filter(e => e.datum >= plusTage(-28));
+  return { serieJetzt, serie, trainings: tr.filter(ja).length, spiele: verg.filter(e => e.typ === 'spiel' && ja(e)).length, termine: verg.filter(ja).length,
+    quote: tr4.length ? Math.round(100 * tr4.filter(ja).length / tr4.length) : 0, aufgaben: Object.values(S.aufg).filter(a => a.mid === mid && a.erledigt).length,
+    bereitBis: (tage => { const b = alleTermine().filter(e => !e.abgesagt && e.datum >= heute && e.datum <= plusTage(tage) && fuer(e, mid)); return b.length > 0 && b.every(e => ant(e.id, mid)?.status); }) };
+}
+function erfolge(mid) {
+  const w = werte(mid);
+  const abz = abzListe().filter(a => !a.aus).map(a => {
+    const ist = a.art === 'bereit' ? null : w[a.art] ?? 0;
+    return { ...a, text: abzText(a), ok: a.art === 'bereit' ? w.bereitBis(a.wert) : ist >= a.wert, ist };
+  });
+  return { serie: w.serieJetzt, best: w.serie, trJa: w.trainings, abz };
 }
 // Preise: legt der Trainer im Team-Dokument fest (preise: [{id, titel, art, wert, gutschrift}]); vergeben → preiseVergeben {preisId__mid: datum}
 const PREIS_ARTEN = { serie: 'Trainings in Folge (mind.)', trainings: 'Trainings zugesagt in der Saison (mind.)', abzeichen: 'Abzeichen erreicht', spitze: 'die meisten Trainingszusagen der Saison' };
@@ -465,11 +477,11 @@ function preisErreicht(p, mid, cache = {}) {
   const e = cache[mid] ??= erfolge(mid);
   if (p.art === 'serie') return { ok: e.serie >= p.wert, fehlt: p.wert - e.serie };
   if (p.art === 'trainings') return { ok: e.trJa >= p.wert, fehlt: p.wert - e.trJa };
-  if (p.art === 'abzeichen') return { ok: !!e.abz.find(a => a.name === p.wert)?.ok };
+  if (p.art === 'abzeichen') return { ok: !!e.abz.find(a => a.id === p.wert || a.name === p.wert)?.ok };
   if (p.art === 'spitze') { const max = Math.max(0, ...aktive().filter(m => m.rolle === 'Spieler').map(m => (cache[m.id] ??= erfolge(m.id)).trJa)); return { ok: max > 0 && e.trJa === max }; }
   return { ok: false };
 }
-const preisBedingung = p => p.art === 'abzeichen' ? `Abzeichen „${esc(p.wert)}“` : p.art === 'spitze' ? 'die meisten Trainingszusagen der Saison' : `${p.wert} ${p.art === 'serie' ? 'Trainings in Folge' : 'Trainings zugesagt'}`;
+const preisBedingung = p => p.art === 'abzeichen' ? `Abzeichen „${esc(abzListe().find(a => a.id === p.wert)?.name || p.wert)}“` : p.art === 'spitze' ? 'die meisten Trainingszusagen der Saison' : `${p.wert} ${p.art === 'serie' ? 'Trainings in Folge' : 'Trainings zugesagt'}`;
 function preiseBlock() {
   const ps = S.doc.preise || [], verg = S.doc.preiseVergeben || {}, cache = {};
   if (!ps.length && !S.admin) return '';
@@ -487,25 +499,45 @@ function preiseBlock() {
   }).join('') + '</div>';
   return h;
 }
+function dAbzeichen() {
+  const ls = abzListe();
+  zeige('Abzeichen anpassen', `${ls.map(a => `<div class="row"><span class="nm"><b>${esc(a.icon)} ${esc(a.name)}</b> · ${esc(abzText(a))}${a.aus ? ' <span class="hint">(aus)</span>' : ''}</span>
+      <button class="btn alt small" data-abz-edit="${esc(a.id)}">Ändern</button> <button class="btn alt small" data-abz-aus="${esc(a.id)}">${a.aus ? 'Einschalten' : 'Ausschalten'}</button> <button class="btn alt small" data-abz-del="${esc(a.id)}">✕</button></div>`).join('')}
+    <h3 id="abz-form-titel">Neues Abzeichen</h3>${abzForm()}
+    <p class="hint">Alles wird aus den Zusagen und erledigten Aufgaben berechnet. ${S.doc.abzeichen ? '<button class="btn alt small" data-act="abz-standard">Standard wiederherstellen</button>' : ''}</p>`);
+}
+const abzForm = (a = { id: '', icon: '⭐', name: '', art: 'trainings', wert: 10 }) => `<form id="abzf" class="f">
+    <label>Symbol (Emoji)<input name="icon" required maxlength="4" value="${esc(a.icon)}"></label>
+    <label>Name<input name="name" required maxlength="30" value="${esc(a.name)}" placeholder="z. B. Frühaufsteher"></label>
+    <label class="w">Bedingung<select name="art">${Object.entries(ABZ_ARTEN).map(([k, [t]]) => `<option value="${k}"${k === a.art ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label>mindestens (Anzahl, % oder Tage)<input name="wert" type="number" min="1" max="1000" required value="${esc(a.wert)}"></label>
+    <input type="hidden" name="aid" value="${esc(a.id)}"><div class="w"><button class="btn">${a.id ? 'Änderung speichern' : 'Abzeichen hinzufügen'}</button></div></form>`;
+const abzSpeichern = async liste => { S.doc.abzeichen = liste; await saveDoc({ abzeichen: liste }); render(); dAbzeichen(); };
+
 function dPreise() {
-  const ps = S.doc.preise || [], abzNamen = erfolge('').abz.map(a => a.name);
+  const ps = S.doc.preise || [], abzNamen = abzListe().filter(a => !a.aus);
   zeige('Preise festlegen', `${ps.map(p => `<div class="row"><span class="nm"><b>${esc(p.titel)}</b> · ${preisBedingung(p)}${p.gutschrift ? ` · ${euro(p.gutschrift)}` : ''}</span><button class="btn alt small" data-del-preis="${esc(p.id)}">✕</button></div>`).join('') || '<div class="hint">Noch keine Preise.</div>'}
     <form id="prf" class="f" style="margin-top:12px">
       <label class="w">Preis<input name="titel" required maxlength="60" placeholder="z. B. Kiste Wasser, Trikot mit Wunschnummer"></label>
       <label>für<select name="art">${Object.entries(PREIS_ARTEN).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
       <label>Anzahl<input name="wert" type="number" min="1" max="200" value="10"></label>
-      <label class="w">… bzw. Abzeichen<select name="abz">${abzNamen.map(n => `<option>${esc(n)}</option>`).join('')}</select></label>
+      <label class="w">… bzw. Abzeichen<select name="abz">${abzNamen.map(a => `<option value="${esc(a.id)}">${esc(a.icon)} ${esc(a.name)}</option>`).join('')}</select></label>
       <label>Gutschrift in der Kasse (optional, €)<input name="gutschrift" inputmode="decimal" placeholder="z. B. 5,00"></label>
       <div class="w"><button class="btn">Preis hinzufügen</button></div></form>
     <p class="hint">Wer einen Preis erreicht, siehst du unter Statistik und vergibst ihn dort. Mit Gutschrift wird der Betrag beim Vergeben automatisch im Kassenkonto gutgeschrieben.</p>`);
 }
-function erfolgeBlock() {
+function rErfolge() {
   const spieler = aktive().filter(m => m.rolle === 'Spieler');
   let h = '';
   if (S.me) {
     const e = erfolge(S.me);
-    h += `<h2 class="day">Deine Erfolge</h2><div class="erfolg"><div class="serie"><b>${e.serie ? '🔥 ' : ''}${e.serie}</b><span>Trainings in Folge zugesagt${e.best > e.serie ? ` · Rekord ${e.best}` : ''}</span></div>
-      <div class="abz">${e.abz.map(a => `<div class="ab${a.ok ? ' ok' : ''}" title="${esc(a.text)}"><i>${a.icon}</i><b>${esc(a.name)}</b><span>${esc(a.text)}</span></div>`).join('')}</div></div>`;
+    h += `<h2 class="day">Deine Erfolge${S.admin ? ' <button class="btn alt small" data-act="abzeichen">Abzeichen anpassen</button>' : ''}</h2><div class="erfolg"><div class="serie"><b>${e.serie ? '🔥 ' : ''}${e.serie}</b><span>Trainings in Folge zugesagt${e.best > e.serie ? ` · Rekord ${e.best}` : ''}</span></div>
+      <div class="abz">${e.abz.map(a => `<div class="ab${a.ok ? ' ok' : ''}" title="${esc(a.text)}"><i>${esc(a.icon)}</i><b>${esc(a.name)}</b><span>${esc(a.text)}</span></div>`).join('')}</div></div>`;
+  }
+  if (!S.me && S.admin) h += `<div class="bar"><span class="sp"></span><button class="btn alt" data-act="abzeichen">Abzeichen anpassen</button></div>`;
+  if (S.admin && spieler.length) {
+    const alle = spieler.map(m => ({ m, e: erfolge(m.id) }));
+    h += `<h2 class="day">Abzeichen im Team</h2><div class="rang">${alle.sort((a, b) => b.e.abz.filter(x => x.ok).length - a.e.abz.filter(x => x.ok).length).map(({ m, e }) => `<div class="rz"><span class="nm mit">${pb(m.id, m.name)}${esc(m.name)}</span><span class="abzmini">${e.abz.filter(x => x.ok).map(x => `<span title="${esc(x.name)}">${esc(x.icon)}</span>`).join('') || '<span class="hint">–</span>'}</span></div>`).join('')}</div>`;
   }
   const top = spieler.map(m => ({ m, ...erfolge(m.id) })).filter(x => x.serie > 0).sort((a, b) => b.serie - a.serie || a.m.name.localeCompare(b.m.name)).slice(0, 5);
   h += preiseBlock();
@@ -859,6 +891,11 @@ document.addEventListener('click', async ev => {
     if (a === 'menu') return dMenu();
     if (a === 'profilbild') return dProfilbild();
     if (a === 'preise') return dPreise();
+    if (a === 'abzeichen') return dAbzeichen();
+    if (a === 'abz-standard') { S.doc.abzeichen = null; await saveDoc({ abzeichen: fb.fs.deleteField() }); render(); return dAbzeichen(); }
+    if (t.dataset.abzEdit) { const x = abzListe().find(y => y.id === t.dataset.abzEdit); $('#abzf').outerHTML = abzForm(x); $('#abz-form-titel').textContent = `„${x.name}“ ändern`; $('#abzf').scrollIntoView({ behavior: 'smooth' }); return; }
+    if (t.dataset.abzAus) return abzSpeichern(abzListe().map(y => y.id === t.dataset.abzAus ? { ...y, aus: !y.aus } : y));
+    if (t.dataset.abzDel) { if (!confirm('Abzeichen löschen?')) return; return abzSpeichern(abzListe().filter(y => y.id !== t.dataset.abzDel)); }
     if (t.dataset.delPreis) { S.doc.preise = (S.doc.preise || []).filter(x => x.id !== t.dataset.delPreis); await saveDoc({ preise: S.doc.preise }); render(); return dPreise(); }
     if (t.dataset.preis) {
       const p = (S.doc.preise || []).find(x => x.id === t.dataset.preis), m = alleMitglieder().find(x => x.id === t.dataset.mid);
@@ -969,6 +1006,11 @@ document.addEventListener('submit', async ev => {
     }
     if (ev.target.id === 'xf') {
       if (await speichereExtra(ev.target, f)) { dlg.close(); render(); }
+    }
+    if (ev.target.id === 'abzf') {
+      const x = { id: f.aid || uid(), icon: f.icon.trim(), name: f.name.trim(), art: f.art, wert: Math.max(1, Number(f.wert) || 1) };
+      const alt = abzListe().find(y => y.id === x.id);
+      return abzSpeichern(alt ? abzListe().map(y => y.id === x.id ? { ...x, ...(y.aus ? { aus: true } : {}) } : y) : [...abzListe(), x]);
     }
     if (ev.target.id === 'prf') {
       const g = f.gutschrift ? cent(f.gutschrift) : 0; if (f.gutschrift && !(g > 0)) return alert('Gutschrift bitte als Betrag, z. B. 5,00.');

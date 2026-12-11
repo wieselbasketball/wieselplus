@@ -143,3 +143,5 @@ label.mp { cursor:pointer; }
 .preis { background:#fff; border-radius:var(--r); box-shadow:var(--shadow); padding:12px 14px; }
 .pstat, .pwer { margin-top:6px; }
 td.mit { white-space:nowrap; }
+.abzmini { font-size:18px; letter-spacing:2px; }
+@media (max-width:640px) { header nav a { font-size:10.5px; } }
