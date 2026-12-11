@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=26';
+import { firebaseConfig } from './firebase-config.js?v=27';
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
 const ASSISTR = 'http://assistr.weddinger-wiesel.de/'; // Coaching-Tool des Vereins, Link nur für Trainer // GitHub Pages von wieselbasketball/wiesel-spielplan
@@ -164,7 +164,7 @@ function rTermine() {
   const arten = { alle: 'Alle', spiel: 'Spiele', training: 'Training', extra: 'Extras' };
   let h = `<div class="chips">${Object.entries(arten).map(([k, t]) => `<button class="chip${(S.art || 'alle') === k ? ' on' : ''}" data-art="${k}">${t}</button>`).join('')}<label class="chip${S.vergangen ? ' on' : ''}"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''} hidden>${ICON.uhr} Vergangene</label></div>
   <div class="aktionen">${S.me || S.admin ? `<button class="btn alt" data-act="zeitraum">${ICON.kal} Zeitraum zu-/absagen</button>` : ''}${S.admin ? `<button class="btn alt" data-act="verwalten">${ICON.zahnrad} Verwalten</button>` : ''}</div>
-  ${S.admin ? `<button class="fab" data-act="extra-neu" title="Extra-Termin anlegen" aria-label="Extra-Termin anlegen">+</button>` : ''}`;
+  ${S.admin ? `<button class="fab" data-act="plus" title="Neu …" aria-label="Neu anlegen">+</button>` : ''}`;
   if (!S.me && !S.admin) h += `<div class="note">Deine E-Mail-Adresse ist noch keinem Spieler zugeordnet. Bitte den Trainer, sie bei dir im Kader einzutragen.</div>`;
   if (!S.me && S.admin) h += `<div class="note">Du bist in diesem Team noch nicht im Kader – deshalb siehst du keine Zu-/Absage- und Kommentar-Knöpfe. <button class="btn small" data-act="selbst">Mich in den Kader eintragen</button></div>`;
   const ich = S.me && alleMitglieder().find(m => m.id === S.me);
@@ -370,7 +370,7 @@ function aufgabenBlock(e) {
       : a.mid ? `<span>${esc(nameVon(a.mid))}</span>` : S.me && !as.some(x => x.typ === a.typ && x.mid === S.me) ? `<button class="btn small" data-aufg="${esc(a.id)}" data-tun="nehmen">Übernehmen</button>` : '<span class="hint">frei</span>'}
     ${a.mid && (a.mid === S.me || S.admin) ? `<label class="chk"><input type="checkbox" data-aufg-ok="${esc(a.id)}"${a.erledigt ? ' checked' : ''}> erledigt</label>` : ''}
     ${a.mid === S.me && !S.admin ? `<button class="btn alt small" data-aufg="${esc(a.id)}" data-tun="abgeben">Abgeben</button>` : ''}</div>`).join('') || '<div class="hint">Keine Aufgaben.</div>'}
-    ${S.admin ? `<form id="af1" class="f" style="margin-top:6px"><label class="w">Aufgabe nur für diesen Termin<input name="titel" maxlength="40" required placeholder="z. B. Ball-Netz mitbringen"></label><input type="hidden" name="ev" value="${esc(e.id)}"><div><button class="btn alt small">Hinzufügen</button></div></form>` : ''}</div>`;
+    ${S.admin ? `<form id="af1" class="f" style="margin-top:6px"><label>Aufgabe nur für diesen Termin<input name="titel" maxlength="40" required placeholder="z. B. Ball-Netz mitbringen"></label><label>für<select name="wer">${opts('')}</select></label><input type="hidden" name="ev" value="${esc(e.id)}"><div class="w"><button class="btn alt small">Hinzufügen</button></div></form>` : ''}</div>`;
 }
 async function aufgabeSetzen(id, patch) {
   const [evId] = id.split('__'), e = alleTermine().find(x => x.id === evId), a = e && aufgabenVon(e).find(x => x.id === id);
@@ -631,6 +631,43 @@ function dMenu() {
       ${istApp ? '' : menuPunkt('installieren', 'app', 'Als App installieren')}
       ${menuPunkt('abmelden', 'raus', 'Abmelden')}
     </div>`);
+}
+// ---------- Plus-Menü (Trainer) ----------
+function dPlus() {
+  zeige('Neu', `<div class="menu">
+    ${menuPunkt('extra-neu', 'plus', 'Extra-Termin')}
+    ${menuPunkt('zusatztraining', 'pfeife', 'Zusätzliches Training')}
+    ${menuPunkt('ausfall-wahl', 'kal', 'Training ausfallen lassen')}
+    ${menuPunkt('aufgabe-neu', 'liste', 'Aufgabe')}
+  </div>`);
+}
+function dZusatztraining() {
+  const o = S.offiziell[0] || S.doc.trainings?.[0] || {};
+  zeige('Zusätzliches Training', `<p class="hint">Einmaliges Training an einem bestimmten Tag. Zählt wie ein normales Training (auch in Statistik und Quoten). Wöchentliche Trainings legst du unter Verwalten → Trainingszeiten an.</p>
+    <form id="ztf" class="f">
+      <label>Datum<input name="datum" type="date" required min="${heute}" value="${heute}"></label>
+      <label>Halle<input name="halle" required value="${esc(o.halle || '')}" placeholder="z. B. Wiesenstraße"></label>
+      <label>von<input name="von" type="time" required value="${esc(o.von || '19:30')}"></label>
+      <label>bis<input name="bis" type="time" required value="${esc(o.bis || '21:30')}"></label>
+      <div class="w"><button class="btn">Training anlegen</button></div></form>`);
+}
+function dAusfallWahl() {
+  const bis = ds(new Date(Date.now() + 42 * 864e5));
+  const ts = trainingTermine().filter(e => e.datum >= heute && e.datum <= bis).sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
+  zeige('Training ausfallen lassen', `<p class="hint">Die nächsten 6 Wochen. Ein Tipp schaltet um, alle sehen den Termin dann als „fällt aus“.</p>
+    ${ts.map(e => `<div class="row"><span class="nm">${fmtDay(e.datum)} · ${esc(e.von)} · ${esc(e.titel)}${e.abgesagt ? ' <b class="minus">fällt aus</b>' : ''}</span>
+      <button class="btn ${e.abgesagt ? '' : 'alt '}small" data-ausf="${esc(e.id)}">${e.abgesagt ? 'Findet doch statt' : 'Fällt aus'}</button></div>`).join('') || '<div class="hint">Keine Trainings in den nächsten 6 Wochen.</div>'}`);
+}
+function dAufgabeNeu() {
+  const ts = alleTermine().filter(e => e.datum >= heute && !e.abgesagt).sort((a, b) => (a.datum + (a.von || '')).localeCompare(b.datum + (b.von || ''))).slice(0, 30);
+  zeige('Aufgabe anlegen', `<p class="hint">Eine Aufgabe für einen bestimmten Termin, direkt einer Person zugeordnet (oder frei, dann kann sich jemand eintragen). Die Person sieht sie oben in den Terminen und am Termin.</p>
+    <form id="af1" class="f">
+      <label class="w">Termin<select name="ev" required>${ts.map(e => `<option value="${esc(e.id)}">${fmtDay(e.datum)} · ${e.typ === 'training' ? 'Training' : esc(e.titel)}</option>`).join('')}</select></label>
+      <label>Aufgabe<input name="titel" maxlength="40" required placeholder="z. B. Trikots waschen"></label>
+      <label>für<select name="wer"><option value="">frei</option>${aktive().map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>
+      <input type="hidden" name="ausplus" value="1">
+      <div class="w"><button class="btn">Aufgabe anlegen</button></div></form>
+    <p class="hint">Aufgaben, die regelmäßig anfallen (z. B. bei jedem Heimspiel), richtest du unter „Aufgaben &amp; Dienste“ ein, dort auch „Reihum verteilen“. <button class="btn alt small" data-act="aufgaben">Öffnen</button></p>`);
 }
 function dVerwalten() {
   zeige('Verwalten', `<div class="menu">
@@ -919,7 +956,7 @@ function dTrainings() {
   const ts = S.doc.trainings || [];
   const off = S.offiziell.map(t => `<div class="row"><span class="nm"><b>${TAGE[t.tag]}</b> ${esc(t.von)}–${esc(t.bis)} · ${esc(t.halle)}</span><span class="hint">Vereinsseite</span></div>`).join('');
   zeige('Trainingszeiten', `${off ? `<div class="grp"><h3>Von der Vereinsseite</h3>${off}<p class="hint">Wird täglich automatisch von <a href="${esc(S.quelle)}" target="_blank" rel="noopener">der Teamseite</a> übernommen. Ändern bitte dort.</p></div><div class="grp"><h3>Zusätzliche Trainings</h3></div>` : ''}<p class="hint">Wiederkehrende Trainings. Sie erscheinen automatisch jede Woche in den Terminen; einzelne Ausfälle markierst du direkt am Termin.</p>
-    ${ts.map(t => `<div class="row"><span class="nm"><b>${TAGE[t.tag]}</b> ${esc(t.von)}–${esc(t.bis)} · ${esc(t.halle)}${t.ab || t.bis_datum ? ` <span class="hint">(${t.ab ? 'ab ' + esc(t.ab) : ''} ${t.bis_datum ? 'bis ' + esc(t.bis_datum) : ''})</span>` : ''}</span><button class="btn alt small" data-del-tr="${esc(t.id)}">Löschen</button></div>`).join('') || '<div class="hint">Noch keine.</div>'}
+    ${ts.filter(t => !t.einmalig || t.ab >= heute).map(t => `<div class="row"><span class="nm">${t.einmalig ? `<b>einmalig ${fmtDay(t.ab)}</b>` : `<b>${TAGE[t.tag]}</b>`} ${esc(t.von)}–${esc(t.bis)} · ${esc(t.halle)}${!t.einmalig && (t.ab || t.bis_datum) ? ` <span class="hint">(${t.ab ? 'ab ' + esc(t.ab) : ''} ${t.bis_datum ? 'bis ' + esc(t.bis_datum) : ''})</span>` : ''}</span><button class="btn alt small" data-del-tr="${esc(t.id)}">Löschen</button></div>`).join('') || '<div class="hint">Noch keine.</div>'}
     <form id="tf" class="f" style="margin-top:14px">
       <label>Wochentag<select name="tag">${[1, 2, 3, 4, 5, 6, 0].map(i => `<option value="${i}">${TAGE[i]}</option>`).join('')}</select></label>
       <label>Halle<input name="halle" required placeholder="z. B. Wiesenstraße"></label>
@@ -996,6 +1033,15 @@ document.addEventListener('click', async ev => {
     if (t.dataset.konto) return dKonto(t.dataset.konto);
     if (t.dataset.delB) { const mid = S.kasse[t.dataset.delB]?.mid; if (!confirm('Buchung löschen?')) return; await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'kasse', t.dataset.delB)); delete S.kasse[t.dataset.delB]; render(); return dKonto(mid); }
     if (t.dataset.delStrafe) { await saveKonf({ strafen: (S.kkonf.strafen || []).filter(x => x.id !== t.dataset.delStrafe) }); render(); return dKatalog(); }
+    if (a === 'plus') return dPlus();
+    if (a === 'zusatztraining') return dZusatztraining();
+    if (a === 'ausfall-wahl') return dAusfallWahl();
+    if (a === 'aufgabe-neu') return dAufgabeNeu();
+    if (t.dataset.ausf) {
+      const id = t.dataset.ausf, weg = !!S.doc.ausfall?.[id];
+      S.doc.ausfall = { ...(S.doc.ausfall || {}) }; if (weg) delete S.doc.ausfall[id]; else S.doc.ausfall[id] = true;
+      await saveDoc({ ausfall: { [id]: weg ? fb.fs.deleteField() : true } }); render(); return dAusfallWahl();
+    }
     if (a === 'extra-neu') return dExtra('');
     if (a === 'extra-bearb') return dExtra(t.dataset.id);
     if (a === 'extra-weg') {
@@ -1107,8 +1153,10 @@ document.addEventListener('submit', async ev => {
       await saveDoc({ aufgabenTypen: S.doc.aufgabenTypen }); render(); return dAufgaben();
     }
     if (ev.target.id === 'af1') {
-      const id = `${f.ev}__e${uid()}__0`, d = { evId: f.ev, typ: 'einzel', titel: f.titel.trim(), datum: alleTermine().find(x => x.id === f.ev)?.datum || heute, mid: null, erledigt: false };
-      S.aufg[id] = d; await fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', id), d); render(); return dTermin(f.ev);
+      const id = `${f.ev}__e${uid()}__0`, d = { evId: f.ev, typ: 'einzel', titel: f.titel.trim(), datum: alleTermine().find(x => x.id === f.ev)?.datum || heute, mid: f.wer || null, erledigt: false };
+      S.aufg[id] = d; await fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', id), d); render();
+      if (f.ausplus) { dlg.close(); return alert(`Aufgabe „${d.titel}“ ${d.mid ? 'für ' + nameVon(d.mid) + ' ' : ''}am ${fmtDay(d.datum)} angelegt.`); }
+      return dTermin(f.ev);
     }
     if (ev.target.id === 'bf') {
       const c = cent(f.betrag); if (!(c > 0)) return alert('Bitte einen Betrag größer 0 eingeben.');
@@ -1129,6 +1177,12 @@ document.addEventListener('submit', async ev => {
     if (ev.target.id === 'kf') {
       const c = f.beitrag ? cent(f.beitrag) : null; if (f.beitrag && !(c > 0)) return alert('Beitrag bitte als Betrag, z. B. 10,00.');
       await saveKonf({ beitrag: c, beitragText: f.beitragText.trim(), zahlinfo: f.zahlinfo.trim() }); dlg.close(); return render();
+    }
+    if (ev.target.id === 'ztf') {
+      if (f.datum < heute) return alert('Bitte ein Datum ab heute wählen.');
+      const tr = { id: uid(), tag: pd(f.datum).getDay(), von: f.von, bis: f.bis, halle: f.halle.trim(), ab: f.datum, bis_datum: f.datum, einmalig: true };
+      S.doc.trainings = [...(S.doc.trainings || []), tr];
+      await saveDoc({ trainings: S.doc.trainings }); render(); dlg.close(); return;
     }
     if (ev.target.id === 'tf') {
       const tr = { id: uid(), tag: Number(f.tag), von: f.von, bis: f.bis, halle: f.halle.trim(), ...(f.ab ? { ab: f.ab } : {}), ...(f.bis_datum ? { bis_datum: f.bis_datum } : {}) };
