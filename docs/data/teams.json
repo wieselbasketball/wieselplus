@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-12T06:06:41.401Z",
+ "stand": "2026-12-12T13:45:08.147Z",
  "websiteStand": "2026-12-11T16:22:20",
  "teams": [
   {
@@ -12,6 +12,7 @@
    ],
    "liga": "2. Regionalliga",
    "quelle": "https://weddinger-wiesel.de/teams/herren-1/",
+   "trainer": "Steryos",
    "trainings": [
     {
      "tag": 1,
@@ -43,6 +44,7 @@
    ],
    "liga": "Landesliga",
    "quelle": "https://weddinger-wiesel.de/teams/herren-2/",
+   "trainer": "David",
    "trainings": [
     {
      "tag": 1,
@@ -68,6 +70,7 @@
    ],
    "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/herren-3/",
+   "trainer": "Chris",
    "trainings": [
     {
      "tag": 2,
@@ -93,6 +96,7 @@
    ],
    "liga": "Kreisliga",
    "quelle": "https://weddinger-wiesel.de/teams/herren-4/",
+   "trainer": "Jamal",
    "trainings": [
     {
      "tag": 1,
@@ -118,6 +122,7 @@
    ],
    "liga": "2. Regionalliga",
    "quelle": "https://weddinger-wiesel.de/teams/damen-1/",
+   "trainer": "Frank",
    "trainings": [
     {
      "tag": 2,
@@ -143,6 +148,7 @@
    ],
    "liga": "Oberliga",
    "quelle": "https://weddinger-wiesel.de/teams/damen-2/",
+   "trainer": "Tobias",
    "trainings": [
     {
      "tag": 1,
@@ -168,6 +174,7 @@
    ],
    "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/damen-3/",
+   "trainer": "Louisa",
    "trainings": [
     {
      "tag": 1,
@@ -194,6 +201,7 @@
    ],
    "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu18-1/",
+   "trainer": "Arash",
    "trainings": [
     {
      "tag": 1,
@@ -220,6 +228,7 @@
    ],
    "liga": "Oberliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu16-1/",
+   "trainer": "Siad",
    "trainings": [
     {
      "tag": 2,
@@ -251,6 +260,7 @@
    ],
    "liga": "Landesliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu16-2/",
+   "trainer": "Johann",
    "trainings": [
     {
      "tag": 2,
@@ -276,6 +286,7 @@
    ],
    "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu16-3/",
+   "trainer": "Sven",
    "trainings": [
     {
      "tag": 1,
@@ -301,6 +312,7 @@
    ],
    "liga": "Landesliga",
    "quelle": "https://weddinger-wiesel.de/teams/wu16/",
+   "trainer": "Siad",
    "trainings": [
     {
      "tag": 2,
@@ -327,6 +339,7 @@
    ],
    "liga": "Oberliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu14-1/",
+   "trainer": "Aybar",
    "trainings": [
     {
      "tag": 2,
@@ -358,6 +371,7 @@
    ],
    "liga": "Landesliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu14-2/",
+   "trainer": "Marios",
    "trainings": [
     {
      "tag": 1,
@@ -383,6 +397,7 @@
    ],
    "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu14-3/",
+   "trainer": "Arash",
    "trainings": [
     {
      "tag": 1,
@@ -409,6 +424,7 @@
    ],
    "liga": "Landesliga",
    "quelle": "https://weddinger-wiesel.de/teams/wu14-1/",
+   "trainer": "Sandro",
    "trainings": [
     {
      "tag": 1,
@@ -440,6 +456,7 @@
    ],
    "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/wu14-2/",
+   "trainer": "Sandro & Eylem",
    "trainings": [
     {
      "tag": 2,
@@ -465,6 +482,7 @@
    ],
    "liga": "Oberliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu13-1/",
+   "trainer": "Juli",
    "trainings": [
     {
      "tag": 1,
@@ -484,6 +502,7 @@
    ],
    "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu13-2/",
+   "trainer": "Arash",
    "trainings": [
     {
      "tag": 2,
@@ -510,6 +529,7 @@
    ],
    "liga": "Oberliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu12-1/",
+   "trainer": "Lucas, Paul & Jakob",
    "trainings": [
     {
      "tag": 1,
@@ -536,6 +556,7 @@
    ],
    "liga": "Bezirksliga",
    "quelle": false,
+   "trainer": "Paul & Jakob",
    "trainings": [
     {
      "tag": 1,
@@ -562,6 +583,7 @@
    ],
    "liga": "Landesliga",
    "quelle": "https://weddinger-wiesel.de/teams/wu12/",
+   "trainer": "Codec & Sandro",
    "trainings": [
     {
      "tag": 2,
@@ -588,6 +610,7 @@
    ],
    "liga": "Bezirksliga",
    "quelle": "https://weddinger-wiesel.de/teams/wu12-2/",
+   "trainer": "Lucas & Franka",
    "trainings": [
     {
      "tag": 1,
@@ -614,6 +637,7 @@
    ],
    "liga": "A-Liga",
    "quelle": "https://weddinger-wiesel.de/teams/mu11a/",
+   "trainer": "Ephraim",
    "trainings": [
     {
      "tag": 2,
@@ -640,6 +664,7 @@
    ],
    "liga": "F-Liga",
    "quelle": "https://weddinger-wiesel.de/teams/mu10-f/",
+   "trainer": "Ephraim",
    "trainings": [
     {
      "tag": 2,
@@ -666,6 +691,7 @@
    ],
    "liga": "N-Liga",
    "quelle": "https://weddinger-wiesel.de/teams/mu10-n/",
+   "trainer": "Ephraim",
    "trainings": [
     {
      "tag": 1,
@@ -691,6 +717,7 @@
    ],
    "liga": "A-Liga",
    "quelle": "https://weddinger-wiesel.de/teams/wu10-1/",
+   "trainer": "Marcus",
    "trainings": [
     {
      "tag": 1,
@@ -716,6 +743,7 @@
    ],
    "liga": null,
    "quelle": "https://weddinger-wiesel.de/teams/wu10-2/",
+   "trainer": "Marcus",
    "trainings": [
     {
      "tag": 1,
@@ -741,6 +769,7 @@
    ],
    "liga": "A-Liga",
    "quelle": "https://weddinger-wiesel.de/teams/u9/",
+   "trainer": "Juli",
    "trainings": [
     {
      "tag": 1,
@@ -764,6 +793,7 @@
    "ligen": [],
    "liga": null,
    "quelle": "https://weddinger-wiesel.de/teams/frauen-freizeit/",
+   "trainer": "Vivien",
    "trainings": [
     {
      "tag": 2,
@@ -787,6 +817,7 @@
    "ligen": [],
    "liga": null,
    "quelle": "https://weddinger-wiesel.de/teams/kitasport/",
+   "trainer": "Hannes",
    "trainings": [
     {
      "tag": 2,
@@ -810,6 +841,7 @@
    "ligen": [],
    "liga": null,
    "quelle": "https://weddinger-wiesel.de/teams/mixed/",
+   "trainer": "Nuri",
    "trainings": [
     {
      "tag": 1,
