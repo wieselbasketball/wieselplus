@@ -11,8 +11,8 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=46';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=10';
+import { firebaseConfig } from './firebase-config.js?v=47';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=11';
 starteSprache();
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
@@ -43,7 +43,7 @@ function spielTermine(c = S) {
   return c.spiele.map(s => ({
     id: 'g' + s.id, typ: 'spiel', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit,
     titel: `${s.heim} – ${s.gast}`, heimspiel: s.heimspiel, ergebnis: s.ergebnis && s.ergebnis !== '0:0' ? s.ergebnis : '',
-    ort: s.halle, adresse: s.adresse, liga: s.liga, spieltag: s.spieltag, spielNr: s.spielNr, heim: s.heim, gast: s.gast, abgesagt: s.abgesagt || s.verzicht, frist: c.doc.fristen?.spiel ?? null,
+    ort: s.halle, adresse: s.adresse, liga: s.liga, spieltag: s.spieltag, spielNr: s.spielNr, heim: s.heim, gast: s.gast, abgesagt: s.abgesagt || s.verzicht, frist: c.doc.fristen?.spiel ?? null, kg: s.heimspiel ? (S.kg[s.id] || 'offen') : '',
   }));
 }
 function trainingTermine(c = S) {
@@ -227,7 +227,7 @@ function rTermine() {
     h += `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-ev="${e.id}">
       <div class="time">${esc(e.von || 'offen')}</div>
       <div class="match"><span class="badge ${kl}">${badge}</span>${esc(e.art === 'kg' ? e.titel.replace(/^Kampfgericht: /, '') : e.titel)}${e.ergebnis ? ` <b>${esc(e.ergebnis)}</b>` : ''}${e.abgesagt ? ' (fällt aus)' : ''}</div>
-      <div class="meta">${e.typ === 'training' ? [`bis ${esc(e.bis)}`, ...extraMeta(e)].filter(Boolean).join(' · ') : e.typ === 'extra' ? [e.art === 'kg' ? `Spiel von ${esc(e.spielVon)}` : e.bis ? `bis ${esc(e.bis)}` : '', e.ort ? ort : '', ...extraMeta(e)].filter(Boolean).join(' · ') : [esc(e.liga ?? ''), ort, ...extraMeta(e)].filter(Boolean).join(' · ')}</div>
+      <div class="meta">${e.typ === 'training' ? [`bis ${esc(e.bis)}`, ...extraMeta(e)].filter(Boolean).join(' · ') : e.typ === 'extra' ? [e.art === 'kg' ? `Spiel von ${esc(e.spielVon)}` : e.bis ? `bis ${esc(e.bis)}` : '', e.ort ? ort : '', ...extraMeta(e)].filter(Boolean).join(' · ') : [esc(e.liga ?? ''), ort, e.kg && e.kg !== 'offen' ? `KG: ${esc(e.kg)}` : '', ...extraMeta(e)].filter(Boolean).join(' · ')}</div>
       ${aufgabenZeile(e)}
       <div class="cnt" title="Zusagen · Vielleicht · Absagen · offen"><span class="y">✓ ${c.y}</span><span class="m">? ${c.m}</span><span class="n">✗ ${c.n}</span><span class="o">– ${c.o}</span></div>
       ${darf && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : '<span> Kommentar</span>'}</button></div>${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}
@@ -855,6 +855,7 @@ function dTermin(id) {
   const info = [
     ['Wann', `${fmtDay(e.datum)}, ${e.von ? `${esc(e.von)}${e.bis ? '–' + esc(e.bis) : ''} Uhr` : 'Zeit offen'}`],
     ['Wo', offen(e.ort) ? 'Halle noch offen' : `${mp ? `<a href="${mp}" target="_blank" rel="noopener">${esc(e.ort)}</a>` : esc(e.ort)}${e.adresse ? `<br><span class="hint">${esc(e.adresse)}</span>` : ''}`],
+    ...(e.typ === 'spiel' && e.kg ? [['Kampfgericht', e.kg === 'offen' ? 'noch offen' : esc(e.kg)]] : []),
     ...(e.art === 'kg' ? [['Dienst', `Kampfgericht beim Heimspiel von <b>${esc(e.spielVon)}</b> (${esc(e.liga ?? '')})`]] : []),
     ...(e.art === 'eigen' && e.info ? [['Info', esc(e.info).replace(/\n/g, '<br>')]] : []),
     ...(e.serie ? [['Reihe', esc(WIEDERHOLUNG[S.extras[e.xid]?.wiederholung] || '') + (S.extras[e.xid]?.serieBis ? ` bis ${fmtDay(S.extras[e.xid].serieBis)}` : '')]] : []),
