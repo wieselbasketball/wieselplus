@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-11T17:51:33.250Z",
+ "stand": "2026-12-12T06:06:41.401Z",
  "websiteStand": "2026-12-11T16:22:20",
  "teams": [
   {
@@ -530,7 +530,10 @@
    "slug": "mu12-2",
    "name": "mu12-2",
    "kategorie": null,
-   "ligen": [],
+   "ligen": [
+    "mu12 Landesliga B",
+    "mu12 Bezirksliga A"
+   ],
    "liga": "Bezirksliga",
    "quelle": false,
    "trainings": [
@@ -605,7 +608,10 @@
    "slug": "mu11a",
    "name": "mU11 F",
    "kategorie": "Minis",
-   "ligen": [],
+   "ligen": [
+    "Mini u11 Anfänger 2",
+    "Mini u11 Fortgeschrittene 3 Rückrunde"
+   ],
    "liga": "A-Liga",
    "quelle": "https://weddinger-wiesel.de/teams/mu11a/",
    "trainings": [

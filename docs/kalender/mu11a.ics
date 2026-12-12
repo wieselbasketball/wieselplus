@@ -25,8 +25,162 @@ RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
+UID:g2968364@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20260912T093000
+DTEND;TZID=Europe/Berlin:20260912T113000
+SUMMARY:🏀 ALBA Weißensee 3 – Weddinger Wiesel 1
+LOCATION:Hussitenstraße (links)\, Hussitenstraße 47\, 13355 Berlin
+DESCRIPTION:Mini u11 Anfänger 2 · 1. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968388@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20260927T113000
+DTEND;TZID=Europe/Berlin:20260927T133000
+SUMMARY:🏀 Weddinger Wiesel 1 – Viktoria Mitte 2
+LOCATION:Adalbertstraße\, oben\, Adalbertstraße 53\, 10179 Berlin
+DESCRIPTION:Mini u11 Anfänger 2 · 4. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968380@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20261004T120000
+DTEND;TZID=Europe/Berlin:20261004T140000
+SUMMARY:🏀 DBV Charlottenburg 3 – Weddinger Wiesel 1
+LOCATION:Schillerstraße\, oben\, Schillerstraße 121\, 10625 Berlin
+DESCRIPTION:Mini u11 Anfänger 2 · 3. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968396@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20261107T090000
+DTEND;TZID=Europe/Berlin:20261107T110000
+SUMMARY:🏀 Weddinger Wiesel 1 – DBV Charlottenburg 4
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u11 Anfänger 2 · 5. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968418@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20261121T110000
+DTEND;TZID=Europe/Berlin:20261121T130000
+SUMMARY:ABGESAGT: 🏀 Weddinger Wiesel 1 – DBV Charlottenburg 2 (0:20)
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u11 Anfänger 2 · 7. Spieltag · Heimspiel
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968424@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20261128T110000
+DTEND;TZID=Europe/Berlin:20261128T130000
+SUMMARY:🏀 Weddinger Wiesel 1 – ALBA Weißensee 3 (0:20)
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u11 Anfänger 2 · 8. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968433@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20261206T110000
+DTEND;TZID=Europe/Berlin:20261206T130000
+SUMMARY:🏀 Berlin Tiger 2 – Weddinger Wiesel 1
+LOCATION:Nostitzstraße (oben)\, Nostitzstraße 60\, 10961 Berlin
+DESCRIPTION:Mini u11 Anfänger 2 · 9. Spieltag · Auswärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2968370@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20261212T110000
+DTEND;TZID=Europe/Berlin:20261212T130000
+SUMMARY:ABGESAGT: 🏀 Weddinger Wiesel 1 – Berlin Tiger 2
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u11 Anfänger 2 · 2. Spieltag · Heimspiel
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996892@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20270110T100000
+DTEND;TZID=Europe/Berlin:20270110T120000
+SUMMARY:🏀 SV Empor Berlin 1 – Weddinger Wiesel 1
+LOCATION:Wichertstraße\, Wichertstraße 25\, 10439 Berlin
+DESCRIPTION:Mini u11 Fortgeschrittene 3 Rückrunde · 8. Spieltag · Ausw
+ ärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996862@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20270116T090000
+DTEND;TZID=Europe/Berlin:20270116T110000
+SUMMARY:🏀 Weddinger Wiesel 1 – ALBA Phorms 4
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u11 Fortgeschrittene 3 Rückrunde · 2. Spieltag · Heims
+ piel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996867@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20270124T113000
+DTEND;TZID=Europe/Berlin:20270124T133000
+SUMMARY:🏀 ALBA Thomas-Mann 1 – Weddinger Wiesel 1
+LOCATION:Greifenhagener Straße\, Greifenhagener Straße 58\, 10437 Berlin
+DESCRIPTION:Mini u11 Fortgeschrittene 3 Rückrunde · 3. Spieltag · Ausw
+ ärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996872@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20270213T110000
+DTEND;TZID=Europe/Berlin:20270213T130000
+SUMMARY:🏀 Weddinger Wiesel 1 – FREIBEUTER 2010 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u11 Fortgeschrittene 3 Rückrunde · 4. Spieltag · Heims
+ piel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996877@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20270221T113000
+DTEND;TZID=Europe/Berlin:20270221T133000
+SUMMARY:🏀 ALBA Kollwitz 2 – Weddinger Wiesel 1
+LOCATION:Knaackstraße\, Knaackstraße 67\, 10435 Berlin
+DESCRIPTION:Mini u11 Fortgeschrittene 3 Rückrunde · 5. Spieltag · Ausw
+ ärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996887@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20270307T110000
+DTEND;TZID=Europe/Berlin:20270307T130000
+SUMMARY:🏀 VfB Hermsdorf 1 – Weddinger Wiesel 1
+LOCATION:Heidenheimer Straße\, Heidenheimer Straße 53-55\, 13467 Berlin
+DESCRIPTION:Mini u11 Fortgeschrittene 3 Rückrunde · 7. Spieltag · Ausw
+ ärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996855@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20270410T160000
+DTEND;TZID=Europe/Berlin:20270410T180000
+SUMMARY:🏀 Einheit Pankow 3 – Weddinger Wiesel 1
+LOCATION:Hauptstraße (Halle 2)\, Hauptstraße 66\, 13127 Berlin
+DESCRIPTION:Mini u11 Fortgeschrittene 3 Rückrunde · 1. Spieltag · Ausw
+ ärtsspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:g2996897@wieselplus
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20270417T110000
+DTEND;TZID=Europe/Berlin:20270417T130000
+SUMMARY:🏀 Weddinger Wiesel 1 – BBC 90 Köpenick 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Mini u11 Fortgeschrittene 3 Rückrunde · 9. Spieltag · Heims
+ piel
+END:VEVENT
+BEGIN:VEVENT
 UID:omu11a-2-1730-PutbusserStrae@wieselplus
-DTSTAMP:20261211T172904Z
+DTSTAMP:20261212T060642Z
 DTSTART;TZID=Europe/Berlin:20261215T173000
 DTEND;TZID=Europe/Berlin:20261215T190000
 RRULE:FREQ=WEEKLY;BYDAY=TU
@@ -37,9 +191,9 @@ DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
 END:VEVENT
 BEGIN:VEVENT
 UID:omu11a-5-1600-Wiesenstrae@wieselplus
-DTSTAMP:20261211T172904Z
-DTSTART;TZID=Europe/Berlin:20261211T160000
-DTEND;TZID=Europe/Berlin:20261211T173000
+DTSTAMP:20261212T060642Z
+DTSTART;TZID=Europe/Berlin:20261218T160000
+DTEND;TZID=Europe/Berlin:20261218T173000
 RRULE:FREQ=WEEKLY;BYDAY=FR
 SUMMARY:Training mU11 F
 LOCATION:Wiesenstraße
