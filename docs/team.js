@@ -11,7 +11,7 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=47';
+import { firebaseConfig } from './firebase-config.js?v=48';
 import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=11';
 starteSprache();
 
@@ -63,12 +63,14 @@ function trainingTermine(c = S) {
 // Extras: Kampfgericht-Dienste des Teams (aus dem Spielplan-Portal, data/kg.json) + eigene Extra-Termine des Trainers
 // Teamnamen im Portal und auf der Website unterscheiden sich manchmal in Leerzeichen/Bindestrichen (mU10F ↔ mU10 F)
 const normName = n => String(n).toLowerCase().replace(/[\s\-]/g, '');
+// Coach des Teams, das Kampfgericht macht (Trainer-Namen aus dem Control Panel der Vereinswebsite, wie in der SR-Quittungs-App)
+const kgCoach = name => name && name !== 'offen' ? S.teams.find(t => normName(t.name) === normName(name))?.trainer || '' : '';
 function extraTermine(c = S) {
   const out = [], name = c.teamName ?? S.team?.name;
   for (const s of S.alleSpiele || []) {
     if (!s.heimspiel || !name || !S.kg[s.id] || normName(S.kg[s.id]) !== normName(name)) continue;
     out.push({ id: 'k' + s.id, typ: 'extra', art: 'kg', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit,
-      titel: `Kampfgericht: ${s.heim} – ${s.gast}`, ort: s.halle, adresse: s.adresse, liga: s.liga, spielVon: s.cpName || s.team, abgesagt: s.abgesagt || s.verzicht });
+      titel: `Kampfgericht: ${s.heim} – ${s.gast}`, ort: s.halle, adresse: s.adresse, liga: s.liga, spielVon: s.cpName || s.team, coach: kgCoach(S.kg[s.id]), abgesagt: s.abgesagt || s.verzicht });
   }
   // alte Extras (bis Dez. 2026 als Liste im Team-Dokument) – werden beim Bearbeiten in eigene Dokumente überführt
   for (const x of c.doc.extras || []) out.push({ ...x, typ: 'extra', art: 'eigen', legacy: true, abgesagt: !!c.doc.ausfall?.[x.id] });
@@ -855,7 +857,8 @@ function dTermin(id) {
   const info = [
     ['Wann', `${fmtDay(e.datum)}, ${e.von ? `${esc(e.von)}${e.bis ? '–' + esc(e.bis) : ''} Uhr` : 'Zeit offen'}`],
     ['Wo', offen(e.ort) ? 'Halle noch offen' : `${mp ? `<a href="${mp}" target="_blank" rel="noopener">${esc(e.ort)}</a>` : esc(e.ort)}${e.adresse ? `<br><span class="hint">${esc(e.adresse)}</span>` : ''}`],
-    ...(e.typ === 'spiel' && e.kg ? [['Kampfgericht', e.kg === 'offen' ? 'noch offen' : esc(e.kg)]] : []),
+    ...(e.typ === 'spiel' && e.kg ? [['Kampfgericht', e.kg === 'offen' ? 'noch offen' : `${esc(e.kg)}${kgCoach(e.kg) ? `<br><span class="hint">Coach: ${esc(kgCoach(e.kg))}</span>` : ''}`]] : []),
+    ...(e.art === 'kg' && e.coach ? [['Coach', esc(e.coach)]] : []),
     ...(e.art === 'kg' ? [['Dienst', `Kampfgericht beim Heimspiel von <b>${esc(e.spielVon)}</b> (${esc(e.liga ?? '')})`]] : []),
     ...(e.art === 'eigen' && e.info ? [['Info', esc(e.info).replace(/\n/g, '<br>')]] : []),
     ...(e.serie ? [['Reihe', esc(WIEDERHOLUNG[S.extras[e.xid]?.wiederholung] || '') + (S.extras[e.xid]?.serieBis ? ` bis ${fmtDay(S.extras[e.xid].serieBis)}` : '')]] : []),

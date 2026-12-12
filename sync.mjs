@@ -39,6 +39,7 @@ for (const t of api.teams ?? []) {
     teamId: dbb ?? `s-${t.slug}`, slug: t.slug, name: t.name, kategorie: t.kategorie ?? null,
     ligen: dbb ? [...(ligen[dbb] ?? [])].filter(Boolean) : [], liga: t.liga || null,
     quelle: t.seite?.url ?? null,
+    trainer: (Array.isArray(t.trainer) ? t.trainer.join(', ') : String(t.trainer ?? '')).trim() || null,
     trainings: (t.training ?? []).filter(x => x.von && x.bis && Number.isInteger(x.wochentag))
       .map(x => ({ tag: x.wochentag % 7, von: x.von, bis: x.bis, halle: alias[x.halle] ?? x.halle ?? '' })),
   });
