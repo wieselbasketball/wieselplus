@@ -59,7 +59,8 @@ function termine(team, doc, spiele, extras, bis) {
     if (d < heute || d > bis) continue;
     out.push({ id: `x${xid}_${d}`, xid, typ: 'extra', datum: d, von: x.von || '', titel: x.titel, alle: x.alle !== false, personen: x.personen || [], abgesagt: !!x.ausfall?.[d] });
   }
-  return out.filter(e => e.datum >= heute && e.datum <= bis);
+  // Personenkreis gesyncter Termine (teams/{t}.kreis), wie in der App
+  return out.filter(e => e.datum >= heute && e.datum <= bis).map(e => !e.xid && doc.kreis?.[e.id] ? { ...e, alle: false, personen: doc.kreis[e.id] } : e);
 }
 const fuer = (e, mid) => !e.personen || e.alle !== false || e.personen.includes(mid);
 

@@ -11,8 +11,8 @@
 //   teams/{teamId}/extras/{xid}                      { titel, datum, von, bis, ort, info, wiederholung:'keine'|'w1'|'w2'|'m1', serieBis,
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
-import { firebaseConfig } from './firebase-config.js?v=49';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=11';
+import { firebaseConfig } from './firebase-config.js?v=50';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=12';
 starteSprache();
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
@@ -108,7 +108,9 @@ const zusagen = (c, e) => { const x = XRE.exec(e.id); if (!x) return 0;
   return Object.values(alle).filter(v => v.status === 'y').length; };
 const voll = (c, e, mid) => e.max != null && zusagen(c, e) >= e.max && antVon(c, e.id, mid)?.status !== 'y';
 const passtArt = (e, art) => !art || art === 'alle' || e.typ === art;
-const alleTermine = (c = S) => [...spielTermine(c), ...trainingTermine(c), ...extraTermine(c)].sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
+// Personenkreis für gesyncte Termine (Spiele, Trainings, KG-Dienste): teams/{t}.kreis {evId: [mid…]}; eigene Extras haben ihren eigenen
+const mitKreis = (e, c) => e.art !== 'eigen' && c.doc?.kreis?.[e.id] ? { ...e, alle: false, personen: c.doc.kreis[e.id] } : e;
+const alleTermine = (c = S) => [...spielTermine(c), ...trainingTermine(c), ...extraTermine(c)].map(e => mitKreis(e, c)).sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
 // Kader = vom Trainer gepflegte Liste + per Einladungslink Beigetretene (bis der Trainer sie bearbeitet)
 // Selbst geänderte Namen/Nummern (teams/{t}/namen/{mid}) haben Vorrang
 const mitNamen = m => { const n = S.namen[m.id]; return n ? { ...m, name: n.name || m.name, nr: n.nr ?? m.nr, ...(n.pos ? { pos: n.pos } : {}), ...(n.geb ? { geb: n.geb } : {}), ...(n.bannerAbz !== undefined ? { bannerAbz: n.bannerAbz || '' } : {}) } : m; };
@@ -242,7 +244,7 @@ function rTermine() {
 // Kurzinfos zu Extras: Reihe, Personenkreis, Plätze, Frist
 function extraMeta(e, c = S) {
   const fr = e.frist != null ? (fristVorbei(e) ? 'Frist abgelaufen' : `Frist ${fmtFrist(e)}`) : '';
-  if (e.art !== 'eigen') return [fr];
+  if (e.art !== 'eigen') return [e.alle === false ? `🔒 ${e.personen.length} Pers.` : '', fr];
   return [e.serie ? '↻ Reihe' : '', e.alle === false ? `🔒 ${e.personen.length} Pers.` : '',
     e.max != null ? `${zusagen(c, e)}/${e.max} Plätze${zusagen(c, e) >= e.max ? ' – voll' : ''}` : '',
     fr];
@@ -876,6 +878,7 @@ function dTermin(id) {
     ${my && !e.abgesagt && !verg ? `<div class="f" style="margin-top:12px"><label class="w">Meine Antwort<span class="mine" style="margin:0">${['y', 'm', 'n'].map(s => `<button class="${s}${my.status === s ? ' on' : ''}" data-rs="${s}" data-ev="${id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}</span>${zu ? '<span class="hint">Die Zusagefrist ist abgelaufen – Änderungen nur noch über den Trainer.</span>' : vl ? '<span class="hint">Alle Plätze sind vergeben.</span>' : ''}</label>
       <label class="w">Kommentar zu meiner Antwort (optional)<textarea id="grund" rows="2" maxlength="200" placeholder="z. B. komme 15 Min. später, krank, bringe Bälle mit">${esc(my.grund)}</textarea><span class="saved" id="grund-ok"></span></label></div>` : ''}
     ${S.admin && e.typ === 'training' ? `<p><button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Training findet doch statt' : 'Training fällt aus'}</button></p>` : ''}
+    ${S.admin && e.art !== 'eigen' ? `<p><button class="btn alt small" data-act="kreis" data-id="${esc(e.id)}">👥 Personenkreis${e.alle === false ? ` (${e.personen.length})` : ': alle'}</button></p>` : ''}
     ${S.admin && e.art === 'eigen' ? `<p><button class="btn alt small" data-act="extra-bearb" data-id="${esc(e.xid || e.id)}">${e.serie ? 'Reihe bearbeiten' : 'Bearbeiten'}</button> <button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Findet doch statt' : e.serie ? 'Dieser Termin fällt aus' : 'Fällt aus'}</button> <button class="btn alt small" data-act="extra-weg" data-id="${esc(e.xid || e.id)}">${e.serie ? 'Ganze Reihe löschen' : 'Löschen'}</button></p>` : ''}
     ${aufgabenBlock(e)}
     ${grp('y', 'Zusagen')}${grp('m', 'Vielleicht')}${grp('n', 'Absagen')}${grp('o', 'Keine Antwort')}`);
@@ -1148,6 +1151,7 @@ document.addEventListener('click', async ev => {
     }
     if (a === 'extra-neu') return dExtra('');
     if (a === 'extra-bearb') return dExtra(t.dataset.id);
+    if (a === 'kreis') return dKreis(t.dataset.id);
     if (a === 'extra-weg') {
       const reihe = S.extras[t.dataset.id]?.wiederholung && S.extras[t.dataset.id].wiederholung !== 'keine';
       if (!confirm(reihe ? 'Die ganze Reihe mit allen Terminen und Antworten löschen? (Einzelne Termine besser mit „fällt aus“ absagen.)' : 'Extra-Termin löschen?')) return;
@@ -1261,6 +1265,14 @@ document.addEventListener('submit', async ev => {
     if (ev.target.id === 'atf') {
       S.doc.aufgabenTypen = [...(S.doc.aufgabenTypen || []), { id: uid(), titel: f.titel.trim(), fuer: f.fuer, anzahl: Math.max(1, Math.min(10, Number(f.anzahl) || 1)) }];
       await saveDoc({ aufgabenTypen: S.doc.aufgabenTypen }); render(); return dAufgaben();
+    }
+    if (ev.target.id === 'krf') {
+      const fd = new FormData(ev.target), id = fd.get("ev"), ps = fd.getAll("p");
+      const kreis = { ...(S.doc.kreis || {}) };
+      if (fd.get('wer') === 'auswahl' && ps.length) kreis[id] = ps; else delete kreis[id];
+      // Vergangene Einträge aufräumen, damit das Team-Dokument klein bleibt
+      for (const k of Object.keys(kreis)) { const d = (k.match(/\d{4}-\d{2}-\d{2}/) || [])[0] || alleTermine().find(x => x.id === k)?.datum; if (d && d < plusTage(-60)) delete kreis[k]; }
+      S.doc.kreis = kreis; await saveDoc({ kreis }); return dTermin(id);
     }
     if (ev.target.id === 'frf') {
       const n = v => v === '' ? null : Number(v);
@@ -1840,6 +1852,16 @@ async function pushAus() {
   try { const m = await import(FB + 'firebase-messaging.js'); await m.deleteToken(m.getMessaging(fb.app)); } catch (e) { console.warn(e); }
   if (id) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'push', id)).catch(() => {});
   localStorage.removeItem('wp-push-id'); dPush();
+}
+function dKreis(id) {
+  const e = alleTermine().find(x => x.id === id); if (!e) return;
+  const wahl = S.doc.kreis?.[id];
+  zeige('Personenkreis', `<p class="hint">${esc(e.titel)} · ${fmtDay(e.datum)}. Wer ist eingeladen? Nur diese Personen können zu- oder absagen, werden in der Statistik gezählt und bekommen Erinnerungen.</p>
+    <form id="krf" class="f"><input type="hidden" name="ev" value="${esc(id)}">
+      <label class="chk w"><input type="radio" name="wer" value="alle"${wahl ? '' : ' checked'}> Alle im Team</label>
+      <label class="chk w"><input type="radio" name="wer" value="auswahl"${wahl ? ' checked' : ''}> Nur ausgewählte Personen:</label>
+      <div class="w">${aktive().map(m => `<label class="chk"><input type="checkbox" name="p" value="${esc(m.id)}"${wahl?.includes(m.id) ? ' checked' : ''}> ${esc(m.name)}</label>`).join('')}</div>
+      <div class="w"><button class="btn">Speichern</button></div></form>`);
 }
 // Zusagefristen fürs Team: bis wie viele Stunden vor Beginn Spieler selbst zu-/absagen können (Trainer immer)
 const FRIST_OPT = [null, 1, 2, 3, 6, 12, 24, 48, 72, 168];
