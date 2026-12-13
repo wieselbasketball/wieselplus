@@ -802,8 +802,11 @@ function dVerwalten() {
     ${menuPunkt('fristen', 'uhr', 'Zusagefristen')}
     ${menuPunkt('push-team', 'glocke', 'Benachrichtigungen fürs Team')}
     ${menuPunkt('einladen', 'link', 'Einladungslink')}
+    ${menuPunkt('daten', 'liste', 'Import &amp; Export')}
   </div>`);
 }
+// Import & Export (docs/daten.js, erst bei Bedarf geladen)
+const datenApi = () => ({ S, fb, TEAM, heute, ICON, zeige, esc, uid, fmtDay, render, alleTermine, alleMitglieder, aktive, ant, fuer, zugVon, buchungen });
 const initialen = n => String(n || '?').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 
 // ---------- Mannschaftskasse ----------
@@ -1180,6 +1183,7 @@ document.addEventListener('click', async ev => {
     if (a === 'pb-google') return bildSpeichern({ url: fb.authObj.currentUser.photoURL });
     if (a === 'pb-weg') return bildSpeichern(null);
     if (a === 'verwalten') return dVerwalten();
+    if (a === 'daten') return (await import('./daten.js?v=1')).dDaten(datenApi());
     if (a === 'abmelden') { dlg.close(); return fb.auth.signOut(fb.authObj); }
     if (a === 'konto-weg') return kontoLoeschen();
     if (a === 'quoten') return dQuoten();
