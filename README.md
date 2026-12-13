@@ -2,10 +2,10 @@
 
 Team-App für alle Teams der Weddinger Wiesel: Statistik, Termine, Zu-/Absagen (auch für Zeiträume, z. B. Urlaub) und Kader.
 Die Statistik rechnet mit den Zusagen – Trainer müssen keine Anwesenheit abhaken.
-Läuft als GitHub-Pages-Seite unter `https://wieselbasketball.github.io/wieselplus/`.
+Läuft als GitHub-Pages-Seite unter `https://wieselplus.de/` (eigene Domain, Datei `docs/CNAME`). Die alte Adresse `https://wieselbasketball.github.io/wieselplus/` leitet GitHub automatisch dorthin weiter, inklusive `?team=…`, Einladungslinks und Kalender-Abos.
 
 ## Teams und Termine
-- **Teams**: jedes Vereinsteam hat eine eigene Adresse, z. B. `…/wieselplus/?team=herren-2`, `?team=damen-1`, `?team=mu14-2`.
+- **Teams**: jedes Vereinsteam hat eine eigene Adresse, z. B. `wieselplus.de/?team=herren-2`, `?team=damen-1`, `?team=mu14-2`.
   Ohne `?team=` öffnet sich das zuletzt benutzte Team bzw. die Teamauswahl.
 - **Spiele**: live aus dem Repo [wiesel-spielplan](https://github.com/wieselbasketball/wiesel-spielplan), das jeden Morgen alle Vereinsspiele von basketball-bund.net abruft.
 - **Teams und Trainings**: `sync.mjs` liest täglich die Team-API der Vereinsseite (`/wp-json/wiesel/v1/teams`, gepflegt im Control Panel)
@@ -17,7 +17,7 @@ Läuft als GitHub-Pages-Seite unter `https://wieselbasketball.github.io/wieselpl
   Termine lassen sich nach Spiele / Training / Extras filtern, die Statistik ebenso.
 
 ## Einstieg, Logins und Rollen
-Alle nutzen dieselbe Adresse `…/wieselplus/` und melden sich selbst an: **mit Google** oder **mit E-Mail und Passwort** (die E-Mail muss einmal per Link bestätigt werden).
+Alle nutzen dieselbe Adresse `wieselplus.de` und melden sich selbst an: **mit Google** oder **mit E-Mail und Passwort** (die E-Mail muss einmal per Link bestätigt werden).
 Danach erscheint **„Meine Teams“** mit einer gemeinsamen Terminliste der nächsten drei Wochen (direkt zu-/absagen). Wer nur in einem Team ist, landet direkt dort.
 Eine Person kann in beliebig vielen Teams sein (z. B. Spieler bei Herren 2 und Trainer der mU12).
 
@@ -36,12 +36,24 @@ E-Mail-Adressen sehen nur Trainer und Admins.
 ## Firebase einrichten (einmalig)
 1. [console.firebase.google.com](https://console.firebase.google.com) → Projekt hinzufügen, z. B. `wieselplus` (Analytics nicht nötig). Der kostenlose Spark-Tarif reicht.
 2. **Authentication** → Jetzt starten → Anmeldeanbieter: **Google** aktivieren (Support-E-Mail auswählen) und **E-Mail/Passwort** aktivieren (ohne „E-Mail-Link“).
-3. Authentication → Einstellungen → **Autorisierte Domains** → `wieselbasketball.github.io` hinzufügen.
+3. Authentication → Einstellungen → **Autorisierte Domains** → `wieselplus.de` hinzufügen (die alte `wieselbasketball.github.io` darf drinbleiben).
 4. **Firestore Database** → Datenbank erstellen (Standort `europe-west3`, Produktionsmodus) → Tab „Regeln“: Inhalt von `firestore.rules` einfügen, veröffentlichen.
 5. Firestore → Daten → Sammlung starten: Sammlungs-ID `admins`, Dokument-ID = **deine E-Mail-Adresse in Kleinbuchstaben**, ein beliebiges Feld (z. B. `name` = dein Name). Damit bist du Admin.
 6. Projekteinstellungen → Allgemein → Meine Apps → Web-App (`</>`) registrieren → das `firebaseConfig`-Objekt in `docs/firebase-config.js` statt `null` eintragen.
 
 Danach: App öffnen, mit derselben Adresse wie in Schritt 5 anmelden, Team wählen, unter „Kader“ die Trainer mit E-Mail und Trainer-Haken eintragen. Die Trainer tragen dann ihre Spieler ein.
+
+## Domain wieselplus.de (GitHub Pages)
+DNS beim Domain-Anbieter:
+- `@` (wieselplus.de) **A**: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+- `@` **AAAA**: `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`
+- `www` **CNAME**: `wieselbasketball.github.io.` (GitHub leitet www auf wieselplus.de um)
+- `spielplan` **CNAME**: `wieselbasketball.github.io.` (Repo wiesel-spielplan: Spielplan und Kampfgericht-Portal)
+- `quittung` **CNAME**: `wieselbasketball.github.io.` (Repo sr-quittung)
+- keine anderen A/AAAA/CNAME-Einträge für `@` und `www` (Parkseite des Anbieters löschen)
+
+GitHub: Einstellungen → Pages → Custom domain steht durch `docs/CNAME` auf `wieselplus.de`; sobald das Zertifikat da ist, **Enforce HTTPS** anhaken.
+Login und installierte App gelten je Adresse: nach dem Umzug meldet sich jeder einmal neu an und legt die App neu auf den Startbildschirm (Hinweis auf der Anmeldeseite bis Ende Februar 2027).
 
 ## Kalender-Abo und App
 
