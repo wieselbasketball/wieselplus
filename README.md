@@ -48,6 +48,8 @@ DNS beim Domain-Anbieter:
 - `@` (wieselplus.de) **A**: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
 - `@` **AAAA**: `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`
 - `www` **CNAME**: `wieselbasketball.github.io.` (GitHub leitet www auf wieselplus.de um)
+- `spielplan` **CNAME**: `wieselbasketball.github.io.` (Repo wiesel-spielplan: Spielplan und Kampfgericht-Portal)
+- `quittung` **CNAME**: `wieselbasketball.github.io.` (Repo sr-quittung)
 - keine anderen A/AAAA/CNAME-Einträge für `@` und `www` (Parkseite des Anbieters löschen)
 
 GitHub: Einstellungen → Pages → Custom domain steht durch `docs/CNAME` auf `wieselplus.de`; sobald das Zertifikat da ist, **Enforce HTTPS** anhaken.

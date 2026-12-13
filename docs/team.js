@@ -16,9 +16,9 @@ import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=15';
 import { starteTour } from './tour.js?v=1';
 starteSprache();
 
-const GH = 'https://wieselbasketball.github.io'; // Nachbar-Seiten bleiben dort, WieselPlus selbst läuft auf wieselplus.de
-const SPIELPLAN = GH + '/wiesel-spielplan/data/';
-const SR_QUITTUNG = GH + '/sr-quittung/', SPIELPLAN_SEITE = GH + '/wiesel-spielplan/';
+// Nachbar-Apps auf eigenen Subdomains von wieselplus.de (Repos wiesel-spielplan und sr-quittung)
+const SPIELPLAN = 'https://spielplan.wieselplus.de/data/';
+const SR_QUITTUNG = 'https://quittung.wieselplus.de/', SPIELPLAN_SEITE = 'https://spielplan.wieselplus.de/';
 const ASSISTR = 'http://assistr.weddinger-wiesel.de/'; // Coaching-Tool des Vereins, Link nur für Trainer // GitHub Pages von wieselbasketball/wiesel-spielplan
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const TAGE = SPRACHE() === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];

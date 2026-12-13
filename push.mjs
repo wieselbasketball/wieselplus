@@ -20,7 +20,7 @@ const app = initializeApp(SA ? { credential: cert(JSON.parse(SA)) } : { projectI
 const db = getFirestore(app), fcm = getMessaging(app);
 
 const BASIS = process.env.BASIS_URL || 'https://wieselplus.de/';
-const SPIELE = process.env.SPIELE_URL || 'https://wieselbasketball.github.io/wiesel-spielplan/data/spiele.json';
+const SPIELE = process.env.SPIELE_URL || 'https://spielplan.wieselplus.de/data/spiele.json';
 const ds = d => d.toLocaleDateString('sv-SE');
 const pd = s => new Date(s + 'T12:00:00');
 const jetzt = new Date(process.env.JETZT || Date.now());
