@@ -41,7 +41,8 @@ const W = {
   'Eine Aufgabe für einen bestimmten Termin oder ohne Termin mit Frist, direkt einer Person zugeordnet (oder frei, dann kann sich jemand eintragen). Die Person sieht sie oben in den Terminen und am Termin.': 'A task for a specific event or with a deadline, assigned to a person (or open, so someone can take it). The person sees it at the top of the events and on the event.',
   'Aufgaben ohne Termin': 'Tasks without an event', 'Wiederkehrende Dienste': 'Recurring duties', 'Keine. Neue legst du über + → Aufgabe an.': 'None. Create one via + → Task.',
   'Aufgaben, die bei bestimmten Terminen anfallen.': 'Tasks that come up at certain events.', 'Reihum verteilen': 'Rotate', 'Personen pro Termin': 'People per event',
-  'alle Spiele': 'all games', 'Heimspiele': 'home games', 'Auswärtsspiele': 'away games', 'Trainings': 'trainings', 'Extras (für alle)': 'extras (for everyone)', 'alle Termine': 'all events',
+  'alle Spiele': 'all games', 'Heimspiele': 'home games', 'Auswärtsspiele': 'away games', 'Trainings': 'trainings', 'Extras (für alle)': 'extras (for everyone)', 'Kampfgericht-Dienste': 'table official duties', 'Kampfgericht vorschlagen': 'Suggest table officials',
+  'Tipp: Damit jeder Kampfgericht-Dienst deines Teams als Aufgabe erscheint, lege eine Aufgabe „bei Kampfgericht-Dienste“ an.': 'Tip: to turn every table official duty of your team into a task, add a task “for table official duties”.', 'alle Termine': 'all events',
   'Keine freien Plätze in den nächsten Terminen.': 'No open spots in the next events.',
   // Extras
   'Neuer Extra-Termin': 'New extra event', 'Wiederholung': 'Repeat', 'Reihe endet am': 'Series ends on', 'Max. Teilnehmer': 'Max. participants', 'Info (optional)': 'Info (optional)',
