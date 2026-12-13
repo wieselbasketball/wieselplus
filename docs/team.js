@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=18';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=19';
 import { starteTour } from './tour.js?v=1';
 starteSprache();
 
@@ -433,8 +433,13 @@ const AUFG_FUER = { spiel: 'alle Spiele', heim: 'Heimspiele', aus: 'Auswärtsspi
 const passtAufg = (ty, e) => !e.abgesagt && e.alle !== false && (ty.fuer === 'alle' || (ty.fuer === e.typ && !(ty.fuer === 'extra' && e.art === 'kg'))
   || (ty.fuer === 'kg' && e.art === 'kg')
   || (ty.fuer === 'heim' && e.typ === 'spiel' && e.heimspiel) || (ty.fuer === 'aus' && e.typ === 'spiel' && !e.heimspiel));
+// Kampfgericht-Dienste kommen automatisch aus dem Sync, also auch ihre Aufgabe: ohne Einrichtung „Kampfgericht“ mit
+// immer 3 Plätzen (David). Aus mit kgAuto:false; eine eigene Aufgabe „bei Kampfgericht-Dienste“ ersetzt sie.
+const kgAuto = () => S.doc.kgAuto === false || (S.doc.aufgabenTypen || []).some(t => t.fuer === 'kg') ? null
+  : { id: 'kg', titel: 'Kampfgericht', fuer: 'kg', anzahl: 3, auto: true };
+const aufgTypen = () => [...(S.doc.aufgabenTypen || []), ...(kgAuto() ? [kgAuto()] : [])];
 function aufgabenVon(e) {
-  const out = [], typen = S.doc.aufgabenTypen || [];
+  const out = [], typen = aufgTypen();
   for (const ty of typen) if (passtAufg(ty, e)) for (let n = 0; n < (ty.anzahl || 1); n++) {
     const id = `${e.id}__${ty.id}__${n}`;
     out.push({ id, evId: e.id, typ: ty.id, titel: ty.titel, datum: e.datum, mid: null, erledigt: false, ...(S.aufg[id] || {}) });
@@ -486,23 +491,23 @@ async function aufgabeSetzen(id, patch) {
   await fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', id), neu, { merge: true });
 }
 function dAufgaben() {
-  const ts = S.doc.aufgabenTypen || [];
+  const ts = aufgTypen();
   const fr = freieAufgaben().filter(a => !a.erledigt || a.datum >= ds(new Date(Date.now() - 14 * 864e5)));
   const freiH = `<div class="grp"><h3>Aufgaben ohne Termin</h3>${fr.map(a => `<div class="row"><span class="nm"><b>${esc(a.titel)}</b> · ${a.mid ? esc(nameVon(a.mid)) : '<i>frei</i>'}${a.frist ? ` · bis ${fmtDay(a.frist)}` : ''}${a.typ === 'strafe' ? ` <span class="hint">(Strafe${a.grund ? ': ' + esc(a.grund) : ''})</span>` : ''}</span>
       <label class="chk"><input type="checkbox" data-aufg-frei-ok="${esc(a.id)}"${a.erledigt ? ' checked' : ''}> erledigt</label> <button class="btn alt small" data-aufg-frei-weg="${esc(a.id)}">✕</button></div>`).join('') || '<div class="hint">Keine. Neue legst du über + → Aufgabe an.</div>'}</div>`;
   zeige('Aufgaben & Dienste', `${freiH}<h3>Wiederkehrende Dienste</h3><p class="hint">Aufgaben, die bei bestimmten Terminen anfallen. Spieler sehen sie am Termin und können sich selbst eintragen; du kannst sie auch reihum verteilen.</p>
-    ${ts.map(t => `<div class="row"><span class="nm"><b>${esc(t.titel)}</b> · ${AUFG_FUER[t.fuer]}${t.anzahl > 1 ? ` · ${t.anzahl} Personen` : ''}</span>
+    ${ts.map(t => `<div class="row"><span class="nm"><b>${esc(t.titel)}</b> · ${AUFG_FUER[t.fuer]}${t.anzahl > 1 ? ` · ${t.anzahl} Personen` : ''}${t.auto ? `<br><span class="hint">automatisch bei jedem Kampfgericht-Dienst</span>` : ''}</span>
       <button class="btn alt small" data-reihum="${esc(t.id)}">Reihum verteilen</button> <button class="btn alt small" data-del-typ="${esc(t.id)}">✕</button></div>`).join('') || '<div class="hint">Noch keine.</div>'}
     <form id="atf" class="f" style="margin-top:12px">
       <label>Aufgabe<input name="titel" required maxlength="40" placeholder="z. B. Trikots waschen"></label>
       <label>bei<select name="fuer">${Object.entries(AUFG_FUER).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
       <label>Personen pro Termin<input name="anzahl" type="number" min="1" max="10" value="1"></label>
       <div class="w"><button class="btn">Hinzufügen</button></div></form>
-    ${ts.some(t => t.fuer === 'kg') ? '' : `<p class="hint">Tipp: Damit jeder Kampfgericht-Dienst deines Teams als Aufgabe erscheint, lege eine Aufgabe „bei Kampfgericht-Dienste“ an. <button class="btn alt small" data-act="kg-aufgabe">Kampfgericht vorschlagen</button></p>`}
+    ${S.doc.kgAuto === false && !ts.some(t => t.fuer === 'kg') ? `<p class="hint">Kampfgericht-Dienste haben keine automatische Aufgabe. <button class="btn alt small" data-act="kg-auto-an">Wieder einschalten</button></p>` : ''}
     <p class="hint">„Reihum verteilen“ besetzt die freien Plätze der nächsten 10 Termine nacheinander mit allen aktiven Spielern und überspringt, wer für den Termin abgesagt hat.</p>`);
 }
 async function reihum(typId) {
-  const ty = (S.doc.aufgabenTypen || []).find(t => t.id === typId); if (!ty) return 0;
+  const ty = aufgTypen().find(t => t.id === typId); if (!ty) return 0;
   const leute = aktive().filter(m => m.rolle === 'Spieler'); if (!leute.length) return 0;
   // weiter nach der Person, die diese Aufgabe zuletzt hatte
   const letzte = Object.values(S.aufg).filter(a => a.typ === typId && a.mid).sort((a, b) => a.datum.localeCompare(b.datum)).at(-1);
@@ -1190,7 +1195,7 @@ document.addEventListener('click', async ev => {
     if (a === 'katalog') return dKatalog();
     if (a === 'kasse') return dKasse();
     if (a === 'aufgaben') return dAufgaben();
-    if (a === 'kg-aufgabe') { const f = $('#atf'); f.titel.value = 'Kampfgericht'; f.fuer.value = 'kg'; f.anzahl.value = 3; return f.anzahl.focus(); }
+    if (a === 'kg-auto-an') { S.doc.kgAuto = true; await saveDoc({ kgAuto: true }); render(); return dAufgaben(); }
     if (a === 'menu') return dMenu();
     if (a === 'profilbild') return dProfilbild();
     if (a === 'profil') return dProfil();
@@ -1225,6 +1230,7 @@ document.addEventListener('click', async ev => {
     if (t.dataset.aufgFertig) { await aufgabeSetzen(t.dataset.aufgFertig, { erledigt: true }); return render(); }
     if (t.dataset.aufgFreiWeg) { if (!confirm('Aufgabe löschen?')) return; await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', t.dataset.aufgFreiWeg)); delete S.aufg[t.dataset.aufgFreiWeg]; render(); return dAufgaben(); }
     if (t.dataset.aufgWeg) { await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', t.dataset.aufgWeg)); delete S.aufg[t.dataset.aufgWeg]; render(); return dTermin(S.offenId); }
+    if (t.dataset.delTyp === 'kg' && kgAuto()) { if (!confirm('Automatische Kampfgericht-Aufgabe ausschalten? Bereits eingetragene Personen bleiben gespeichert, werden aber nicht mehr angezeigt.')) return; S.doc.kgAuto = false; await saveDoc({ kgAuto: false }); render(); return dAufgaben(); }
     if (t.dataset.delTyp) { if (!confirm('Aufgabe entfernen? Bereits eingetragene Personen bleiben gespeichert, werden aber nicht mehr angezeigt.')) return; S.doc.aufgabenTypen = (S.doc.aufgabenTypen || []).filter(x => x.id !== t.dataset.delTyp); await saveDoc({ aufgabenTypen: S.doc.aufgabenTypen }); render(); return dAufgaben(); }
     if (t.dataset.reihum) { const n = await reihum(t.dataset.reihum); render(); dAufgaben(); return alert(n ? `${n} Plätze verteilt.` : 'Keine freien Plätze in den nächsten Terminen.'); }
     if (a === 'beitrag') return dBeitrag();
