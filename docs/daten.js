@@ -252,7 +252,7 @@ const knopf = (dx, text, alt = true) => `<button type="button" class="btn ${alt 
 export function dDaten(api) {
   A = api;
   const { zeige, S } = A;
-  zeige('Import & Export', `<div class="menu">
+  zeige('Import & Export', `<div class="menu links">
     <button class="mp" data-dx="imp-mitglieder">${A.ICON.teams}<span>Mitglieder importieren<small>aus Excel, CSV oder einer kopierten Liste</small></span></button>
     <button class="mp" data-dx="imp-termine">${A.ICON.kal}<span>Termine importieren<small>aus einer Kalenderdatei (.ics), z. B. von SpielerPlus</small></span></button>
     <button class="mp" data-dx="export">${A.ICON.liste}<span>Daten exportieren<small>Kader, Zusagen, Statistik${S.kw ? ', Kasse' : ''} als Excel oder CSV</small></span></button>
