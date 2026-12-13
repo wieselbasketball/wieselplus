@@ -55,3 +55,8 @@ Danach: App öffnen, mit derselben Adresse wie in Schritt 5 anmelden, Team wähl
 - Einrichtung (einmalig): Firebase-Konsole → Projekteinstellungen → **Dienstkonten** → „Neuen privaten Schlüssel generieren“. Den kompletten Inhalt der JSON-Datei im Repo unter Settings → Secrets and variables → Actions als Secret **`FIREBASE_SERVICE_ACCOUNT`** speichern. Die Datei danach löschen und nirgends sonst teilen.
 - Der öffentliche Web-Push-Schlüssel (VAPID) steht in `docs/team.js` (`VAPID`).
 - Geräte liegen in Firestore unter `push/{id}` (nur die Person selbst), das Versandprotokoll unter `intern/pushlog-{team}` (für die App gesperrt).
+
+## Hilfe & Anleitung
+
+- `docs/hilfe.html`: Bedienungsanleitung für Spieler und Trainer (statische Seite, ohne Anmeldung lesbar, mit Stichwortsuche).
+  Erreichbar über Menü → „Hilfe & Anleitung“ (Trainer landen bei `#trainer`) und auf der Anmeldeseite. Bei neuen Funktionen bitte mitpflegen.
