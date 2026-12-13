@@ -60,3 +60,4 @@ Danach: App öffnen, mit derselben Adresse wie in Schritt 5 anmelden, Team wähl
 
 - `docs/hilfe.html`: Bedienungsanleitung für Spieler und Trainer (statische Seite, ohne Anmeldung lesbar, mit Stichwortsuche).
   Erreichbar über Menü → „Hilfe & Anleitung“ (Trainer landen bei `#trainer`) und auf der Anmeldeseite. Bei neuen Funktionen bitte mitpflegen.
+- `docs/tour.js`: geführte Tour (Sprechblasen über den wichtigsten Stellen). Startet einmal beim ersten Öffnen eines Teams (gemerkt im Gerät, `localStorage wp-tour`), Trainer bekommen drei Extra-Schritte. Menü → „Hilfe & Anleitung“ bietet beides: Tour starten oder Anleitung lesen.
