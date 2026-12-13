@@ -12,7 +12,8 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=13';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=14';
+import { starteTour } from './tour.js?v=1';
 starteSprache();
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
@@ -170,6 +171,31 @@ function klappbar(h, plan) {
 }
 document.addEventListener('toggle', e => { const d = e.target; if (d.classList?.contains('klapp')) localStorage.setItem('wp-k-' + d.dataset.k, d.open ? '1' : '0'); }, true);
 document.addEventListener('click', e => { if (e.target.closest('summary button')) e.preventDefault(); }, true);
+// ---------- Geführte Tour ----------
+let tourGeplant = false;
+function tour() {
+  const nav = v => `#nav a[data-v=${v}]`;
+  const schritte = [
+    { titel: 'Willkommen bei WieselPlus!', text: 'In einer Minute zeigen wir dir die wichtigsten Stellen. Du kannst die Tour jederzeit überspringen und später im Menü neu starten.' },
+    { ziel: '.ev .mine', titel: 'Zu- und absagen', text: 'Ein Tipp auf ✓, ? oder ✗ genügt. Mit 💬 schreibst du einen kurzen Kommentar dazu, z. B. „komme später“.' },
+    { ziel: '.ev .match', titel: 'Termin-Details', text: 'Tippe auf einen Termin für Uhrzeit, Halle mit Karte und wer alles kommt.' },
+    { ziel: '.chips', titel: 'Filter', text: 'Zeig nur Spiele, Trainings oder Extras – oder schau dir vergangene Termine an.' },
+    { ziel: '[data-act=zeitraum]', titel: 'Urlaub? Zeitraum absagen', text: 'Sag für mehrere Tage oder Wochen auf einmal ab, statt jeden Termin einzeln.' },
+    { ziel: nav('kasse'), titel: 'Mannschaftskasse', text: 'Hier siehst du deinen Kassenstand, deine Buchungen und den Strafenkatalog.' },
+    { ziel: nav('erfolge'), titel: 'Verein und Erfolge', text: 'Deine Abzeichen, Serien und Preise – plus Links zum Spielplan und zur Vereinsseite.' },
+    { ziel: nav('statistik'), titel: 'Statistik', text: 'Wie oft wer zugesagt hat und, falls dein Trainer Regeln festgelegt hat, deine Anwesenheitsquote.' },
+    { ziel: '.ich-knopf', titel: 'Dein Menü', text: 'Profil, Benachrichtigungen, Kalender-Abo, App installieren, die Anleitung und diese Tour findest du hier.' },
+    ...(S.admin ? [
+      { ziel: '.fab', titel: 'Neu anlegen', text: 'Mit + legst du Extra-Termine, Zusatztrainings, Ausfälle und Aufgaben an.' },
+      { ziel: '[data-act=verwalten]', titel: 'Verwalten', text: 'Trainingszeiten, Dienste, Zusagefristen, Benachrichtigungen fürs Team und den Einladungslink findest du hier.' },
+      { ziel: nav('kader'), titel: 'Kader', text: 'Spieler eintragen, Trainer-Rechte und Kassenwart vergeben und neue Leute per Einladungslink ins Team holen.' },
+    ] : []),
+    { titel: 'Fertig!', text: 'Tipp: Schalte im Menü die Benachrichtigungen ein, dann erinnert dich WieselPlus, wenn du noch nicht geantwortet hast.' },
+  ];
+  window.scrollTo(0, 0);
+  starteTour(schritte, { abschluss: `<p><a class="tour-link" href="hilfe.html${S.admin ? '#trainer' : ''}">📖 Zur ausführlichen Anleitung</a></p>`,
+    ende: () => { localStorage.setItem('wp-tour', '1'); window.scrollTo(0, 0); } });
+}
 function render() {
   if (!S.team) { if (S.email) showUebersicht(); return; } // ohne Team immer „Meine Teams“, nie eine leere Team-Seite
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view()));
@@ -181,6 +207,10 @@ function render() {
   $('#wer').textContent = S.me ? alleMitglieder().find(m => m.id === S.me).name : S.istAdmin ? 'Admin' : S.admin ? 'Trainer' : '';
   setzeKopfBild();
   $('#app').innerHTML = klappbar({ termine: rTermine, kader: rKader, kasse: rKasse, erfolge: rErfolge, statistik: rStatistik }[view()](), KLAPP[view()] || []);
+  // Beim ersten Öffnen eines Teams einmal die Tour zeigen (pro Gerät gemerkt)
+  if (!tourGeplant && !localStorage.getItem('wp-tour') && view() === 'termine' && S.doc.geladen && (S.me || S.admin) && !location.hash.startsWith('#termin=')) {
+    tourGeplant = true; setTimeout(() => { if (!dlg.open && view() === 'termine') tour(); else tourGeplant = false; }, 800);
+  }
   // Direktlink auf einen Termin (z. B. aus „Meine Teams“): #termin=<id>
   if (location.hash.startsWith('#termin=') && !dlg.open && S.doc.geladen) {
     const id = decodeURIComponent(location.hash.slice(8)), da = alleTermine().some(e => e.id === id);
@@ -704,6 +734,7 @@ function dMenu() {
       ${istApp ? '' : menuPunkt('installieren', 'app', 'Als App installieren')}
       <button class="mp" data-act="sprache">${ICON.app}<span>${SPRACHE() === 'en' ? 'Deutsch' : 'English'}</span></button>
       <a class="mp" href="hilfe.html${trainer ? '#trainer' : ''}">${ICON.hilfe}<span>Hilfe &amp; Anleitung</span></a>
+      ${S.team ? menuPunkt('tour', 'hilfe', 'Tour durch die App') : ''}
       ${menuPunkt('abmelden', 'raus', 'Abmelden')}
     </div>`);
 }
@@ -1092,6 +1123,7 @@ document.addEventListener('click', async ev => {
     if (a === 'neu') return dMitglied('');
     if (a === 'selbst') return dMitglied('', { name: fb.authObj.currentUser?.displayName || '', email: S.email, trainer: true, rolle: S.istAdmin ? 'Trainer' : 'Spieler' });
     if (a === 'einladen') return dEinladung();
+    if (a === 'tour') { dlg.close(); location.hash = '#termine'; return setTimeout(tour, 300); }
     if (a === 'zeitraum') return dZeitraum();
     if (a === 'kalender') return dKalender();
     if (a === 'push') return dPush();
