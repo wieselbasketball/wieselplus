@@ -220,3 +220,14 @@ a.profErf .abzmini { font-size:22px; }
 .tour-link { display:block; text-align:center; padding:11px; border-radius:12px; background:var(--bg); color:var(--red); font-weight:600; text-decoration:none; }
 .tour-knoepfe { display:flex; gap:8px; position:relative; }
 .tour-knoepfe .btn { flex:1; min-height:46px; font-size:16px; }
+/* Kader: Trainingsquote mit Trend und erreichte Abzeichen */
+.tq { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.tq b { font-variant-numeric:tabular-nums; }
+.spark { display:inline-flex; align-items:flex-end; gap:2px; height:16px; }
+.spark i { width:4px; background:var(--green); border-radius:1px; }
+.spark i.leer { background:var(--line); }
+.kabz { display:inline-block; margin-top:2px; font-size:13px; letter-spacing:1px; white-space:nowrap; }
+.kabz i { font-style:normal; cursor:default; }
+@media (max-width:560px) { .tq .spark { display:none; } }
+.nur-s { display:none; }
+@media (max-width:520px) { .nur-s { display:inline; } }
