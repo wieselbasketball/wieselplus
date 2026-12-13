@@ -282,11 +282,29 @@ function extraMeta(e, c = S) {
     fr];
 }
 
+// Trainingsquote je Spieler für den Kader: letzte 4 Wochen, Trend gegen die 4 Wochen davor, Verlauf der letzten 8 Wochen.
+// Nur aus den schon geladenen Zusagen berechnet (keine zusätzlichen Lesezugriffe), gezählt wie bei den Quoten: vergangene, nicht ausgefallene Trainings, Zusage = da.
+function trainingsTrend(mid) {
+  const tr = alleTermine().filter(e => e.typ === 'training' && !e.abgesagt && e.datum < heute && e.datum >= plusTage(-56) && fuer(e, mid));
+  const pz = l => l.length ? Math.round(100 * l.filter(e => ant(e.id, mid)?.status === 'y').length / l.length) : null;
+  const jetzt = tr.filter(e => e.datum >= plusTage(-28)), davor = tr.filter(e => e.datum < plusTage(-28));
+  const wochen = [...Array(8)].map((_, i) => pz(tr.filter(e => e.datum >= plusTage(-7 * (8 - i)) && e.datum < plusTage(-7 * (7 - i)))));
+  return { pct: pz(jetzt), davor: pz(davor), da: jetzt.filter(e => ant(e.id, mid)?.status === 'y').length, n: jetzt.length, wochen };
+}
+function trendZelle(t) {
+  if (t.pct == null) return '<span class="hint">–</span>';
+  const d = t.davor == null ? null : t.pct - t.davor;
+  const pfeil = d == null ? '' : d >= 10 ? `<b class="plus" title="+${d} Prozentpunkte">▲</b>` : d <= -10 ? `<b class="minus" title="${d} Prozentpunkte">▼</b>` : '<span class="hint" title="etwa gleich">▶</span>';
+  const tipp = `${t.da} von ${t.n} Trainings der letzten 4 Wochen zugesagt${t.davor != null ? `, davor ${t.davor} %` : ''}`;
+  return `<span class="tq" title="${esc(tipp)}"><span class="spark">${t.wochen.map(w => `<i${w == null ? ' class="leer"' : ''} style="height:${w == null ? 2 : Math.max(2, Math.round(w / 100 * 16))}px"></i>`).join('')}</span><b>${t.pct} %</b>${pfeil}</span>`;
+}
+const kaderAbz = e => { const ok = e.abz.filter(a => a.ok); return ok.length ? `<br><span class="kabz">${ok.map(a => `<i title="${esc(a.name)}: ${esc(a.text)}">${esc(a.icon)}</i>`).join('')}</span>` : ''; };
+
 function rKader() {
   const ms = alleMitglieder().sort((a, b) => !!a.inaktiv - !!b.inaktiv || ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || a.name.localeCompare(b.name));
   return `<div class="bar"><b>${aktive().length} aktiv</b><span class="sp"></span>${S.admin ? '<button class="btn alt" data-act="einladen">Einladungslink</button> <button class="btn" data-act="neu">+ Mitglied</button>' : ''}</div>
   ${S.admin ? '<div class="note">Wer eine E-Mail-Adresse eingetragen hat, kann sich mit genau dieser Adresse anmelden (Google oder Passwort) und sieht dann dieses Team. Ohne E-Mail (z. B. Kinder) sagst du als Trainer für die Person zu oder ab.</div>' : ''}
-  ${ms.length ? `<table><tr><th>#</th><th>Name</th><th>Rolle</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id); return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td class="mit">${pb(m.id, m.name)}${esc(m.name)}${(() => { const sr = m.rolle === 'Spieler' && !m.inaktiv ? erfolge(m.id).serie : 0; return sr >= 3 ? ` <span class="flamme" title="${sr} Trainings in Folge">🔥${sr}</span>` : ''; })()}${m.inaktiv ? ' (inaktiv)' : ''}${m.perLink && S.admin ? ' <span class="hint">· per Link</span>' : ''}${m.pos || m.geb ? `<br><span class="hint">${[m.pos ? POSITIONEN[m.pos] || esc(m.pos) : '', m.geb ? '🎂 ' + gebText(m.geb) : ''].filter(Boolean).join(' · ')}</span>` : ''}</td><td>${esc(m.rolle)}</td>${S.admin ? `<td class="hint">${z ? esc(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
+  ${ms.length ? `<table><tr><th>#</th><th>Name</th><th class="hide-s">Rolle</th><th class="tqh" title="Trainingsquote der letzten 4 Wochen, Pfeil = Trend gegen die 4 Wochen davor, Balken = letzte 8 Wochen">Training</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id), sp = m.rolle === 'Spieler' && !m.inaktiv, er = sp ? erfolge(m.id) : null; return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td class="mit">${pb(m.id, m.name)}${esc(m.name)}${er && er.serie >= 3 ? ` <span class="flamme" title="${er.serie} Trainings in Folge">🔥${er.serie}</span>` : ''}${m.rolle !== 'Spieler' ? ` <span class="hint nur-s">· ${esc(m.rolle)}</span>` : ''}${m.inaktiv ? ' (inaktiv)' : ''}${m.perLink && S.admin ? ' <span class="hint">· per Link</span>' : ''}${m.pos || m.geb ? `<br><span class="hint">${[m.pos ? POSITIONEN[m.pos] || esc(m.pos) : '', m.geb ? '🎂 ' + gebText(m.geb) : ''].filter(Boolean).join(' · ')}</span>` : ''}${er ? kaderAbz(er) : ''}</td><td class="hide-s">${esc(m.rolle)}</td><td class="tqz">${sp ? trendZelle(trainingsTrend(m.id)) : ''}</td>${S.admin ? `<td class="hint">${z ? esc(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
 }
 
 // Statistik aus den Zu-/Absagen, filterbar nach Zeitraum (auch in die Zukunft), Termin-Art und Person.
@@ -800,8 +818,11 @@ function dVerwalten() {
     ${menuPunkt('fristen', 'uhr', 'Zusagefristen')}
     ${menuPunkt('push-team', 'glocke', 'Benachrichtigungen fürs Team')}
     ${menuPunkt('einladen', 'link', 'Einladungslink')}
+    ${menuPunkt('daten', 'liste', 'Import &amp; Export')}
   </div>`);
 }
+// Import & Export (docs/daten.js, erst bei Bedarf geladen)
+const datenApi = () => ({ S, fb, TEAM, heute, ICON, zeige, esc, uid, fmtDay, render, alleTermine, alleMitglieder, aktive, ant, fuer, zugVon, buchungen });
 const initialen = n => String(n || '?').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 
 // ---------- Mannschaftskasse ----------
@@ -1186,6 +1207,7 @@ document.addEventListener('click', async ev => {
     if (a === 'pb-google') return bildSpeichern({ url: fb.authObj.currentUser.photoURL });
     if (a === 'pb-weg') return bildSpeichern(null);
     if (a === 'verwalten') return dVerwalten();
+    if (a === 'daten') return (await import('./daten.js?v=1')).dDaten(datenApi());
     if (a === 'abmelden') { dlg.close(); return fb.auth.signOut(fb.authObj); }
     if (a === 'konto-weg') return kontoLoeschen();
     if (a === 'quoten') return dQuoten();

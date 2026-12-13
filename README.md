@@ -69,6 +69,15 @@ Login und installierte App gelten je Adresse: nach dem Umzug meldet sich jeder e
 - Der öffentliche Web-Push-Schlüssel (VAPID) steht in `docs/team.js` (`VAPID`).
 - Geräte liegen in Firestore unter `push/{id}` (nur die Person selbst), das Versandprotokoll unter `intern/pushlog-{team}` (für die App gesperrt).
 
+## Import und Export
+
+Trainer: Verwalten → **Import & Export** (`docs/daten.js`, wird erst beim Öffnen geladen, keine fremde Bibliothek).
+- **Mitglieder importieren** aus Excel (.xlsx), CSV oder eingefügter Liste. Spalten werden erkannt (Name / Vor- + Nachname, Nummer, E-Mail, Rolle, Geburtstag, Position) und lassen sich umstellen. Mit E-Mail entsteht gleich der Zugang als Mitglied (nie Trainer).
+- **Termine importieren** aus einer iCal-Datei (.ics) als Extras. SpielerPlus hat keinen Daten-Export, nur den Kalender-Sync (Team → Einstellungen → Kalender-Sync); dessen Link im Browser öffnen und die .ics-Datei wählen.
+- **Exportieren**: Kader, Termine & Zusagen (eine Spalte pro Person), Statistik, Kasse und Buchungen als Excel oder CSV (`;`, UTF-8 mit BOM, öffnet direkt in deutschem Excel).
+- **Backup**: alle Firestore-Daten des Teams als JSON (ohne Einladungslinks und Push-Geräte).
+- Keine Regeländerung nötig: Trainer dürfen das alles schon lesen und schreiben. Tests der Parser: `node tests/daten.test.mjs`.
+
 ## Hilfe & Anleitung
 
 - `docs/hilfe.html`: Bedienungsanleitung für Spieler und Trainer (statische Seite, ohne Anmeldung lesbar, mit Stichwortsuche).
