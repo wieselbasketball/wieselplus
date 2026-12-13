@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="base.css?v=1">
-<link rel="stylesheet" href="design.css?v=13">
+<link rel="stylesheet" href="design.css?v=16">
 <style>
   [hidden] { display:none !important; }
   h2.kap, details.h { scroll-margin-top:70px; }
@@ -82,7 +82,7 @@
   <details class="h"><summary>Wie ist die App aufgebaut?</summary><div>
     <ul>
       <li><b>Meine Teams</b> (Startseite): alle deine Teams und eine gemeinsame Liste der Termine der nächsten drei Wochen. Hier kannst du direkt zu- oder absagen. Bist du nur in einem Team, landest du gleich dort.</li>
-      <li><b>Unten die Tab-Leiste:</b> <span class="k">Termine</span>, <span class="k">Kader</span>, <span class="k">Kasse</span>, <span class="k">Verein</span> (Erfolge, Preise, Links) und <span class="k">Statistik</span>.</li>
+      <li><b>Unten die Tab-Leiste:</b> <span class="k">Termine</span>, <span class="k">Kader</span>, <span class="k">Verein</span> (Mannschaftskasse, Erfolge, Preise, Links) und <span class="k">Statistik</span>.</li>
       <li><b>Oben rechts dein Name</b> öffnet das <b>Menü</b>: Mein Profil, Meine Teams, Benachrichtigungen, Kalender abonnieren, Als App installieren, Sprache (Deutsch/English), Hilfe &amp; Anleitung (mit der Tour durch die App) und Abmelden.</li>
       <li>Das Logo oben links bringt dich immer zurück zu <b>Meine Teams</b>.</li>
     </ul>
@@ -139,8 +139,8 @@
 
   <details class="h"><summary>Mannschaftskasse: Was bin ich schuldig?</summary><div>
     <ol>
-      <li>Tab <span class="k">Kasse</span> öffnen.</li>
-      <li>Oben steht <b>dein Kassenstand</b>: <span class="n">rot = noch offen</span>, <span class="y">grün = Guthaben</span>.</li>
+      <li>Tab <span class="k">Verein</span> öffnen und oben auf <span class="k">Mannschaftskasse</span> tippen. Dort steht auch schon dein Stand.</li>
+      <li>Im Fenster steht oben <b>dein Kassenstand</b>: <span class="n">rot = noch offen</span>, <span class="y">grün = Guthaben</span>.</li>
       <li>Darunter: wie du bezahlen kannst (falls hinterlegt), alle deine Buchungen und der Strafenkatalog.</li>
     </ol>
     <p>Dein Konto siehst nur du – und Trainer bzw. Kassenwart. Zahlungen trägt der Kassenwart ein, sobald das Geld da ist.</p>
@@ -285,15 +285,16 @@
     <p><b>Wiederkehrende Dienste</b> (z. B. „Trikots waschen“ bei jedem Heimspiel):</p>
     <ol>
       <li><span class="k">Verwalten</span> → <span class="k">Aufgaben &amp; Dienste</span>.</li>
-      <li>Aufgabe, „bei“ (alle Spiele, Heimspiele, Auswärtsspiele, Trainings, Extras, alle Termine) und Personen pro Termin eintragen → <span class="k">Hinzufügen</span>.</li>
+      <li>Aufgabe, „bei“ (alle Spiele, Heimspiele, Auswärtsspiele, Trainings, Kampfgericht-Dienste, Extras, alle Termine) und Personen pro Termin eintragen → <span class="k">Hinzufügen</span>.</li>
       <li>Spieler tragen sich am Termin selbst ein – oder du tippst <span class="k">Reihum verteilen</span>: Die nächsten 10 Termine werden der Reihe nach besetzt, wer abgesagt hat, wird übersprungen.</li>
     </ol>
+    <p><b>Kampfgericht:</b> Mit „bei Kampfgericht-Dienste“ (oder dem Knopf <span class="k">Kampfgericht vorschlagen</span>) bekommt jeder Kampfgericht-Dienst deines Teams automatisch Plätze, z. B. 3 Personen. Wer eingetragen ist, sieht den Dienst oben unter „Deine Aufgaben“.</p>
     <p><b>Einzelne Aufgabe:</b> <span class="k">+</span> → <span class="k">Aufgabe</span>. Entweder für einen bestimmten Termin oder ohne Termin mit Frist, direkt einer Person zugeordnet oder frei.</p>
     <p>Am Termin selbst kannst du Aufgaben zuweisen, als erledigt abhaken oder eine Aufgabe nur für diesen Termin hinzufügen. Die Person bekommt eine Benachrichtigung.</p>
   </div></details>
 
   <details class="h"><summary>Mannschaftskasse führen</summary><div>
-    <p>Trainer und Kassenwart sehen im Tab <span class="k">Kasse</span> alle Konten, die Summe der Einzahlungen und was noch offen ist.</p>
+    <p>Trainer und Kassenwart öffnen unter <span class="k">Verein</span> → <span class="k">Mannschaftskasse</span> alle Konten, die Summe der Einzahlungen und was noch offen ist.</p>
     <ul>
       <li><span class="k">＋ Buchen</span>: Person, Art, Betrag, Datum und Text. Arten: <b>Beitrag</b>, <b>Strafe</b>, <b>Sonstiges</b> (= Person schuldet etwas), <b>Zahlung</b> und <b>Gutschrift</b> (= Person hat bezahlt bzw. bekommt etwas).</li>
       <li><span class="k">Beitrag für alle</span>: einen Beitrag (z. B. monatlich) für alle ausgewählten Personen auf einmal buchen.</li>

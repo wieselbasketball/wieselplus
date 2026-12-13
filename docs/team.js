@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=17';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=19';
 import { starteTour } from './tour.js?v=1';
 starteSprache();
 
@@ -152,12 +152,11 @@ function zaehle(e) {
 }
 
 // ---------- Anzeige ----------
-const view = () => location.hash.startsWith('#termin=') ? 'termine' : ['termine', 'kader', 'kasse', 'erfolge', 'statistik'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'termine';
+const view = () => location.hash.startsWith('#termin=') ? 'termine' : ['termine', 'kader', 'erfolge', 'statistik'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'termine';
 // Einklappbare Abschnitte: jeder Abschnitt beginnt mit <h2 class="day">; welche einklappbar sind und ob sie anfangs offen sind,
 // steht hier. Der Zustand wird je Gerät gemerkt.
 const KLAPP = {
   erfolge: [['Links', 'links', true], ['Team-Erfolge', 'teamerf', true], ['Manuelle Abzeichen', 'manabz', false], ['Deine Erfolge', 'meinerf', true], ['Abzeichen im Team', 'abzteam', false], ['Preise', 'preise', false], ['Längste Serien', 'serien', true]],
-  kasse: [['Strafenkatalog', 'strafen', false], ['Deine Buchungen', 'buchungen', true]],
   statistik: [['Anwesenheitsquote', 'quote', true]],
 };
 function klappbar(h, plan) {
@@ -182,8 +181,7 @@ function tour() {
     { ziel: '.ev .match', titel: 'Termin-Details', text: 'Tippe auf einen Termin für Uhrzeit, Halle mit Karte und wer alles kommt.' },
     { ziel: '.chips', titel: 'Filter', text: 'Zeig nur Spiele, Trainings oder Extras – oder schau dir vergangene Termine an.' },
     { ziel: '[data-act=zeitraum]', titel: 'Urlaub? Zeitraum absagen', text: 'Sag für mehrere Tage oder Wochen auf einmal ab, statt jeden Termin einzeln.' },
-    { ziel: nav('kasse'), titel: 'Mannschaftskasse', text: 'Hier siehst du deinen Kassenstand, deine Buchungen und den Strafenkatalog.' },
-    { ziel: nav('erfolge'), titel: 'Verein und Erfolge', text: 'Deine Abzeichen, Serien und Preise – plus Links zum Spielplan und zur Vereinsseite.' },
+    { ziel: nav('erfolge'), titel: 'Verein, Kasse und Erfolge', text: 'Hier findest du die Mannschaftskasse mit deinem Kassenstand, deine Abzeichen, Serien und Preise – plus Links zum Spielplan und zur Vereinsseite.' },
     { ziel: nav('statistik'), titel: 'Statistik', text: 'Wie oft wer zugesagt hat und, falls dein Trainer Regeln festgelegt hat, deine Anwesenheitsquote.' },
     { ziel: '.ich-knopf', titel: 'Dein Menü', text: 'Profil, Benachrichtigungen, Kalender-Abo, App installieren, die Anleitung und diese Tour findest du hier.' },
     ...(S.admin ? [
@@ -199,6 +197,8 @@ function tour() {
 }
 function render() {
   if (!S.team) { if (S.email) showUebersicht(); return; } // ohne Team immer „Meine Teams“, nie eine leere Team-Seite
+  const kasseAuf = location.hash === '#kasse'; // alter Tab-Link (Lesezeichen, Push): jetzt Verein + Kassen-Dialog
+  if (kasseAuf) history.replaceState(null, '', '#erfolge');
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view()));
   const z = S.zug[S.email];
   S.admin = S.istAdmin || z?.rolle === 'trainer';
@@ -207,7 +207,8 @@ function render() {
   S.me = z?.mitglied && alleMitglieder().some(m => m.id === z.mitglied) ? z.mitglied : '';
   $('#wer').textContent = S.me ? alleMitglieder().find(m => m.id === S.me).name : S.istAdmin ? 'Admin' : S.admin ? 'Trainer' : '';
   setzeKopfBild();
-  $('#app').innerHTML = klappbar({ termine: rTermine, kader: rKader, kasse: rKasse, erfolge: rErfolge, statistik: rStatistik }[view()](), KLAPP[view()] || []);
+  $('#app').innerHTML = klappbar({ termine: rTermine, kader: rKader, erfolge: rErfolge, statistik: rStatistik }[view()](), KLAPP[view()] || []);
+  if (kasseAuf && !dlg.open) dKasse();
   // Beim ersten Öffnen eines Teams einmal die Tour zeigen (pro Gerät gemerkt)
   if (!tourGeplant && !localStorage.getItem('wp-tour') && view() === 'termine' && S.doc.geladen && (S.me || S.admin) && !location.hash.startsWith('#termin=')) {
     tourGeplant = true; setTimeout(() => { if (!dlg.open && view() === 'termine') tour(); else tourGeplant = false; }, 800);
@@ -427,8 +428,10 @@ function rStatistik() {
 // ---------- Aufgaben / Dienste ----------
 // Aufgaben-Arten stehen im Team-Dokument (aufgabenTypen: [{id, titel, fuer, anzahl}]); je passendem Termin gibt es
 // anzahl Plätze. Belegte Plätze liegen in teams/{t}/aufgaben/{evId}__{typId}__{n} {evId, typ, titel, datum, mid, erledigt}.
-const AUFG_FUER = { spiel: 'alle Spiele', heim: 'Heimspiele', aus: 'Auswärtsspiele', training: 'Trainings', extra: 'Extras (für alle)', alle: 'alle Termine' };
-const passtAufg = (ty, e) => !e.abgesagt && e.alle !== false && (ty.fuer === 'alle' || ty.fuer === e.typ
+// kg = Kampfgericht-Dienste aus dem Spielplan-Portal; extra = nur eigene Extras des Trainers
+const AUFG_FUER = { spiel: 'alle Spiele', heim: 'Heimspiele', aus: 'Auswärtsspiele', training: 'Trainings', kg: 'Kampfgericht-Dienste', extra: 'Extras (für alle)', alle: 'alle Termine' };
+const passtAufg = (ty, e) => !e.abgesagt && e.alle !== false && (ty.fuer === 'alle' || (ty.fuer === e.typ && !(ty.fuer === 'extra' && e.art === 'kg'))
+  || (ty.fuer === 'kg' && e.art === 'kg')
   || (ty.fuer === 'heim' && e.typ === 'spiel' && e.heimspiel) || (ty.fuer === 'aus' && e.typ === 'spiel' && !e.heimspiel));
 function aufgabenVon(e) {
   const out = [], typen = S.doc.aufgabenTypen || [];
@@ -495,6 +498,7 @@ function dAufgaben() {
       <label>bei<select name="fuer">${Object.entries(AUFG_FUER).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
       <label>Personen pro Termin<input name="anzahl" type="number" min="1" max="10" value="1"></label>
       <div class="w"><button class="btn">Hinzufügen</button></div></form>
+    ${ts.some(t => t.fuer === 'kg') ? '' : `<p class="hint">Tipp: Damit jeder Kampfgericht-Dienst deines Teams als Aufgabe erscheint, lege eine Aufgabe „bei Kampfgericht-Dienste“ an. <button class="btn alt small" data-act="kg-aufgabe">Kampfgericht vorschlagen</button></p>`}
     <p class="hint">„Reihum verteilen“ besetzt die freien Plätze der nächsten 10 Termine nacheinander mit allen aktiven Spielern und überspringt, wer für den Termin abgesagt hat.</p>`);
 }
 async function reihum(typId) {
@@ -696,9 +700,17 @@ function vereinLinks() {
     ${tr ? l(ASSISTR, 'pfeife', 'Assistr', 'Coaching-Tool (Trainer)') : ''}
   </div>`;
 }
+// Kasse auf der Verein-Seite: eine Zeile mit dem eigenen Stand (Kassenwart: was im Team offen ist), Tipp öffnet den Dialog
+function vereinKasse() {
+  let unter;
+  if (S.kw) { const o = aktive().filter(m => saldo(m.id) > 0); unter = o.length ? `${euro(o.reduce((s, m) => s + saldo(m.id), 0))} offen · ${o.length} Pers.` : 'alles ausgeglichen'; }
+  else if (S.me) unter = `dein Stand: ${saldoHtml(saldo(S.me))}`;
+  else unter = 'Strafenkatalog und Beitrag';
+  return `<div class="menu kasse-zeile"><button class="mp" data-act="kasse">${ICON.kasse}<span>Mannschaftskasse<small>${unter}</small></span><span class="pfeil">›</span></button></div>`;
+}
 function rErfolge() {
   const spieler = aktive().filter(m => m.rolle === 'Spieler');
-  let h = vereinLinks();
+  let h = vereinKasse() + vereinLinks();
   const te = teamErfolge();
   if (te.length) h += `<h2 class="day">Team-Erfolge</h2><div class="abz team">${te.map(a => `<div class="ab${a.ok ? ' ok' : ''}"><i>${esc(a.icon)}</i><b>${esc(a.name)}</b><span>${esc(a.text)}</span>
     ${`<div class="meter qm"><i style="width:${Math.min(100, Math.round(100 * a.ist / a.wert))}%"></i></div><span>${a.ist}${a.art === 'teamQuote' ? ' %' : ''} von ${a.wert}${a.art === 'teamQuote' ? ' %' : ''}</span>`}
@@ -737,22 +749,31 @@ const ICON = {
   plus: '<svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14"/></svg>',
   pfeife: '<svg viewBox="0 0 24 24" class="ic"><path d="M4 14a5 5 0 1 0 10 0V9h7V6H9a5 5 0 0 0-5 5z"/></svg>',
   liste: '<svg viewBox="0 0 24 24" class="ic"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+  sprache: '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  kasse: '<svg viewBox="0 0 24 24" class="ic"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19M16 15h2"/></svg>',
   hilfe: '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01"/></svg>',
 };
 const menuPunkt = (act, icon, text, extra = '') => `<button class="mp" data-act="${act}"${extra}>${ICON[icon]}<span>${text}</span></button>`;
 function dMenu() {
   const ich = S.me && alleMitglieder().find(m => m.id === S.me);
   const trainer = S.istAdmin || S.admin || Object.values(S.meine).some(x => x.rolle === 'trainer');
-  zeige('Menü', `<div class="wer">${ich ? pb(ich.id, ich.name, 'gross') : `<div class="ava">${esc(initialen(fb.authObj.currentUser?.displayName || S.email))}</div>`}<div><b>${esc(ich?.name || fb.authObj.currentUser?.displayName || '')}</b><br><span class="hint">${esc(S.email)}${S.istAdmin ? ' · Admin' : S.admin ? ' · Trainer' : ''}</span></div></div>
-    <div class="menu">
-      ${menuPunkt('profil', 'app', 'Mein Profil')}
+  const name = ich?.name || fb.authObj.currentUser?.displayName || '';
+  const kalAbo = S.team && localStorage.getItem(kalKey()); // schon abonniert: rutscht klein in die Einstellungen
+  // Kopf = Knopf zum eigenen Profil; darunter zwei Gruppen (Team, Einstellungen) als zusammenhängende Listen, unten Hilfe und Abmelden nebeneinander
+  zeige('Menü', `<button class="wer ich-profil" data-act="profil">${ich ? pb(ich.id, ich.name, 'gross') : `<span class="ava">${esc(initialen(name || S.email))}</span>`}<span class="wer-txt"><b>${esc(name)}</b><span class="hint">${esc(S.email)}${S.istAdmin ? ' · Admin' : S.admin ? ' · Trainer' : ''}</span></span><span class="wer-link">Profil ›</span></button>
+    <div class="menu gruppe">
       <a class="mp" href="./?wahl">${ICON.teams}<span>Meine Teams</span></a>
+      ${S.team && !kalAbo ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
+      ${S.istAdmin ? menuPunkt('admins', 'teams', 'Admins verwalten') : ''}
+    </div>
+    <div class="menu gruppe">
       ${menuPunkt('push', 'glocke', 'Benachrichtigungen')}
-      ${S.team ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
- ${S.istAdmin ? menuPunkt('admins', 'teams', 'Admins verwalten') : ''}
+      <button class="mp" data-act="sprache">${ICON.sprache}<span>${SPRACHE() === 'en' ? 'Deutsch' : 'English'}</span></button>
       ${istApp ? '' : menuPunkt('installieren', 'app', 'Als App installieren')}
-      <button class="mp" data-act="sprache">${ICON.app}<span>${SPRACHE() === 'en' ? 'Deutsch' : 'English'}</span></button>
-      ${S.team ? menuPunkt('hilfe', 'hilfe', 'Hilfe &amp; Anleitung') : `<a class="mp" href="hilfe.html${trainer ? '#trainer' : ''}">${ICON.hilfe}<span>Hilfe &amp; Anleitung</span></a>`}
+      ${S.team && kalAbo ? menuPunkt('kalender', 'kal', 'Kalender-Abo ✓') : ''}
+    </div>
+    <div class="menu-fuss">
+      ${S.team ? menuPunkt('hilfe', 'hilfe', 'Hilfe') : `<a class="mp" href="hilfe.html${trainer ? '#trainer' : ''}">${ICON.hilfe}<span>Hilfe</span></a>`}
       ${menuPunkt('abmelden', 'raus', 'Abmelden')}
     </div>`);
 }
@@ -822,6 +843,13 @@ function buchungsListe(mid, loeschbar) {
   return bs.length ? bs.map(b => `<div class="row"><span class="nm">${fmtDay(b.datum)} · ${KARTEN[b.art] || ''}${b.text ? ': ' + esc(b.text) : ''}</span>
     <span class="${b.betrag < 0 ? 'plus' : 'minus'}">${b.betrag < 0 ? '+' : '−'} ${euro(Math.abs(b.betrag))}</span>${loeschbar ? ` <button class="btn alt small" data-del-b="${esc(b.id)}" title="Buchung löschen">✕</button>` : ''}</div>`).join('') : '<div class="hint">Noch keine Buchungen.</div>';
 }
+const dKasse = () => { zeige('Mannschaftskasse', rKasse()); dlg.dataset.ansicht = 'kasse'; };
+// Neue Daten: Seite neu zeichnen, aber keinen offenen Dialog stören – außer der Kasse, die zeigt sonst einen alten Stand
+function neuZeichnen() {
+  if (!dlg.open) return render();
+  if (dlg.dataset.ansicht === 'kasse') { render(); const db = dlg.querySelector('.db'); if (db) db.innerHTML = rKasse(); }
+}
+const zurKasse = '<button class="btn alt small zurueck" data-act="kasse">‹ Kasse</button>';
 function rKasse() {
   const k = S.kkonf, strafen = k.strafen || [];
   let h = '';
@@ -846,7 +874,7 @@ function rKasse() {
 function dKonto(mid) {
   const m = mid ? alleMitglieder().find(x => x.id === mid) : null; if (mid && !m) return;
   const strafen = S.kkonf.strafen || [];
-  zeige(m ? `Kasse: ${m.name}` : 'Buchen', `${m ? `<p>Stand: ${saldoHtml(saldo(mid))}</p>` : ''}
+  zeige(m ? `Kasse: ${m.name}` : 'Buchen', `${zurKasse}${m ? `<p>Stand: ${saldoHtml(saldo(mid))}</p>` : ''}
     <form id="bf" class="f">${m ? `<input type="hidden" name="mid" value="${esc(mid)}">` : `<label class="w">Person<select name="mid" required><option value="">– wählen –</option>${aktive().map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></label>`}
       <label>Art<select name="art">${Object.entries(KARTEN).map(([k, t]) => `<option value="${k}"${k === 'zahlung' ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       ${strafen.length ? `<label>aus Katalog<select name="vorlage"><option value="">–</option>${strafen.map(x => `<option value="${esc(x.id)}">${esc(x.text)} (${[x.betrag ? euro(x.betrag) : '', x.aufgabe ? '+ Aufgabe' : ''].filter(Boolean).join(' ')})</option>`).join('')}</select></label>` : ''}
@@ -859,7 +887,7 @@ function dKonto(mid) {
 }
 function dBeitrag() {
   const k = S.kkonf, monat = new Date().toLocaleDateString(LOCALE(), { month: 'long', year: 'numeric' });
-  zeige('Beitrag buchen', `<form id="beif" class="f">
+  zeige('Beitrag buchen', `${zurKasse}<form id="beif" class="f">
     <label>Betrag in €<input name="betrag" required inputmode="decimal" value="${k.beitrag ? (k.beitrag / 100).toFixed(2).replace('.', ',') : ''}"></label>
     <label>Datum<input type="date" name="datum" required value="${heute}"></label>
     <label class="w">Text<input name="text" maxlength="80" value="Beitrag ${esc(monat)}"></label>
@@ -868,7 +896,7 @@ function dBeitrag() {
 }
 function dKatalog() {
   const k = S.kkonf, strafen = k.strafen || [];
-  zeige('Strafenkatalog & Beitrag', `${strafen.map(x => `<div class="row"><span class="nm">${esc(x.text)}${x.aufgabe ? `<br><span class="hint">+ Aufgabe: ${esc(x.aufgabe)} (${x.aufgabeWann === 'frei' ? `Frist ${x.aufgabeTage || 7} Tage` : STRAF_WANN[x.aufgabeWann]})</span>` : ''}</span><span>${x.betrag ? euro(x.betrag) : ''}</span> <button class="btn alt small" data-del-strafe="${esc(x.id)}">✕</button></div>`).join('') || '<div class="hint">Noch keine Strafen.</div>'}
+  zeige('Strafenkatalog & Beitrag', `${zurKasse}${strafen.map(x => `<div class="row"><span class="nm">${esc(x.text)}${x.aufgabe ? `<br><span class="hint">+ Aufgabe: ${esc(x.aufgabe)} (${x.aufgabeWann === 'frei' ? `Frist ${x.aufgabeTage || 7} Tage` : STRAF_WANN[x.aufgabeWann]})</span>` : ''}</span><span>${x.betrag ? euro(x.betrag) : ''}</span> <button class="btn alt small" data-del-strafe="${esc(x.id)}">✕</button></div>`).join('') || '<div class="hint">Noch keine Strafen.</div>'}
     <form id="sf" class="f" style="margin-top:10px"><label class="w">Strafe<input name="text" required maxlength="60" placeholder="z. B. zu spät zum Training"></label>
       <label>Betrag in € (0 = nur Aufgabe)<input name="betrag" inputmode="decimal" placeholder="2,00"></label>
       <label class="w">Folge-Aufgabe (optional)<input name="aufgabe" maxlength="40" placeholder="z. B. Bälle aufpumpen, Trikots waschen"></label>
@@ -896,7 +924,7 @@ new MutationObserver(() => {
   if (offen && sperrY == null) { sperrY = scrollY; document.body.style.top = `-${sperrY}px`; document.body.classList.add('dlg-offen'); }
   else if (!offen && sperrY != null) { document.body.classList.remove('dlg-offen'); document.body.style.top = ''; scrollTo(0, sperrY); sperrY = null; }
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
-const zeige = (titel, body) => { dlg.innerHTML = `<div class="dh"><h2>${esc(titel)}</h2><button class="x" data-act="zu">✕</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); };
+const zeige = (titel, body) => { delete dlg.dataset.ansicht; dlg.innerHTML = `<div class="dh"><h2>${esc(titel)}</h2><button class="x" data-act="zu">✕</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); };
 
 function dTermin(id) {
   const e = alleTermine().find(x => x.id === id); if (!e) return;
@@ -972,13 +1000,16 @@ async function speichereZeitraum(f) {
 }
 
 // Kalender-Abo: öffentliche Teamtermine (Spiele, Trainings, Kampfgericht) als .ics, täglich aktualisiert von ical.mjs
+// Ob wirklich abonniert wurde, weiß die App nicht; nach Tipp auf Abonnieren/Kopieren merkt sie es sich pro Gerät und Team
+const kalKey = () => 'wp-kal-' + (S.team?.slug || '');
+document.addEventListener('click', e => { if (S.team && e.target.closest?.('[data-kal-abo]')) localStorage.setItem(kalKey(), '1'); }, true);
 function dKalender() {
   const https = new URL(`kalender/${S.team.slug}.ics`, location.href.split('#')[0].split('?')[0]).href, webcal = https.replace(/^https?:/, 'webcal:');
   zeige('Kalender abonnieren', `<p>Spiele, Trainingszeiten und Kampfgericht-Dienste von <b>${esc(S.team.name)}</b> automatisch im Handy- oder Computer-Kalender.</p>
-    <p><a class="btn" href="${esc(webcal)}">Kalender abonnieren</a></p>
+    <p><a class="btn" href="${esc(webcal)}" data-kal-abo>Kalender abonnieren</a></p>
     <ul class="schritte"><li><b>iPhone/Mac:</b> Knopf oben antippen und „Abonnieren“ bestätigen.</li>
     <li><b>Google Kalender:</b> am Computer unter „Weitere Kalender → Per URL“ diese Adresse einfügen:</li></ul>
-    <input class="linkfeld" readonly value="${esc(https)}" onclick="this.select()"><p><button class="btn alt small" data-act="link-kopieren" data-url="${esc(https)}">Adresse kopieren</button></p>
+    <input class="linkfeld" readonly value="${esc(https)}" onclick="this.select()"><p><button class="btn alt small" data-act="link-kopieren" data-url="${esc(https)}" data-kal-abo>Adresse kopieren</button></p>
     <p class="hint">Enthält nur die öffentlichen Termine des Teams, keine Zu-/Absagen und keine Extras. Ausgefallene Trainings siehst du nur hier in der App. Kalender-Apps holen Änderungen meist alle paar Stunden.</p>`);
 }
 
@@ -1157,7 +1188,9 @@ document.addEventListener('click', async ev => {
     if (a === 'push-an') return pushAn();
     if (a === 'push-aus') return pushAus();
     if (a === 'katalog') return dKatalog();
+    if (a === 'kasse') return dKasse();
     if (a === 'aufgaben') return dAufgaben();
+    if (a === 'kg-aufgabe') { const f = $('#atf'); f.titel.value = 'Kampfgericht'; f.fuer.value = 'kg'; f.anzahl.value = 3; return f.anzahl.focus(); }
     if (a === 'menu') return dMenu();
     if (a === 'profilbild') return dProfilbild();
     if (a === 'profil') return dProfil();
@@ -1383,7 +1416,7 @@ document.addEventListener('submit', async ev => {
       if (!(c > 0)) return alert('Bitte einen Betrag größer 0 eingeben.');
       if (!ps.length || !confirm(`${euro(c)} für ${ps.length} Personen buchen?`)) return;
       await buche(ps.map(mid => ({ mid, art: 'beitrag', betrag: c, text: f.text.trim(), datum: f.datum })));
-      dlg.close(); return render();
+      render(); return dKasse();
     }
     if (ev.target.id === 'sf') {
       const c = f.betrag?.trim() ? cent(f.betrag) : 0, auf = (f.aufgabe || '').trim();
@@ -1392,7 +1425,7 @@ document.addEventListener('submit', async ev => {
     }
     if (ev.target.id === 'kf') {
       const c = f.beitrag ? cent(f.beitrag) : null; if (f.beitrag && !(c > 0)) return alert('Beitrag bitte als Betrag, z. B. 10,00.');
-      await saveKonf({ beitrag: c, beitragText: f.beitragText.trim(), zahlinfo: f.zahlinfo.trim() }); dlg.close(); return render();
+      await saveKonf({ beitrag: c, beitragText: f.beitragText.trim(), zahlinfo: f.zahlinfo.trim() }); render(); return dKasse();
     }
     if (ev.target.id === 'ztf') {
       if (f.datum < heute) return alert('Bitte ein Datum ab heute wählen.');
@@ -1598,15 +1631,12 @@ function dProfil() {
       <div class="w"><button class="btn">Speichern</button></div></form>
     <p class="hint">Name, Nummer, Position und Geburtstag gelten in allen deinen Teams. Vom Geburtstag speichern wir nur Tag und Monat. Den Banner wählst du pro Team.</p>
     ${ich.id && S.team && ich.rolle === 'Spieler' ? (() => { const e = erfolge(ich.id), ok = e.abz.filter(a => a.ok); return `<h3 class="sub">Deine Erfolge</h3><a class="profErf" href="#erfolge" data-act="zu">${ok.length ? `<span class="abzmini">${ok.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</span>` : '<span>noch keine Abzeichen</span>'}<span class="hint">${ok.length} von ${e.abz.length}${e.serie ? ` · 🔥 ${e.serie} in Folge` : ''} ›</span></a>`; })() : ''}
-    <h3 class="sub">Einstellungen</h3>
-    <div class="menu">
-      ${menuPunkt('push', 'glocke', 'Benachrichtigungen')}
-      ${S.team ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
-      <button class="mp" data-act="sprache">${ICON.app}<span>${SPRACHE() === 'en' ? 'Deutsch' : 'English'}</span></button>
-      ${menuPunkt('abmelden', 'raus', 'Abmelden')}
+    <h3 class="sub">Konto</h3>
+    <div class="menu gruppe">
       <button class="mp gefahr" data-act="konto-weg">${ICON.raus}<span>Konto löschen</span></button>
     </div>
-    <p class="hint">Angemeldet als ${esc(S.email || '')}</p>`);
+    <p class="hint">Angemeldet als ${esc(S.email || '')}</p>
+    <p class="hint">Benachrichtigungen, Kalender-Abo, Sprache und Abmelden findest du im Menü.</p>`);
 }
 // Konto löschen: eigene Profildaten, Teamzugänge, Push auf diesem Gerät und das Login. Der Kadereintrag bleibt beim Team (Trainer kann ihn entfernen).
 async function kontoLoeschen() {
@@ -1724,7 +1754,7 @@ async function angemeldet(user) {
   };
   fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM), d => {
     S.doc = { mitglieder: [], trainings: [], ausfall: {}, ...(d.data() || {}), geladen: true };
-    if (!dlg.open) render();
+    neuZeichnen();
   }, keinZugang));
   // Eigener Zugang (darf jeder lesen); die ganze Liste mit E-Mail-Adressen nur Trainer/Admin
   // Extras je nach Rolle abonnieren; neu starten, wenn sich Rolle oder Mitglieds-ID ändert
@@ -1733,7 +1763,7 @@ async function angemeldet(user) {
     const z = S.zug[S.email], tr = S.istAdmin || z?.rolle === 'trainer', k = `${tr}|${z?.mitglied || ''}`;
     if (k === xKey || (!z && !S.istAdmin)) return;
     xKey = k; xStop?.();
-    xStop = extrasAbo(S, TEAM, tr, z?.mitglied, () => { if (!dlg.open) render(); });
+    xStop = extrasAbo(S, TEAM, tr, z?.mitglied, () => { neuZeichnen(); });
   };
   fb.unsubs.push(() => { xStop?.(); xKey = null; });
   adminCheck.then(extrasStart);
@@ -1747,37 +1777,37 @@ async function angemeldet(user) {
     if (!kw && !z?.mitglied) { S.kasse = {}; kStop = null; return; }
     kStop = fs.onSnapshot(kw ? col : fs.query(col, fs.where('mid', '==', z.mitglied)), snap => {
       S.kasse = {}; snap.forEach(d => { S.kasse[d.id] = d.data(); });
-      if (!dlg.open) render();
+      neuZeichnen();
     }, e => console.warn('Kasse', e.code));
   };
   fb.unsubs.push(() => { kStop?.(); kKey = null; });
   adminCheck.then(kasseStart);
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'aufgaben'), snap => {
     S.aufg = {}; snap.forEach(d => { S.aufg[d.id] = d.data(); });
-    if (!dlg.open) render();
+    neuZeichnen();
   }, e => console.warn('Aufgaben', e.code)));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'bilder'), snap => {
     S.bilder = {}; snap.forEach(d => { S.bilder[d.id] = d.data(); });
     googleFotoUebernehmen();
-    if (!dlg.open) render();
+    neuZeichnen();
   }, e => console.warn('Bilder', e.code)));
-  fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM, 'kassenkonfig', 'main'), d => { S.kkonf = d.data() || {}; if (!dlg.open) render(); }, e => console.warn('Kassenkonfig', e.code)));
+  fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM, 'kassenkonfig', 'main'), d => { S.kkonf = d.data() || {}; neuZeichnen(); }, e => console.warn('Kassenkonfig', e.code)));
   let zugFertig; const zugGeladen = new Promise(r => { zugFertig = r; });
   fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM, 'zugang', S.email), d => {
     if (d.exists()) S.zug[S.email] = d.data(); else delete S.zug[S.email];
     zugFertig();
     extrasStart(); kasseStart();
-    if (!dlg.open) render();
+    neuZeichnen();
   }, keinZugang));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'zugang'), snap => {
     const eigen = S.zug[S.email];
     S.zug = {}; snap.forEach(d => { S.zug[d.id] = d.data(); });
     if (eigen && !S.zug[S.email]) S.zug[S.email] = eigen;
-    if (!dlg.open) render();
+    neuZeichnen();
   }, () => { /* kein Trainer: Liste nicht lesbar, ist so gewollt */ }));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'termine'), snap => {
     S.tant = {}; snap.forEach(d => { S.tant[d.id] = d.data().a || {}; });
-    if (!dlg.open) render();
+    neuZeichnen();
   }, keinZugang));
   // alte Einzel-Antworten: 1 Lesezugriff zur Prüfung; Trainer überführen sie, alle anderen lesen sie bis dahin mit
   fs.getDocs(fs.query(fs.collection(fb.db, 'teams', TEAM, 'antworten'), fs.limit(1))).then(async snap => {
@@ -1785,14 +1815,14 @@ async function angemeldet(user) {
     await Promise.all([adminCheck, zugGeladen]);
     const z = S.zug[S.email];
     if (S.istAdmin || z?.rolle === 'trainer') return altUeberfuehren();
-    fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'antworten'), s2 => { S.ant = {}; s2.forEach(d => { S.ant[d.id] = d.data(); }); if (!dlg.open) render(); }, () => {}));
+    fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'antworten'), s2 => { S.ant = {}; s2.forEach(d => { S.ant[d.id] = d.data(); }); neuZeichnen(); }, () => {}));
   }).catch(e => console.warn('Altdaten', e.code));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'namen'), snap => {
-    S.namen = {}; snap.forEach(d => { S.namen[d.id] = d.data(); }); if (!dlg.open) render();
+    S.namen = {}; snap.forEach(d => { S.namen[d.id] = d.data(); }); neuZeichnen();
   }, () => {}));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'beitritte'), snap => {
     S.beitritte = {}; snap.forEach(d => { S.beitritte[d.id] = d.data(); });
-    if (!dlg.open) render();
+    neuZeichnen();
   }, keinZugang));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'einladungen'), snap => {
     S.einladungen = []; snap.forEach(d => S.einladungen.push({ code: d.id, ...d.data() }));
