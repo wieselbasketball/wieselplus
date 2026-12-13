@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=15';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=16';
 import { starteTour } from './tour.js?v=1';
 starteSprache();
 
@@ -1401,9 +1401,9 @@ const authFehler = c => /invalid-credential|wrong-password|user-not-found|invali
 function zeigeBereich(was) {
   $('#login').hidden = was !== 'login'; $('#app').hidden = was !== 'app'; $('#nav').hidden = was !== 'app';
 }
-// Umzug von wieselbasketball.github.io/wieselplus auf wieselplus.de: Login und App-Symbol gelten je Adresse,
+// Umzug von wieselbasketball.github.io/wieselplus auf app.wieselplus.de: Login und App-Symbol gelten je Adresse,
 // darum ein paar Wochen lang ein Hinweis auf der Anmeldeseite (nur für Geräte, die hier noch nie angemeldet waren).
-const UMZUG_HINWEIS = location.hostname === 'wieselplus.de' && new Date().toISOString().slice(0, 10) < '2027-03-01' && !localStorage.getItem('wp-angemeldet');
+const UMZUG_HINWEIS = location.hostname === 'app.wieselplus.de' && new Date().toISOString().slice(0, 10) < '2027-03-01' && !localStorage.getItem('wp-angemeldet');
 function showLogin(msg = '', ok = '') {
   zeigeBereich('login');
   const einl = QS.get('einladung') && S.team ? `<p class="note">Du wurdest zu <b>${esc(S.team.name)}</b> eingeladen. Melde dich an oder erstelle ein Konto – dann funktioniert es auf all deinen Geräten.</p>` : '';
@@ -1416,7 +1416,7 @@ function showLogin(msg = '', ok = '') {
     <button>Anmelden</button></form>
     <p class="links"><a href="#" data-login="neu">Konto erstellen</a> · <a href="#" data-login="reset">Passwort vergessen</a></p>
     ${einl ? '' : '<p class="hint">Nimm die E-Mail-Adresse, die dein Trainer im Kader eingetragen hat.</p>'}
-    ${UMZUG_HINWEIS ? '<p class="note">WieselPlus hat eine neue Adresse: <b>wieselplus.de</b>. Bitte melde dich hier einmal neu an. Hast du WieselPlus auf dem Startbildschirm? Dann lösch das alte Symbol und leg die App von wieselplus.de neu an. Kalender-Abos laufen einfach weiter.</p>' : ''}
+    ${UMZUG_HINWEIS ? '<p class="note">WieselPlus hat eine neue Adresse: <b>app.wieselplus.de</b>. Bitte melde dich hier einmal neu an. Hast du WieselPlus auf dem Startbildschirm? Dann lösch das alte Symbol und leg die App von app.wieselplus.de neu an. Kalender-Abos laufen einfach weiter.</p>' : ''}
     <p class="links"><a href="hilfe.html">Hilfe &amp; Anleitung</a></p>`;
   $('#lf').addEventListener('submit', async e => {
     e.preventDefault(); e.stopPropagation();
