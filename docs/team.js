@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=17';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=18';
 import { starteTour } from './tour.js?v=1';
 starteSprache();
 
@@ -428,8 +428,10 @@ function rStatistik() {
 // ---------- Aufgaben / Dienste ----------
 // Aufgaben-Arten stehen im Team-Dokument (aufgabenTypen: [{id, titel, fuer, anzahl}]); je passendem Termin gibt es
 // anzahl Plätze. Belegte Plätze liegen in teams/{t}/aufgaben/{evId}__{typId}__{n} {evId, typ, titel, datum, mid, erledigt}.
-const AUFG_FUER = { spiel: 'alle Spiele', heim: 'Heimspiele', aus: 'Auswärtsspiele', training: 'Trainings', extra: 'Extras (für alle)', alle: 'alle Termine' };
-const passtAufg = (ty, e) => !e.abgesagt && e.alle !== false && (ty.fuer === 'alle' || ty.fuer === e.typ
+// kg = Kampfgericht-Dienste aus dem Spielplan-Portal; extra = nur eigene Extras des Trainers
+const AUFG_FUER = { spiel: 'alle Spiele', heim: 'Heimspiele', aus: 'Auswärtsspiele', training: 'Trainings', kg: 'Kampfgericht-Dienste', extra: 'Extras (für alle)', alle: 'alle Termine' };
+const passtAufg = (ty, e) => !e.abgesagt && e.alle !== false && (ty.fuer === 'alle' || (ty.fuer === e.typ && !(ty.fuer === 'extra' && e.art === 'kg'))
+  || (ty.fuer === 'kg' && e.art === 'kg')
   || (ty.fuer === 'heim' && e.typ === 'spiel' && e.heimspiel) || (ty.fuer === 'aus' && e.typ === 'spiel' && !e.heimspiel));
 function aufgabenVon(e) {
   const out = [], typen = S.doc.aufgabenTypen || [];
@@ -496,6 +498,7 @@ function dAufgaben() {
       <label>bei<select name="fuer">${Object.entries(AUFG_FUER).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
       <label>Personen pro Termin<input name="anzahl" type="number" min="1" max="10" value="1"></label>
       <div class="w"><button class="btn">Hinzufügen</button></div></form>
+    ${ts.some(t => t.fuer === 'kg') ? '' : `<p class="hint">Tipp: Damit jeder Kampfgericht-Dienst deines Teams als Aufgabe erscheint, lege eine Aufgabe „bei Kampfgericht-Dienste“ an. <button class="btn alt small" data-act="kg-aufgabe">Kampfgericht vorschlagen</button></p>`}
     <p class="hint">„Reihum verteilen“ besetzt die freien Plätze der nächsten 10 Termine nacheinander mit allen aktiven Spielern und überspringt, wer für den Termin abgesagt hat.</p>`);
 }
 async function reihum(typId) {
@@ -1187,6 +1190,7 @@ document.addEventListener('click', async ev => {
     if (a === 'katalog') return dKatalog();
     if (a === 'kasse') return dKasse();
     if (a === 'aufgaben') return dAufgaben();
+    if (a === 'kg-aufgabe') { const f = $('#atf'); f.titel.value = 'Kampfgericht'; f.fuer.value = 'kg'; f.anzahl.value = 3; return f.anzahl.focus(); }
     if (a === 'menu') return dMenu();
     if (a === 'profilbild') return dProfilbild();
     if (a === 'profil') return dProfil();
