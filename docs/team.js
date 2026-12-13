@@ -755,17 +755,19 @@ function dMenu() {
   const ich = S.me && alleMitglieder().find(m => m.id === S.me);
   const trainer = S.istAdmin || S.admin || Object.values(S.meine).some(x => x.rolle === 'trainer');
   const name = ich?.name || fb.authObj.currentUser?.displayName || '';
+  const kalAbo = S.team && localStorage.getItem(kalKey()); // schon abonniert: rutscht klein in die Einstellungen
   // Kopf = Knopf zum eigenen Profil; darunter zwei Gruppen (Team, Einstellungen) als zusammenhängende Listen, unten Hilfe und Abmelden nebeneinander
   zeige('Menü', `<button class="wer ich-profil" data-act="profil">${ich ? pb(ich.id, ich.name, 'gross') : `<span class="ava">${esc(initialen(name || S.email))}</span>`}<span class="wer-txt"><b>${esc(name)}</b><span class="hint">${esc(S.email)}${S.istAdmin ? ' · Admin' : S.admin ? ' · Trainer' : ''}</span></span><span class="wer-link">Profil ›</span></button>
     <div class="menu gruppe">
       <a class="mp" href="./?wahl">${ICON.teams}<span>Meine Teams</span></a>
-      ${S.team ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
+      ${S.team && !kalAbo ? menuPunkt('kalender', 'kal', 'Kalender abonnieren') : ''}
       ${S.istAdmin ? menuPunkt('admins', 'teams', 'Admins verwalten') : ''}
     </div>
     <div class="menu gruppe">
       ${menuPunkt('push', 'glocke', 'Benachrichtigungen')}
       <button class="mp" data-act="sprache">${ICON.sprache}<span>${SPRACHE() === 'en' ? 'Deutsch' : 'English'}</span></button>
       ${istApp ? '' : menuPunkt('installieren', 'app', 'Als App installieren')}
+      ${S.team && kalAbo ? menuPunkt('kalender', 'kal', 'Kalender-Abo ✓') : ''}
     </div>
     <div class="menu-fuss">
       ${S.team ? menuPunkt('hilfe', 'hilfe', 'Hilfe') : `<a class="mp" href="hilfe.html${trainer ? '#trainer' : ''}">${ICON.hilfe}<span>Hilfe</span></a>`}
@@ -995,13 +997,16 @@ async function speichereZeitraum(f) {
 }
 
 // Kalender-Abo: öffentliche Teamtermine (Spiele, Trainings, Kampfgericht) als .ics, täglich aktualisiert von ical.mjs
+// Ob wirklich abonniert wurde, weiß die App nicht; nach Tipp auf Abonnieren/Kopieren merkt sie es sich pro Gerät und Team
+const kalKey = () => 'wp-kal-' + (S.team?.slug || '');
+document.addEventListener('click', e => { if (S.team && e.target.closest?.('[data-kal-abo]')) localStorage.setItem(kalKey(), '1'); }, true);
 function dKalender() {
   const https = new URL(`kalender/${S.team.slug}.ics`, location.href.split('#')[0].split('?')[0]).href, webcal = https.replace(/^https?:/, 'webcal:');
   zeige('Kalender abonnieren', `<p>Spiele, Trainingszeiten und Kampfgericht-Dienste von <b>${esc(S.team.name)}</b> automatisch im Handy- oder Computer-Kalender.</p>
-    <p><a class="btn" href="${esc(webcal)}">Kalender abonnieren</a></p>
+    <p><a class="btn" href="${esc(webcal)}" data-kal-abo>Kalender abonnieren</a></p>
     <ul class="schritte"><li><b>iPhone/Mac:</b> Knopf oben antippen und „Abonnieren“ bestätigen.</li>
     <li><b>Google Kalender:</b> am Computer unter „Weitere Kalender → Per URL“ diese Adresse einfügen:</li></ul>
-    <input class="linkfeld" readonly value="${esc(https)}" onclick="this.select()"><p><button class="btn alt small" data-act="link-kopieren" data-url="${esc(https)}">Adresse kopieren</button></p>
+    <input class="linkfeld" readonly value="${esc(https)}" onclick="this.select()"><p><button class="btn alt small" data-act="link-kopieren" data-url="${esc(https)}" data-kal-abo>Adresse kopieren</button></p>
     <p class="hint">Enthält nur die öffentlichen Termine des Teams, keine Zu-/Absagen und keine Extras. Ausgefallene Trainings siehst du nur hier in der App. Kalender-Apps holen Änderungen meist alle paar Stunden.</p>`);
 }
 
