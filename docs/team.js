@@ -733,8 +733,7 @@ function dMenu() {
  ${S.istAdmin ? menuPunkt('admins', 'teams', 'Admins verwalten') : ''}
       ${istApp ? '' : menuPunkt('installieren', 'app', 'Als App installieren')}
       <button class="mp" data-act="sprache">${ICON.app}<span>${SPRACHE() === 'en' ? 'Deutsch' : 'English'}</span></button>
-      <a class="mp" href="hilfe.html${trainer ? '#trainer' : ''}">${ICON.hilfe}<span>Hilfe &amp; Anleitung</span></a>
-      ${S.team ? menuPunkt('tour', 'hilfe', 'Tour durch die App') : ''}
+      ${S.team ? menuPunkt('hilfe', 'hilfe', 'Hilfe &amp; Anleitung') : `<a class="mp" href="hilfe.html${trainer ? '#trainer' : ''}">${ICON.hilfe}<span>Hilfe &amp; Anleitung</span></a>`}
       ${menuPunkt('abmelden', 'raus', 'Abmelden')}
     </div>`);
 }
@@ -1123,6 +1122,9 @@ document.addEventListener('click', async ev => {
     if (a === 'neu') return dMitglied('');
     if (a === 'selbst') return dMitglied('', { name: fb.authObj.currentUser?.displayName || '', email: S.email, trainer: true, rolle: S.istAdmin ? 'Trainer' : 'Spieler' });
     if (a === 'einladen') return dEinladung();
+    if (a === 'hilfe') return zeige('Hilfe & Anleitung', `<div class="menu links">
+      ${menuPunkt('tour', 'hilfe', 'Tour durch die App<small>zeigt dir in einer Minute die wichtigsten Stellen</small>')}
+      <a class="mp" href="hilfe.html${S.admin ? '#trainer' : ''}">${ICON.liste}<span>Anleitung lesen<small>alle Funktionen Schritt für Schritt, mit Suche</small></span></a></div>`);
     if (a === 'tour') { dlg.close(); location.hash = '#termine'; return setTimeout(tour, 300); }
     if (a === 'zeitraum') return dZeitraum();
     if (a === 'kalender') return dKalender();
