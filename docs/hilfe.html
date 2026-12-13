@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f0f10">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="icon" href="icons/logo.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/ball-apple-180.png">
+<title>WieselPlus – Hilfe &amp; Anleitung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css?v=1">
+<link rel="stylesheet" href="design.css?v=12">
+<style>
+  [hidden] { display:none !important; }
+  h2.kap, details.h { scroll-margin-top:70px; }
+  main { max-width:760px; line-height:1.5; font-size:16px; }
+  header h1 a { color:#fff; text-decoration:none; display:flex; align-items:center; }
+  .zur { color:#fff; background:rgba(255,255,255,.08); border-radius:999px; padding:8px 14px; text-decoration:none; font-weight:600; font-size:14px; white-space:nowrap; }
+  .intro { background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); padding:16px 18px; margin:6px 0 14px; }
+  .intro p { margin:6px 0; }
+  .suche { width:100%; font:inherit; font-size:16px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:#fff; margin:4px 0 6px; min-height:48px; }
+  .teil { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 4px; }
+  .teil a { flex:1 1 160px; text-align:center; background:var(--ink); color:#fff; text-decoration:none; border-radius:12px; padding:12px; font-weight:600; min-height:48px; }
+  .teil a.tr { background:var(--red); }
+  h2.kap { margin:26px 0 10px; font-size:22px; }
+  details.h { background:var(--card); border-radius:14px; box-shadow:var(--shadow); margin:0 0 10px; }
+  details.h > summary { list-style:none; cursor:pointer; padding:14px 44px 14px 16px; font-weight:600; font-size:17px; position:relative; min-height:48px; }
+  details.h > summary::-webkit-details-marker { display:none; }
+  details.h > summary::after { content:"▾"; position:absolute; right:16px; top:13px; color:var(--muted); transition:transform .15s; }
+  details.h[open] > summary::after { transform:rotate(180deg); }
+  details.h > div { padding:0 16px 14px; }
+  details.h ol, details.h ul { padding-left:22px; margin:6px 0; }
+  details.h li { margin:4px 0; }
+  details.h p { margin:8px 0; }
+  .tipp { background:#fff6f7; border-left:4px solid var(--red); border-radius:8px; padding:8px 12px; margin:10px 0 4px; font-size:15px; }
+  .k { display:inline-block; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:0 6px; font-weight:600; font-size:.95em; white-space:nowrap; }
+  .y { color:var(--green); font-weight:700; } .n { color:var(--red); font-weight:700; } .m { color:#b45309; font-weight:700; }
+  .nix { text-align:center; color:var(--muted); padding:20px; }
+  .fuss { color:var(--muted); font-size:14px; margin-top:28px; text-align:center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1><a href="./"><img src="icons/ball.svg" alt="" class="logo">Wiesel<span>+</span>&nbsp;Hilfe</a></h1><a class="zur" href="./">‹ Zur App</a></div>
+</header>
+<main>
+  <div class="intro">
+    <p><b>WieselPlus</b> ist die Team-App der Weddinger Wiesel: Termine, Zu- und Absagen, Kader, Mannschaftskasse, Aufgaben und Statistik – für jedes Team des Vereins.</p>
+    <p>Tippe auf eine Frage, um die Antwort aufzuklappen. Oder such direkt nach einem Stichwort.</p>
+    <input class="suche" id="suche" type="search" placeholder="Suchen, z. B. Urlaub, Kasse, iPhone …" aria-label="Hilfe durchsuchen">
+    <div class="teil"><a href="#alle">Für alle</a><a href="#trainer" class="tr">Für Trainer</a></div>
+  </div>
+
+  <h2 class="kap day" id="alle">Für alle</h2>
+
+  <details class="h"><summary>Wie komme ich in mein Team?</summary><div>
+    <p>Es gibt zwei Wege:</p>
+    <ol>
+      <li><b>Mit Einladungslink:</b> Dein Trainer schickt dir einen Link (z. B. per WhatsApp). Öffne ihn, melde dich an, gib deinen Namen (und gern deine Trikotnummer) ein – fertig, du stehst im Kader.</li>
+      <li><b>Ohne Link:</b> Dein Trainer trägt dich mit deiner E-Mail-Adresse im Kader ein. Dann öffnest du <a href="./">wieselbasketball.github.io/wieselplus</a> und meldest dich mit <b>genau dieser E-Mail-Adresse</b> an.</li>
+    </ol>
+    <p>Anmelden kannst du dich <b>mit Google</b> oder <b>mit E-Mail und Passwort</b> (<span class="k">Konto erstellen</span>). Bei E-Mail bekommst du einmal einen Bestätigungslink – erst danach geht es weiter. Schau notfalls im Spam-Ordner nach.</p>
+    <p>Dein Konto gilt auf all deinen Geräten: Handy, Tablet und Computer.</p>
+    <div class="tipp">Passwort vergessen? Auf der Anmeldeseite <span class="k">Passwort vergessen</span> antippen, du bekommst eine E-Mail zum Zurücksetzen.</div>
+  </div></details>
+
+  <details class="h"><summary>WieselPlus als App aufs Handy legen</summary><div>
+    <p>WieselPlus muss nicht aus dem App Store geladen werden. Du legst die Seite einfach auf den Startbildschirm, danach startet sie wie eine normale App.</p>
+    <p><b>iPhone / iPad (Safari):</b></p>
+    <ol><li>Die Seite in <b>Safari</b> öffnen.</li><li>Unten auf das <b>Teilen-Symbol</b> (Quadrat mit Pfeil) tippen.</li><li><span class="k">Zum Home-Bildschirm</span> wählen und bestätigen.</li></ol>
+    <p><b>Android (Chrome):</b></p>
+    <ol><li>Oben rechts auf <b>⋮</b> tippen.</li><li><span class="k">App installieren</span> bzw. <span class="k">Zum Startbildschirm hinzufügen</span> wählen.</li></ol>
+    <p>Die gleiche Anleitung findest du in der App unter <span class="k">Menü</span> → <span class="k">Als App installieren</span>.</p>
+    <div class="tipp">Auf dem iPhone brauchst du die installierte App, wenn du Benachrichtigungen bekommen willst.</div>
+  </div></details>
+
+  <details class="h"><summary>Wie ist die App aufgebaut?</summary><div>
+    <ul>
+      <li><b>Meine Teams</b> (Startseite): alle deine Teams und eine gemeinsame Liste der Termine der nächsten drei Wochen. Hier kannst du direkt zu- oder absagen. Bist du nur in einem Team, landest du gleich dort.</li>
+      <li><b>Unten die Tab-Leiste:</b> <span class="k">Termine</span>, <span class="k">Kader</span>, <span class="k">Kasse</span>, <span class="k">Verein</span> (Erfolge, Preise, Links) und <span class="k">Statistik</span>.</li>
+      <li><b>Oben rechts dein Name</b> öffnet das <b>Menü</b>: Mein Profil, Meine Teams, Benachrichtigungen, Kalender abonnieren, Als App installieren, Sprache (Deutsch/English), Hilfe und Abmelden.</li>
+      <li>Das Logo oben links bringt dich immer zurück zu <b>Meine Teams</b>.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Zu- und absagen, Kommentar schreiben</summary><div>
+    <ol>
+      <li>Im Tab <span class="k">Termine</span> hat jeder Termin drei Knöpfe: <span class="y">✓ Zusage</span>, <span class="m">? Vielleicht</span>, <span class="n">✗ Absage</span>. Einmal tippen genügt, gespeichert wird sofort.</li>
+      <li>Mit <span class="k">💬 Kommentar</span> schreibst du kurz dazu, z. B. „komme 15 Min. später“ oder „krank“. Den Kommentar sehen Trainer und Team.</li>
+      <li>Tippst du auf den Termin selbst, siehst du alle Details: Uhrzeit, Halle (mit Link zur Karte) und wer zugesagt, abgesagt oder noch nicht geantwortet hat.</li>
+    </ol>
+    <p>Die Zahlen am Termin bedeuten: <span class="y">✓</span> Zusagen, <span class="m">?</span> Vielleicht, <span class="n">✗</span> Absagen, <b>–</b> noch keine Antwort.</p>
+    <p>Oben kannst du filtern: <span class="k">Alle</span>, <span class="k">Spiele</span>, <span class="k">Training</span>, <span class="k">Extras</span> und <span class="k">Vergangene</span>.</p>
+    <div class="tipp">Bitte immer antworten, auch mit Absage. Die Statistik und die Anwesenheitsquote rechnen mit deinen Zusagen – Trainer haken keine Anwesenheit ab.</div>
+  </div></details>
+
+  <details class="h"><summary>Warum kann ich nicht mehr zusagen? (Frist, volle Plätze)</summary><div>
+    <ul>
+      <li><b>Zusagefrist abgelaufen:</b> Trainer können festlegen, bis wann vor einem Termin du selbst antworten kannst. Danach sind die Knöpfe grau – sag dann direkt deinem Trainer Bescheid, er kann deine Antwort noch ändern.</li>
+      <li><b>Alle Plätze vergeben:</b> Manche Extras haben eine Höchstzahl an Teilnehmern. Ist sie erreicht, geht <span class="y">✓ Zusage</span> nicht mehr. Sagt jemand ab, wird wieder ein Platz frei.</li>
+      <li><b>Termin fällt aus:</b> Ausgefallene Termine sind durchgestrichen und brauchen keine Antwort.</li>
+      <li><b>Gar keine Knöpfe?</b> Dann ist deine Anmelde-Adresse noch keinem Spieler im Kader zugeordnet. Bitte deinen Trainer, deine E-Mail bei dir einzutragen, oder lass dir einen Einladungslink schicken.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Für einen ganzen Zeitraum absagen (z. B. Urlaub)</summary><div>
+    <ol>
+      <li>Im Tab <span class="k">Termine</span> auf <span class="k">Zeitraum zu-/absagen</span> tippen.</li>
+      <li><b>von</b> und <b>bis</b> wählen.</li>
+      <li>Bei <b>Termine</b> auswählen, ob es für alle Termine gilt oder nur für Spiele, Trainings oder Extras.</li>
+      <li><b>Antwort</b> wählen (meist Absage) und optional einen Kommentar wie „Urlaub“ eintragen.</li>
+      <li><span class="k">Übernehmen</span> – die App zeigt vorher an, wie viele Termine betroffen sind.</li>
+    </ol>
+    <p>Das gilt für alle Termine, die schon im Plan stehen. Einzelne Termine kannst du danach jederzeit wieder ändern.</p>
+  </div></details>
+
+  <details class="h"><summary>Welche Termine gibt es?</summary><div>
+    <ul>
+      <li><b>Spiele</b> (Heim/Auswärts) kommen automatisch und täglich aktualisiert von basketball-bund.net, inklusive Halle und Ergebnis.</li>
+      <li><b>Trainings</b> kommen automatisch von der Vereinsseite. Zusätzliche Trainings und Ausfälle trägt der Trainer ein.</li>
+      <li><b>Extras</b> sind eigene Termine des Teams, z. B. Teamabend oder Turnier – manchmal als Reihe, mit Zusagefrist oder begrenzten Plätzen. Ein 🔒 heißt: nur für bestimmte Personen.</li>
+      <li><b>Kampfgericht</b>-Dienste deines Teams kommen automatisch aus dem Spielplan-Portal des Vereins.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Aufgaben (z. B. Trikots waschen)</summary><div>
+    <ul>
+      <li>Hast du eine Aufgabe, steht sie oben im Tab <span class="k">Termine</span> unter <b>Deine Aufgaben</b> und direkt am Termin.</li>
+      <li>Wenn sie erledigt ist: <span class="k">✓ erledigt</span> antippen (oder im Termin den Haken setzen).</li>
+      <li>Freie Aufgaben am Termin kannst du mit <span class="k">Übernehmen</span> selbst nehmen und mit <span class="k">Abgeben</span> wieder freigeben.</li>
+      <li>Aufgaben können auch aus einer Strafe kommen (z. B. „Bälle aufpumpen“ für Zuspätkommen).</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Mannschaftskasse: Was bin ich schuldig?</summary><div>
+    <ol>
+      <li>Tab <span class="k">Kasse</span> öffnen.</li>
+      <li>Oben steht <b>dein Kassenstand</b>: <span class="n">rot = noch offen</span>, <span class="y">grün = Guthaben</span>.</li>
+      <li>Darunter: wie du bezahlen kannst (falls hinterlegt), alle deine Buchungen und der Strafenkatalog.</li>
+    </ol>
+    <p>Dein Konto siehst nur du – und Trainer bzw. Kassenwart. Zahlungen trägt der Kassenwart ein, sobald das Geld da ist.</p>
+  </div></details>
+
+  <details class="h"><summary>Statistik und Anwesenheitsquote</summary><div>
+    <ul>
+      <li>Im Tab <span class="k">Statistik</span> siehst du, wie oft wer zugesagt hat. Filtern kannst du nach Zeitraum (z. B. letzte 4 Wochen, ganze Saison, frei wählen), Termin-Art und Person.</li>
+      <li>Hat dein Trainer <b>Quoten-Regeln</b> festgelegt (z. B. „Spielberechtigung: mind. 50 % der Trainings der letzten 6 Wochen“), siehst du oben deine eigene Quote mit ✓ oder ✗.</li>
+      <li>Gezählt wird, wer zugesagt hat. Vielleicht oder keine Antwort zählen als nicht da.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Erfolge, Abzeichen und Preise</summary><div>
+    <ul>
+      <li>Im Tab <span class="k">Verein</span> findest du deine Abzeichen (z. B. 🔥 5 Trainings in Folge, 🏀 10 Trainings) und deine aktuelle Serie.</li>
+      <li>Dort stehen auch Team-Erfolge, die längsten Serien im Team und <b>Preise</b>, die der Trainer ausgelobt hat. Hast du einen Preis erreicht, vergibt ihn der Trainer – manchmal mit Gutschrift in der Kasse.</li>
+      <li>Ab 3 Trainings in Folge steht eine 🔥 mit Zahl neben deinem Namen im Kader.</li>
+      <li>Außerdem gibt es dort Links zum Vereinsspielplan, zur Teamseite und zur Vereinsseite.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Benachrichtigungen (Erinnerungen) einschalten</summary><div>
+    <ol>
+      <li>Oben rechts auf deinen Namen → <span class="k">Benachrichtigungen</span>.</li>
+      <li>Auswählen, was du bekommen willst: Erinnerung, wenn du vor einem Termin noch nicht geantwortet hast · Termin fällt aus · dir wurde eine Aufgabe zugeteilt.</li>
+      <li><span class="k">Benachrichtigungen aktivieren</span> tippen und die Nachfrage des Handys mit <b>Erlauben</b> bestätigen.</li>
+    </ol>
+    <p>Das gilt pro Gerät, aber für alle deine Teams. Auf jedem Gerät, auf dem du Nachrichten willst, einmal einschalten.</p>
+    <div class="tipp"><b>iPhone:</b> Benachrichtigungen funktionieren nur in der <b>installierten App</b> (siehe „WieselPlus als App aufs Handy legen“) und ab iOS 16.4. Erst installieren, dann aus der App heraus einschalten.</div>
+    <p>Kommt nichts an? Prüfe in den Handy-Einstellungen, ob Mitteilungen für WieselPlus bzw. den Browser erlaubt sind.</p>
+  </div></details>
+
+  <details class="h"><summary>Termine im eigenen Kalender (Kalender-Abo)</summary><div>
+    <ol>
+      <li>Im Team oben rechts auf deinen Namen → <span class="k">Kalender abonnieren</span>.</li>
+      <li><span class="k">Kalender abonnieren</span> tippen (iPhone/Outlook) – oder für Google Kalender die <span class="k">Adresse kopieren</span> und dort unter „Weitere Kalender → Per URL“ einfügen.</li>
+    </ol>
+    <p>Der Kalender enthält Spiele, Trainingszeiten und Kampfgericht-Dienste und aktualisiert sich selbst (meist alle paar Stunden). <b>Nicht</b> enthalten sind Extras, Zu-/Absagen und Trainingsausfälle – die siehst du nur in der App.</p>
+  </div></details>
+
+  <details class="h"><summary>Mein Profil, Sprache, Konto löschen</summary><div>
+    <ul>
+      <li><span class="k">Menü</span> → <span class="k">Mein Profil</span>: Name, Trikotnummer, Position, Geburtstag (nur Tag und Monat – das Team sieht dann 🎂) und Profilbild. Das gilt in all deinen Teams.</li>
+      <li>Dort kannst du auch einen <b>Banner</b> wählen, z. B. einen Fortschrittsbalken zu einem Abzeichen, das du gerade jagst.</li>
+      <li><span class="k">Menü</span> → <span class="k">English</span> stellt die App auf Englisch um (und zurück mit <span class="k">Deutsch</span>).</li>
+      <li><span class="k">Konto löschen</span> (unten im Profil) entfernt dich aus allen Teams und löscht deinen Login.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Ich sehe mein Team nicht – was tun?</summary><div>
+    <ul>
+      <li>Meist hast du dich mit einer anderen E-Mail-Adresse angemeldet als der, die im Kader steht (z. B. Google-Konto statt Arbeitsadresse). Abmelden und mit der richtigen Adresse anmelden – oder den Trainer bitten, die Adresse im Kader zu ändern.</li>
+      <li>Einfachster Weg: Lass dir vom Trainer einen <b>Einladungslink</b> schicken.</li>
+      <li>Du siehst nur Teams, in denen du im Kader stehst. Das ist Absicht und schützt die Daten der anderen.</li>
+    </ul>
+  </div></details>
+
+  <h2 class="kap day" id="trainer">Für Trainer</h2>
+  <p class="hint kap-info">Trainer haben in ihrem Team zusätzliche Knöpfe: das <b>+</b> unten rechts bei den Terminen, <span class="k">Verwalten</span> und die Bearbeitung im Kader.</p>
+
+  <details class="h"><summary>Rollen: Admin, Trainer, Kassenwart, Mitglied</summary><div>
+    <ul>
+      <li><b>Mitglied:</b> sieht sein Team, sagt für sich zu oder ab, sieht sein eigenes Kassenkonto.</li>
+      <li><b>Trainer:</b> im Kader mit E-Mail und Haken <span class="k">darf das Team bearbeiten</span>. Kann alles im eigenen Team ändern und für alle antworten.</li>
+      <li><b>Kassenwart:</b> Haken <span class="k">verwaltet die Mannschaftskasse</span> – sieht und bucht alle Konten, ohne sonst Trainer zu sein.</li>
+      <li><b>Admin:</b> sieht und bearbeitet alle Teams des Vereins (Menü → <span class="k">Admins verwalten</span>).</li>
+    </ul>
+    <p>E-Mail-Adressen sehen nur Trainer und Admins. Bist du Trainer, aber selbst nicht im Kader, tippe bei den Terminen auf <span class="k">Mich in den Kader eintragen</span>, sonst hast du keine eigenen Zusage-Knöpfe.</p>
+  </div></details>
+
+  <details class="h"><summary>Spieler einladen (Einladungslink)</summary><div>
+    <ol>
+      <li>Tab <span class="k">Kader</span> → <span class="k">Einladungslink</span>.</li>
+      <li>Link mit <span class="k">7 Tage gültig</span> oder <span class="k">30 Tage gültig</span> erzeugen.</li>
+      <li><span class="k">Link kopieren</span> oder <span class="k">Per WhatsApp teilen</span> – z. B. in die Teamgruppe.</li>
+    </ol>
+    <p>Wer den Link öffnet, meldet sich an, gibt seinen Namen ein und steht als Spieler im Kader. Der Link gibt <b>nie</b> Trainerrechte. Ein neuer Link ersetzt den alten; wer schon drin ist, bleibt drin.</p>
+    <p><b>Co-Trainer einladen:</b> Im selben Fenster <span class="k">Trainer-Link erzeugen</span>. Der gilt 48 Stunden und nur für <b>eine</b> Person.</p>
+  </div></details>
+
+  <details class="h"><summary>Kader pflegen</summary><div>
+    <ol>
+      <li>Tab <span class="k">Kader</span> → <span class="k">+ Mitglied</span>, oder auf einen Namen tippen zum Bearbeiten.</li>
+      <li>Name, Trikotnummer, Rolle (Spieler, Trainer, Co-Trainer, Betreuer) und optional die <b>Login-E-Mail</b> eintragen.</li>
+      <li>Haken setzen für Trainer-Rechte oder Kassenwart, falls nötig.</li>
+    </ol>
+    <ul>
+      <li><b>Ohne E-Mail</b> (z. B. Kinder): Die Person steht im Kader, du sagst für sie zu oder ab.</li>
+      <li><b>Inaktiv</b> setzen, wenn jemand pausiert: taucht nicht mehr in Listen auf, die Statistik bleibt.</li>
+      <li><b>Aus dem Kader entfernen</b> nimmt sofort den Zugang. Bisherige Antworten bleiben gespeichert.</li>
+      <li>Du kannst einer Person auch einen <b>persönlichen Banner</b> geben (Text oder Erfolgsbalken), den nur sie oben bei den Terminen sieht.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Für Spieler antworten</summary><div>
+    <ul>
+      <li>Termin antippen → neben jedem Namen ist eine Auswahl (Zusage, Vielleicht, Absage, keine Antwort). Das geht auch nach Ablauf der Frist.</li>
+      <li><span class="k">Zeitraum zu-/absagen</span> hat für Trainer ein zusätzliches Feld <b>Für</b>: So trägst du z. B. den Urlaub eines Spielers auf einen Schlag ein.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Trainings: Zeiten, Zusatztraining, Ausfall</summary><div>
+    <ul>
+      <li><b>Feste Trainingszeiten</b> kommen täglich automatisch von der Vereinsseite (gepflegt im Control Panel). Ändert sich dort etwas, steht es am nächsten Tag in der App.</li>
+      <li><b>Weitere wöchentliche Trainings:</b> <span class="k">Verwalten</span> → <span class="k">Trainingszeiten</span> → Wochentag, Halle, Uhrzeit und optional „gilt ab/bis“.</li>
+      <li><b>Einmaliges Zusatztraining:</b> <span class="k">+</span> → <span class="k">Zusätzliches Training</span>. Zählt wie ein normales Training.</li>
+      <li><b>Training fällt aus:</b> Termin antippen → <span class="k">Training fällt aus</span>, oder <span class="k">+</span> → <span class="k">Training ausfallen lassen</span> (Liste der nächsten 6 Wochen). Wer Benachrichtigungen an hat, bekommt eine Nachricht. Rückgängig mit <span class="k">Findet doch statt</span>.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Extra-Termine anlegen (Teamabend, Turnier …)</summary><div>
+    <ol>
+      <li><span class="k">+</span> → <span class="k">Extra-Termin</span> (oder <span class="k">Verwalten</span> → <span class="k">Extra-Termin anlegen</span>).</li>
+      <li>Titel, Datum, Ort und Uhrzeit eintragen.</li>
+      <li>Optional:
+        <ul>
+          <li><b>Wiederholung:</b> einmalig, jede Woche, alle 2 Wochen oder jeden Monat – mit „Reihe endet am“.</li>
+          <li><b>Zusagefrist:</b> bis wann Spieler selbst antworten können.</li>
+          <li><b>Max. Teilnehmer:</b> danach ist der Termin „voll“.</li>
+          <li><b>Info:</b> Freitext, z. B. Treffpunkt oder was mitzubringen ist.</li>
+          <li><b>Wer ist eingeladen?</b> Alle oder nur bestimmte Personen. Nur diese sehen den Termin, können antworten und zählen in der Statistik.</li>
+        </ul></li>
+      <li>Speichern.</li>
+    </ol>
+    <p>Später: Termin antippen → <span class="k">Bearbeiten</span> bzw. <span class="k">Reihe bearbeiten</span> (gilt für alle Termine der Reihe), <span class="k">Dieser Termin fällt aus</span> für einen einzelnen Tag, oder löschen.</p>
+    <p>Frist und Höchstzahl gelten nur für Spieler – du kannst weiter für alle eintragen.</p>
+  </div></details>
+
+  <details class="h"><summary>Personenkreis bei Spielen, Trainings und Kampfgericht</summary><div>
+    <p>Auch automatisch eingetragene Termine kannst du auf bestimmte Personen beschränken, z. B. das Kampfgericht auf drei Spieler oder ein Spiel auf den Spieltagskader.</p>
+    <ol><li>Termin antippen → <span class="k">👥 Personenkreis</span>.</li><li>Personen auswählen und speichern.</li></ol>
+    <p>Nur diese Personen sehen den Termin, können antworten, bekommen Erinnerungen und zählen in der Statistik.</p>
+  </div></details>
+
+  <details class="h"><summary>Zusagefristen fürs ganze Team</summary><div>
+    <ol><li><span class="k">Verwalten</span> → <span class="k">Zusagefristen</span>.</li><li>Für Trainings und Spiele getrennt wählen, wie viele Stunden vorher Schluss ist (oder keine Frist).</li></ol>
+    <p>Danach können nur noch Trainer Antworten ändern. Für Extras stellst du die Frist direkt am Extra ein.</p>
+  </div></details>
+
+  <details class="h"><summary>Aufgaben und Dienste verteilen</summary><div>
+    <p><b>Wiederkehrende Dienste</b> (z. B. „Trikots waschen“ bei jedem Heimspiel):</p>
+    <ol>
+      <li><span class="k">Verwalten</span> → <span class="k">Aufgaben &amp; Dienste</span>.</li>
+      <li>Aufgabe, „bei“ (alle Spiele, Heimspiele, Auswärtsspiele, Trainings, Extras, alle Termine) und Personen pro Termin eintragen → <span class="k">Hinzufügen</span>.</li>
+      <li>Spieler tragen sich am Termin selbst ein – oder du tippst <span class="k">Reihum verteilen</span>: Die nächsten 10 Termine werden der Reihe nach besetzt, wer abgesagt hat, wird übersprungen.</li>
+    </ol>
+    <p><b>Einzelne Aufgabe:</b> <span class="k">+</span> → <span class="k">Aufgabe</span>. Entweder für einen bestimmten Termin oder ohne Termin mit Frist, direkt einer Person zugeordnet oder frei.</p>
+    <p>Am Termin selbst kannst du Aufgaben zuweisen, als erledigt abhaken oder eine Aufgabe nur für diesen Termin hinzufügen. Die Person bekommt eine Benachrichtigung.</p>
+  </div></details>
+
+  <details class="h"><summary>Mannschaftskasse führen</summary><div>
+    <p>Trainer und Kassenwart sehen im Tab <span class="k">Kasse</span> alle Konten, die Summe der Einzahlungen und was noch offen ist.</p>
+    <ul>
+      <li><span class="k">＋ Buchen</span>: Person, Art, Betrag, Datum und Text. Arten: <b>Beitrag</b>, <b>Strafe</b>, <b>Sonstiges</b> (= Person schuldet etwas), <b>Zahlung</b> und <b>Gutschrift</b> (= Person hat bezahlt bzw. bekommt etwas).</li>
+      <li><span class="k">Beitrag für alle</span>: einen Beitrag (z. B. monatlich) für alle ausgewählten Personen auf einmal buchen.</li>
+      <li><span class="k">Strafenkatalog</span>: Strafen mit Betrag anlegen, optional mit <b>Folge-Aufgabe</b> (z. B. „Bälle aufpumpen“ beim nächsten Training). Dort auch den Standard-Beitrag und die <b>Zahlungsinfo</b> (PayPal, Kontoverbindung) für alle hinterlegen.</li>
+      <li>Auf einen Namen tippen zeigt sein Konto mit allen Buchungen. Falsche Buchungen mit ✕ löschen.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Anwesenheitsquoten festlegen</summary><div>
+    <ol>
+      <li>Tab <span class="k">Statistik</span> → bei „Anwesenheitsquote“ auf <span class="k">Regeln</span>.</li>
+      <li>Name (z. B. „Spielberechtigung“), ob nur Trainings oder alle Termine zählen, und die <b>langfristige</b> Bedingung (z. B. mind. 50 % der letzten 6 Wochen).</li>
+      <li>Optional eine <b>kurzfristige</b> Bedingung, die zusätzlich erfüllt sein muss (z. B. mind. 1× in der letzten Woche).</li>
+    </ol>
+    <p>Du siehst danach eine Tabelle aller Spieler mit ✓/✗, jeder Spieler sieht nur seine eigene Quote. Wer eine Regel nicht erfüllt, bekommt einen Hinweis bei den Terminen.</p>
+  </div></details>
+
+  <details class="h"><summary>Abzeichen, Team-Ziele und Preise</summary><div>
+    <ul>
+      <li>Tab <span class="k">Verein</span> → <span class="k">Abzeichen anpassen</span>: Standard-Abzeichen ändern, ausschalten oder eigene anlegen (Symbol, Name, Bedingung, Ziel). Dort auch den <b>Team-Banner</b> wählen, den alle oben bei den Terminen sehen.</li>
+      <li><span class="k">+ Manuelles Abzeichen</span> (z. B. „MVP des Spiels“): vergibst du selbst mit + und −.</li>
+      <li><span class="k">+ Team-Ziel</span>: ein Ziel fürs ganze Team, z. B. Trainingsquote oder Siege in Folge.</li>
+      <li><b>Preise</b> → <span class="k">Festlegen</span>: z. B. „Kiste Wasser für 10 Trainings in Folge“, optional mit Gutschrift in der Kasse. Wer ihn erreicht hat, steht darunter – mit <span class="k">Vergeben</span> wird er verliehen und die Gutschrift gebucht.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Benachrichtigungen fürs Team einstellen</summary><div>
+    <ol>
+      <li><span class="k">Verwalten</span> → <span class="k">Benachrichtigungen fürs Team</span>.</li>
+      <li>Arten an- oder ausschalten (Erinnerung, Ausfall, Aufgabe).</li>
+      <li>Wann erinnert wird: eine oder zwei Erinnerungen, z. B. 24 und 3 Stunden vorher – nur an alle, die noch nicht geantwortet haben.</li>
+      <li>Optional eigene Texte. Platzhalter: {team} {termin} {wann} {aufgabe} {grund}. Eine Vorschau zeigt, wie es aussieht.</li>
+    </ol>
+    <p>Jede Person kann einzelne Arten zusätzlich für sich abschalten. Nachrichten gehen etwa stündlich zwischen 6 und 23 Uhr raus.</p>
+  </div></details>
+
+  <details class="h"><summary>Spiele, Kampfgericht und Links für Trainer</summary><div>
+    <ul>
+      <li>Spiele, Hallen, Ergebnisse und Kampfgericht-Einteilung kommen automatisch – du musst nichts eintragen. Bei eigenen Heimspielen siehst du die Kampfgericht-Besetzung samt Coach im Termin.</li>
+      <li>Bei Heimspielen gibt es im Termin den Knopf <span class="k">SR-Quittung</span>.</li>
+      <li>Im Tab <span class="k">Verein</span> findest du außerdem die Links zu SR-Quittung und Assistr.</li>
+    </ul>
+  </div></details>
+
+  <div class="nix" id="nix" hidden>Nichts gefunden. Versuch ein anderes Wort.</div>
+  <p class="fuss">Frage nicht beantwortet? Sprich deinen Trainer an. · <a href="./">Zur App</a></p>
+</main>
+<script>
+  // Stichwortsuche: blendet nicht passende Fragen aus und klappt Treffer auf
+  const feld = document.getElementById('suche'), alle = [...document.querySelectorAll('details.h')];
+  feld.addEventListener('input', () => {
+    const q = feld.value.trim().toLowerCase();
+    let n = 0;
+    for (const d of alle) { const ok = !q || d.textContent.toLowerCase().includes(q); d.hidden = !ok; d.open = !!q && ok; if (ok) n++; }
+    document.querySelectorAll('h2.kap, .kap-info').forEach(h => h.hidden = !!q);
+    document.getElementById('nix').hidden = n > 0;
+  });
+  // #anker öffnet die passende Frage
+  if (location.hash) { const z = document.querySelector(location.hash); if (z?.tagName === 'DETAILS') z.open = true; }
+</script>
+</body>
+</html>

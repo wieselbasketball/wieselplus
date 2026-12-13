@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=12';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=13';
 starteSprache();
 
 const SPIELPLAN = '/wiesel-spielplan/data/';
@@ -688,6 +688,7 @@ const ICON = {
   plus: '<svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14"/></svg>',
   pfeife: '<svg viewBox="0 0 24 24" class="ic"><path d="M4 14a5 5 0 1 0 10 0V9h7V6H9a5 5 0 0 0-5 5z"/></svg>',
   liste: '<svg viewBox="0 0 24 24" class="ic"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+  hilfe: '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01"/></svg>',
 };
 const menuPunkt = (act, icon, text, extra = '') => `<button class="mp" data-act="${act}"${extra}>${ICON[icon]}<span>${text}</span></button>`;
 function dMenu() {
@@ -702,6 +703,7 @@ function dMenu() {
  ${S.istAdmin ? menuPunkt('admins', 'teams', 'Admins verwalten') : ''}
       ${istApp ? '' : menuPunkt('installieren', 'app', 'Als App installieren')}
       <button class="mp" data-act="sprache">${ICON.app}<span>${SPRACHE() === 'en' ? 'Deutsch' : 'English'}</span></button>
+      <a class="mp" href="hilfe.html${trainer ? '#trainer' : ''}">${ICON.hilfe}<span>Hilfe &amp; Anleitung</span></a>
       ${menuPunkt('abmelden', 'raus', 'Abmelden')}
     </div>`);
 }
@@ -1375,7 +1377,8 @@ function showLogin(msg = '', ok = '') {
     <div class="err">${esc(msg)}</div><div class="ok">${esc(ok)}</div>
     <button>Anmelden</button></form>
     <p class="links"><a href="#" data-login="neu">Konto erstellen</a> · <a href="#" data-login="reset">Passwort vergessen</a></p>
-    ${einl ? '' : '<p class="hint">Nimm die E-Mail-Adresse, die dein Trainer im Kader eingetragen hat.</p>'}`;
+    ${einl ? '' : '<p class="hint">Nimm die E-Mail-Adresse, die dein Trainer im Kader eingetragen hat.</p>'}
+    <p class="links"><a href="hilfe.html">Hilfe &amp; Anleitung</a></p>`;
   $('#lf').addEventListener('submit', async e => {
     e.preventDefault(); e.stopPropagation();
     try { await fb.auth.signInWithEmailAndPassword(fb.authObj, $('#em').value.trim(), $('#pw').value); }
