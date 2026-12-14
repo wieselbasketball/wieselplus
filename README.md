@@ -16,6 +16,11 @@ Läuft als GitHub-Pages-Seite unter `https://app.wieselplus.de/` (eigene Domain,
   Dafür braucht das Repo das Secret `KG_PASSWORT` (Passwort des Lese-Kontos `spielplan@weddinger-wiesel.de`). Dazu kommen eigene Extra-Termine der Trainer (Teamabend, Turnier …).
   Termine lassen sich nach Spiele / Training / Extras filtern, die Statistik ebenso.
 
+- **Standardzusage** (Team-Option, Verwalten → Zusagen & Fristen): Trainings ohne Antwort gelten als Zusage, ab dem Tag des Einschaltens (`teams/{t}.stdZusage` = Zeiträume, damit vergangene Trainings bleiben, wie sie waren). Keine Erinnerung für diese Trainings.
+- **MVP-Abstimmung** (Team-Option, Verwalten → MVP-Abstimmung, für Spiele und Trainings getrennt): nach dem Termin 24 Stunden lang, nur wer zugesagt hatte, je eine geheime Stimme.
+  Zähler im Termin-Dokument (`termine/{ev}.v = {z: {mid: Anzahl}, w: [wer schon gewählt hat]}`), die Stimme selbst in `termine/{ev}/stimmen/{mid}` (nur für die Person selbst lesbar).
+  Gewinner bekommt das Abzeichen 🏅 MVP / ⭐ Trainings-MVP, zählt in der Statistik als MVP-Titel und taugt als Preis-Bedingung. Push bei Start und Ergebnis (nur an Zusagen).
+
 ## Einstieg, Logins und Rollen
 Alle nutzen dieselbe Adresse `app.wieselplus.de` und melden sich selbst an: **mit Google** oder **mit E-Mail und Passwort** (die E-Mail muss einmal per Link bestätigt werden).
 Danach erscheint **„Meine Teams“** mit einer gemeinsamen Terminliste der nächsten drei Wochen (direkt zu-/absagen). Wer nur in einem Team ist, landet direkt dort.
@@ -23,7 +28,7 @@ Eine Person kann in beliebig vielen Teams sein (z. B. Spieler bei Herren 2 und T
 
 **Trennung pro Person (in den Firestore-Regeln, nicht nur in der Oberfläche):** Man sieht nur Teams, in deren Kader die eigene E-Mail steht,
 liest nur das eigene Verzeichnis „Meine Teams“ (`users/<e-mail>/teams`), sagt nur für sich selbst zu oder ab und kann sich keine Rechte selbst geben.
-Trainer können nur ihr eigenes Team ändern. Geprüft mit `tests/regeln.test.mjs` (49 Fälle, inkl. Einladungslinks).
+Trainer können nur ihr eigenes Team ändern. Geprüft mit `tests/regeln.test.mjs` (inkl. Einladungslinks und MVP-Stimmen).
 - **Admin** (alle Teams): in Firestore gibt es ein Dokument `admins/<e-mail>`.
 - **Trainer** (ein Team): im Kader mit E-Mail eingetragen und Haken „darf das Team bearbeiten“.
 - **Mitglied**: im Kader mit E-Mail eingetragen → sieht sein Team und sagt für sich zu oder ab.
@@ -64,7 +69,7 @@ Login und installierte App gelten je Adresse: nach dem Umzug meldet sich jeder e
 ## Push-Benachrichtigungen
 
 - In der App: Menü → **Benachrichtigungen** → aktivieren (iPhone: nur in der installierten App, iOS 16.4+).
-- Verschickt werden (stündlich ca. 6–23 Uhr, `.github/workflows/push.yml` → `push.mjs`): Erinnerung ~24 Std. vor einem Termin ohne Antwort, „fällt aus“-Meldungen, neu zugeteilte Aufgaben.
+- Verschickt werden (stündlich ca. 6–23 Uhr, `.github/workflows/push.yml` → `push.mjs`): Erinnerung ~24 Std. vor einem Termin ohne Antwort, „fällt aus“-Meldungen, neu zugeteilte Aufgaben, MVP-Abstimmung startet / MVP steht fest (nur an die, die zugesagt hatten). Trainings mit Standardzusage bekommen keine Erinnerung.
 - Einrichtung (einmalig): Firebase-Konsole → Projekteinstellungen → **Dienstkonten** → „Neuen privaten Schlüssel generieren“. Den kompletten Inhalt der JSON-Datei im Repo unter Settings → Secrets and variables → Actions als Secret **`FIREBASE_SERVICE_ACCOUNT`** speichern. Die Datei danach löschen und nirgends sonst teilen.
 - Der öffentliche Web-Push-Schlüssel (VAPID) steht in `docs/team.js` (`VAPID`).
 - Geräte liegen in Firestore unter `push/{id}` (nur die Person selbst), das Versandprotokoll unter `intern/pushlog-{team}` (für die App gesperrt).
