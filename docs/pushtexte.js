@@ -37,7 +37,7 @@ export const wann = (datum, von, lang = 'de') => {
   return `${TAGE[lang]?.[d.getDay()] ?? TAGE.de[d.getDay()]} ${tag}${von ? ' ' + von : ''}`;
 };
 export const terminName = (e, lang = 'de') => !e ? '' : e.typ === 'spiel' ? `${lang === 'en' ? 'Game' : 'Spiel'}: ${e.titel}`
-  : e.typ === 'training' ? `Training${e.ort ? ' ' + e.ort : ''}` : e.titel;
+  : e.typ === 'training' ? `${lang === 'en' ? 'Practice' : 'Training'}${e.ort ? ' ' + e.ort : ''}` : e.titel;
 // Vorlage füllen; leere Platzhalter samt überflüssiger Trenner entfernen
 export function fuellen(tpl, v) {
   return tpl.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '').replace(/\(\s*\)/g, '').replace(/\s+·\s*$/g, '').replace(/^\s*·\s+/g, '').replace(/\s{2,}/g, ' ').replace(/\s+([.,])/g, '$1').trim();
