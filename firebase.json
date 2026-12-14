@@ -1,4 +1,4 @@
 {
-  "functions": [{ "source": "functions", "codebase": "default", "runtime": "nodejs22", "predeploy": ["npm --prefix \"$RESOURCE_DIR\" ci --omit=dev --no-audit --no-fund"] }],
+  "functions": [{ "source": "functions", "codebase": "default", "runtime": "nodejs22", "predeploy": ["npm --prefix \"$RESOURCE_DIR\" ci --omit=dev --no-audit --no-fund", "node \"$RESOURCE_DIR/push-kopieren.mjs\""] }],
   "firestore": { "rules": "firestore.rules" }
 }

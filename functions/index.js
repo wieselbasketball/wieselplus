@@ -12,7 +12,13 @@
 //                   statt der festen Firebase-Vorlagen. Begrenzt je Adresse und insgesamt (intern/kontomail-…).
 // Wer was darf, regelt firestore.rules (nur Trainer, nur Adressen im eigenen Kader, 1× pro Tag, 5× je Adresse).
 // Rollen-Mails höchstens 1× pro Tag und Rolle je Person (intern/rollenmail-…, für die App nicht lesbar).
-import { onDocumentWritten, onDocumentCreated } from 'firebase-functions/v2/firestore';
+// pushZeitplan   – alle 10 Minuten: alle Push-Nachrichten (Erinnerungen, MVP, zu wenige Zusagen …), Logik in push.mjs
+// pushTeam…      – sofort, wenn sich im Team etwas tut (Ausfall, Antwort, Aufgabe): derselbe Lauf nur für dieses Team.
+//                  push.mjs merkt sich in intern/pushlog-{team}, was raus ist; laufen zwei Durchgänge gleichzeitig, schickt nur einer.
+import { onDocumentWritten, onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret, defineString, defineInt, defineBoolean } from 'firebase-functions/params';
 import { logger } from 'firebase-functions';
@@ -211,4 +217,42 @@ export const kontomail = onCall({ ...OPT, maxInstances: 5 }, async req => {
     return { ok: true };
   }
   throw new HttpsError('invalid-argument', 'Unbekannte Art');
+});
+
+// ---------- Push-Benachrichtigungen ----------
+// push.mjs (Repo-Wurzel) wird beim Deploy nach functions/push/ kopiert (push-kopieren.mjs, predeploy in firebase.json)
+// und hier als eigener Prozess gestartet: so gelten Datum/Uhrzeit wie in der App (Europe/Berlin) und jeder Lauf startet frisch.
+const PUSH_OPT = { region: 'europe-west3', maxInstances: 3, memory: '512MiB', timeoutSeconds: 120 };
+function pushLauf(nurTeam = '') {
+  return new Promise((ok, fehler) => {
+    const p = spawn(process.execPath, [fileURLToPath(new URL('./push/push.mjs', import.meta.url))], {
+      env: { ...process.env, IN_FUNCTION: '1', TZ: 'Europe/Berlin', BASIS_URL: BASIS.value(), NUR_TEAM: nurTeam, TROCKEN: process.env.PUSH_TROCKEN || '' },
+    });
+    let aus = '';
+    p.stdout.on('data', d => { aus += d; }); p.stderr.on('data', d => { aus += d; });
+    p.on('error', fehler);
+    p.on('close', code => {
+      const t = ohneAdressen(aus.trim()).replace(/\(node:\d+\) MetadataLookupWarning[^\n]*\n?/g, '');
+      if (t) logger.info(`Push${nurTeam ? ' Team ' + nurTeam : ''}: ${t.slice(-3000)}`);
+      code ? fehler(new Error(`push.mjs Exit ${code}`)) : ok();
+    });
+  });
+}
+export const pushZeitplan = onSchedule({ ...PUSH_OPT, schedule: 'every 10 minutes', timeZone: 'Europe/Berlin', maxInstances: 1 }, () => pushLauf());
+// Nur bei Änderungen, aus denen eine Nachricht werden kann; sonst kein Lauf (spart Lesezugriffe)
+const anders = (vor, nach, felder) => felder.some(f => JSON.stringify(vor?.[f] ?? null) !== JSON.stringify(nach?.[f] ?? null));
+export const pushTeamDoc = onDocumentUpdated({ ...PUSH_OPT, document: 'teams/{t}' }, async ev => {
+  if (anders(ev.data.before.data(), ev.data.after.data(), ['ausfall', 'extras', 'kreis'])) await pushLauf(ev.params.t);
+});
+export const pushAntwort = onDocumentWritten({ ...PUSH_OPT, document: 'teams/{t}/termine/{ev}' }, async ev => {
+  if (anders(ev.data.before?.data(), ev.data.after?.data(), ['a'])) await pushLauf(ev.params.t);
+});
+export const pushExtraAntwort = onDocumentWritten({ ...PUSH_OPT, document: 'teams/{t}/extras/{x}/tage/{d}' }, async ev => {
+  if (anders(ev.data.before?.data(), ev.data.after?.data(), ['a'])) await pushLauf(ev.params.t);
+});
+export const pushExtra = onDocumentUpdated({ ...PUSH_OPT, document: 'teams/{t}/extras/{x}' }, async ev => {
+  if (anders(ev.data.before.data(), ev.data.after.data(), ['ausfall', 'personen', 'alle'])) await pushLauf(ev.params.t);
+});
+export const pushAufgabe = onDocumentWritten({ ...PUSH_OPT, document: 'teams/{t}/aufgaben/{a}' }, async ev => {
+  if (anders(ev.data.before?.data(), ev.data.after?.data(), ['mid'])) await pushLauf(ev.params.t);
 });

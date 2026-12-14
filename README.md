@@ -105,13 +105,18 @@ Login und installierte App gelten je Adresse: nach dem Umzug meldet sich jeder e
 ## Push-Benachrichtigungen
 
 - In der App: Menü → **Benachrichtigungen** → aktivieren (iPhone: nur in der installierten App, iOS 16.4+).
-- Verschickt werden (stündlich ca. 6–23 Uhr, `.github/workflows/push.yml` → `push.mjs`): Erinnerung ~24 Std. vor einem Termin ohne Antwort, „fällt aus“-Meldungen, neu zugeteilte Aufgaben, MVP-Abstimmung startet / MVP steht fest (nur an die, die zugesagt hatten). Trainings mit Standardzusage bekommen keine Erinnerung.
+- **Versand per Cloud Function** (`functions/index.js`, Region europe-west3), Logik in `push.mjs`:
+  **sofort**, wenn im Team ein Termin ausfällt, jemand antwortet oder eine Aufgabe zugeteilt wird (`pushTeamDoc`, `pushAntwort`, `pushExtra`, `pushExtraAntwort`, `pushAufgabe`, jeweils nur für dieses Team),
+  und **alle 10 Minuten** für alles Zeitgesteuerte (`pushZeitplan`, ein Cloud-Scheduler-Job). `push.mjs` wird beim Deploy nach `functions/push/` kopiert (`functions/push-kopieren.mjs`).
+  Was raus ist, merkt sich `intern/pushlog-{team}` per Transaktion vor dem Senden; laufen zwei Durchgänge gleichzeitig, schickt nur einer. Findet ein Termin doch statt, wird der Ausfall-Merker gelöscht.
+  Protokoll: Firebase-Konsole → Functions → Logs (bzw. Google Cloud → Logging), mit dem Grund, falls eine Meldung bei keinem Gerät ankommt.
+- Verschickt werden: Erinnerung ~24 Std. vor einem Termin ohne Antwort, „fällt aus“-Meldungen, neu zugeteilte Aufgaben, MVP-Abstimmung startet / MVP steht fest (nur an die, die zugesagt hatten). Trainings mit Standardzusage bekommen keine Erinnerung.
 - Welche Arten jemand bekommt, stellt **jede Person selbst** am Gerät ein. Verwalten → Benachrichtigungen fürs Team legt nur Zeitpunkte der Erinnerung, die Mindestzahl Zusagen und eigene Texte fest (das frühere `push.aus` wird ignoriert).
 - **Nur für Trainer** (am Gerät unter „Benachrichtigungen → Als Trainer“ einzeln abschaltbar):
   kurzfristige Absage (weniger als 24 Std. vorher, mehrere gebündelt), Extra-Termin voll, zu wenige Zusagen (Grenze pro Team: `teams/{t}.push.mindest {spiel|training: {n, h}}`, Trainer/Betreuer zählen nicht) –
   je Termin nur einmal. Dazu **„Jede Zu-/Absage“** (am Gerät standardmäßig aus): alle Antworten seit dem letzten Lauf, eine Nachricht je Termin (z. B. „+3 zu, −1 ab“).
   Dafür schreibt die App beim Antworten `t` (Serverzeit) ins Termin-/Tage-Dokument; push.mjs liest nur Dokumente mit `t` nach dem letzten Lauf und nur in Teams, in denen ein Gerät die Option an hat.
-- Einrichtung (einmalig): Firebase-Konsole → Projekteinstellungen → **Dienstkonten** → „Neuen privaten Schlüssel generieren“. Den kompletten Inhalt der JSON-Datei im Repo unter Settings → Secrets and variables → Actions als Secret **`FIREBASE_SERVICE_ACCOUNT`** speichern. Die Datei danach löschen und nirgends sonst teilen.
+- Die GitHub Action `.github/workflows/push.yml` läuft nicht mehr nach Zeitplan, nur noch von Hand (Actions → Push-Benachrichtigungen → Run workflow, mit „test“ = Test-Nachricht an alle Admin-Geräte). Sie braucht dafür das Secret **`FIREBASE_SERVICE_ACCOUNT`** (Firebase-Konsole → Project settings → Service accounts → Generate new private key).
 - Der öffentliche Web-Push-Schlüssel (VAPID) steht in `docs/team.js` (`VAPID`).
 - Geräte liegen in Firestore unter `push/{id}` (nur die Person selbst), das Versandprotokoll unter `intern/pushlog-{team}` (für die App gesperrt).
 
