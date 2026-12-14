@@ -1,5 +1,5 @@
 // Texte der Push-Benachrichtigungen (gemeinsam für App-Vorschau und push.mjs).
-// Platzhalter: {team} {termin} {wann} {aufgabe} {grund} {mvp}; Trainer-Nachrichten zusätzlich {wer} {anzahl} {mindest}. Trainer können pro Team eigene Texte setzen (teams/{t}.push.texte).
+// Platzhalter: {team} {termin} {wann} {aufgabe} {grund} {mvp} {erfolg}; Trainer-Nachrichten zusätzlich {wer} {anzahl} {mindest}. Trainer können pro Team eigene Texte setzen (teams/{t}.push.texte).
 export const VORLAGEN = {
   de: {
     erinnerung: { title: '{team}: Kommst du?', body: '{termin} · {wann}. Bitte zu- oder absagen.' },
@@ -13,6 +13,7 @@ export const VORLAGEN = {
     voll: { title: '{team}: Termin ist voll', body: '{termin} · {wann}. Alle {anzahl} Plätze sind vergeben.' },
     wenige: { title: '{team}: zu wenige Zusagen', body: '{termin} · {wann}. Erst {anzahl} zugesagt, gewünscht sind mindestens {mindest}.' },
     antworten: { title: '{team}: {anzahl}', body: '{termin} · {wann} · {wer}' },
+    abzeichen: { title: '{team}: Glückwunsch! 🎉', body: '{erfolg}' },
   },
   en: {
     erinnerung: { title: '{team}: Are you in?', body: '{termin} · {wann}. Please reply yes or no.' },
@@ -26,9 +27,10 @@ export const VORLAGEN = {
     voll: { title: '{team}: event is full', body: '{termin} · {wann}. All {anzahl} places are taken.' },
     wenige: { title: '{team}: not enough players', body: '{termin} · {wann}. Only {anzahl} said yes, you wanted at least {mindest}.' },
     antworten: { title: '{team}: {anzahl}', body: '{termin} · {wann} · {wer}' },
+    abzeichen: { title: '{team}: Congratulations! 🎉', body: '{erfolg}' },
   },
 };
-export const ARTEN = ['erinnerung', 'ausfall', 'aufgaben', 'strafe', 'mvp', 'mvpErgebnis', 'aufgabenFrei', 'kurzAbsage', 'voll', 'wenige', 'antworten'];
+export const ARTEN = ['erinnerung', 'ausfall', 'aufgaben', 'strafe', 'mvp', 'mvpErgebnis', 'aufgabenFrei', 'kurzAbsage', 'voll', 'wenige', 'antworten', 'abzeichen'];
 const TAGE = { de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
 export const wann = (datum, von, lang = 'de') => {
   if (!datum) return '';

@@ -6,6 +6,8 @@
 //   - Aufgabe: dir wurde eine Aufgabe (nächste 14 Tage oder ohne Termin, auch aus Strafen) zugeteilt
 //   - MVP: Abstimmung nach Spiel/Training startet bzw. MVP steht fest (nur an die, die zugesagt hatten)
 //   - Dienste frei: Eintragefrist für Aufgaben (teams/{t}.aufgabenFrist) ist vorbei und es sind noch Plätze frei → an die Trainer
+//   - Abzeichen: einmal am Tag ab 18 Uhr neue Abzeichen, Team-Erfolge und Preise (Rechnung wie in der App: docs/erfolge.js);
+//     schon Gemeldetes steht dauerhaft in intern/abz-{team}. Beim ersten Mal wird nur gemerkt.
 // Nur an Trainer (zugang rolle trainer), jede Art schaltet jeder Trainer am Gerät ab (push/{id}.kurzAbsage/.voll/.wenige/.antworten):
 //   - Kurzfristige Absage: Absage weniger als 24 Std. vor Beginn (je Person und Termin einmal, mehrere in einer Nachricht)
 //   - Voll: Extra mit Höchstzahl (max) ist voll (je Termin einmal, nächste 7 Tage)
@@ -19,6 +21,7 @@
 import { readFileSync, existsSync } from 'fs';
 import { nachricht, wann, terminName } from './docs/pushtexte.js';
 import { fristZeit, beginnVon } from './docs/frist.js';
+import { rechner as erfolgsRechner } from './docs/erfolge.js';
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
 const TROCKEN = !!process.env.TROCKEN;
@@ -59,7 +62,7 @@ function serienDaten(x) {
 const normName = n => String(n).toLowerCase().replace(/[\s\-]/g, '');
 function termine(team, doc, spiele, extras, bis, ab = heute, kgSpiele = []) {
   const out = [];
-  for (const s of spiele) out.push({ id: 'g' + s.id, typ: 'spiel', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit, titel: `${s.heim} – ${s.gast}`, heimspiel: !!s.heimspiel, abgesagt: !!(s.abgesagt || s.verzicht) });
+  for (const s of spiele) out.push({ id: 'g' + s.id, typ: 'spiel', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit, titel: `${s.heim} – ${s.gast}`, heimspiel: !!s.heimspiel, ergebnis: s.ergebnis && s.ergebnis !== '0:0' ? s.ergebnis : '', abgesagt: !!(s.abgesagt || s.verzicht) });
   // Kampfgericht-Dienste des Teams (wie team.js: extraTermine)
   for (const s of kgSpiele) out.push({ id: 'k' + s.id, typ: 'extra', art: 'kg', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit, titel: `Kampfgericht: ${s.heim} – ${s.gast}`, abgesagt: !!(s.abgesagt || s.verzicht) });
   for (const t of [...offizielle(team), ...(doc.trainings || [])]) {
@@ -283,6 +286,47 @@ for (const team of teams) {
     neu.push({ key: `g:${d.id}:${a.mid}`, art: 'aufgaben', vorlage: a.typ === 'strafe' ? 'strafe' : 'aufgaben', mid: a.mid, e, v: { team: team.name, aufgabe: a.titel, grund: a.grund || '', wann: e ? [e.datum, e.von] : a.frist ? [a.frist, ''] : null },
       url: a.evId ? url(a.evId) : `${BASIS}?team=${encodeURIComponent(team.slug)}#termine`, tag: d.id, still: erstLauf });
   });
+  // --- Neue Abzeichen/Preise: einmal am Tag ab 18 Uhr (nur im Zeitplan-Lauf; ABZ=1 erzwingt es, z. B. für Tests) ---
+  const abzRef = db.doc(`intern/abz-${tid}`);
+  if (!process.env.NUR_TEAM && (process.env.ABZ === '1' || jetzt.getHours() >= 18)) {
+    const abzAlt = await abzRef.get();
+    if (process.env.ABZ === '1' || abzAlt.data()?.tag !== heute) {
+      // Saison-Daten wie in der App: alle Antworten, Stimmen, Aufgaben, Antworten der Extras
+      const std = `${heute.slice(0, 4)}-08-18`, saison = /^\d{4}-\d{2}-\d{2}$/.test(doc.saisonStart || '') ? doc.saisonStart : std <= heute ? std : `${Number(heute.slice(0, 4)) - 1}-08-18`;
+      const ab = [[saison, plus(-28)].sort()[0], plus(-400)].sort()[1];
+      const spieleT = alleSpiele.filter(s => String(s.teamId) === tid);
+      const kgSpiele = alleSpiele.filter(s => s.heimspiel && kgListe[s.id] && normName(kgListe[s.id]) === normName(team.name));
+      const tsAbz = [...termine(team, doc, spieleT, extras, plus(30), ab, kgSpiele),
+        // ältere Spiele (für „Siege in Folge“, die App kennt alle Spiele)
+        ...spieleT.filter(s => s.datum < ab).map(s => ({ id: 'g' + s.id, typ: 'spiel', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit, heimspiel: !!s.heimspiel, ergebnis: s.ergebnis && s.ergebnis !== '0:0' ? s.ergebnis : '', abgesagt: !!(s.abgesagt || s.verzicht) }))];
+      const [alleT, alleA] = await Promise.all([db.collection(`teams/${tid}/termine`).get(), db.collection(`teams/${tid}/aufgaben`).get()]);
+      const antA = {}, tv = {}, aufg = {};
+      alleT.forEach(d => { antA[d.id] = d.data().a || {}; if (d.data().v) tv[d.id] = d.data().v; });
+      alleA.forEach(d => { aufg[d.id] = d.data(); });
+      for (const xid of Object.keys(extras)) (await db.collection(`teams/${tid}/extras/${xid}/tage`).get()).forEach(d => { antA[`x${xid}_${d.id}`] = d.data().a || {}; });
+      const antVon = (evId, mid) => { const a = antA[evId]?.[mid], e = /^t.+_(\d{4}-\d{2}-\d{2})$/.exec(evId);
+        return !a?.status && e && stdGilt(doc, { typ: 'training', datum: e[1] }) ? { ...(a || {}), status: 'y', auto: true } : a; };
+      const btIds = new Set((doc.mitglieder || []).map(m => m.id));
+      const mitR = [...(doc.mitglieder || []), ...bt.docs.filter(d => !btIds.has(d.id)).map(d => ({ id: d.id, name: d.data().name, rolle: d.data().rolle || 'Spieler' }))].filter(m => !m.inaktiv);
+      const r = erfolgsRechner({ doc, termine: tsAbz.sort((a, b) => (a.datum + (a.von || '')).localeCompare(b.datum + (b.von || ''))), ant: antVon, tv, aufg, mitglieder: mitR, heute, jetzt: jetzt.getTime(), saisonStart: saison });
+      const erreicht = Object.fromEntries(mitR.map(m => [m.id, r.erreicht(m.id)]));
+      // Gemeldetes vor dem Senden festhalten (Transaktion), damit nichts doppelt kommt
+      const neuAbz = TROCKEN ? Object.fromEntries(Object.entries(erreicht).map(([mid, l]) => [mid, l.filter(x => !(abzAlt.data()?.k?.[mid] || []).includes(x.k))]))
+        : await db.runTransaction(async tx => {
+          const f = await tx.get(abzRef), alt = f.data()?.k || {}, k = { ...alt }, out = {};
+          for (const [mid, l] of Object.entries(erreicht)) { out[mid] = f.exists ? l.filter(x => !(alt[mid] || []).includes(x.k)) : []; k[mid] = [...new Set([...(alt[mid] || []), ...l.map(x => x.k)])]; }
+          tx.set(abzRef, { k, tag: heute, stand: FieldValue.serverTimestamp() });
+          return out;
+        });
+      const ART_T = { de: { abzeichen: 'Neues Abzeichen', team: 'Team-Erfolg', preisBekommen: 'Preis bekommen', preisErreicht: 'Preis erreicht' }, en: { abzeichen: 'New badge', team: 'Team achievement', preisBekommen: 'Prize received', preisErreicht: 'Prize reached' } };
+      for (const [mid, l] of Object.entries(neuAbz)) if (l.length) {
+        const txt = lang => l.map(x => `${ART_T[lang][x.art]}: ${x.t}`).join(' · ');
+        neu.push({ key: `b:${mid}:${heute}`, art: 'abzeichen', mid, e: null, url: `${BASIS}?team=${encodeURIComponent(team.slug)}#erfolge`, tag: 'abz-' + tid, ohneLog: true, still: false,
+          v: { team: team.name, erfolg: { de: txt('de'), en: txt('en') } } });
+      }
+      console.log(`${team.name}: Abzeichen geprüft${abzAlt.exists ? `, ${Object.values(neuAbz).filter(l => l.length).length} Personen mit Neuem` : ' (erster Lauf: nur gemerkt)'}`);
+    }
+  }
   const offen = neu.filter(n => !log[n.key]);
   let ohneGeraet = 0; // Meldungen an Personen ohne Gerät mit Push für dieses Team
   // Termin findet doch statt: Ausfall-Merker vergessen, damit eine erneute Absage wieder eine Push auslöst

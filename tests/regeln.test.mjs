@@ -224,6 +224,8 @@ await T('Mitglied teilt keine Straf-Aufgabe zu', setDoc(doc(max, 'teams/1/aufgab
 // Push-Geräte
 await T('Person speichert eigenes Push-Gerät', setDoc(doc(max, 'push/g1'), { email: 'max@x.de', token: 'abc', ziele: ['1:a'], erinnerung: true }), true);
 await T('Push-Gerät mit Terminarten-Auswahl', setDoc(doc(max, 'push/g1'), { email: 'max@x.de', token: 'abc', ziele: ['1:a'], erinnerung: true, spiele: true, training: false, kg: true }), true);
+await T('Push-Gerät mit Schalter Abzeichen', setDoc(doc(max, 'push/g1'), { email: 'max@x.de', token: 'abc', ziele: ['1:a'], erinnerung: true, abzeichen: false }), true);
+await T('Schalter Abzeichen muss ja/nein sein', setDoc(doc(max, 'push/g5'), { email: 'max@x.de', token: 'abc', ziele: [], abzeichen: 'nein' }), false);
 await T('Terminart muss ja/nein sein', setDoc(doc(max, 'push/g4'), { email: 'max@x.de', token: 'abc', ziele: [], training: 'nein' }), false);
 await T('Person liest eigenes Push-Gerät', getDoc(doc(max, 'push/g1')), true);
 await T('Fremdes Push-Gerät nicht lesbar', getDoc(doc(tom, 'push/g1')), false);
