@@ -33,7 +33,7 @@
 // In Firebase unter Authentication → Vorlagen → „Aktions-URL anpassen“ steht dafür https://app.wieselplus.de/konto.html.
 // Firebase hängt an: ?mode=…&oobCode=…&apiKey=…&continueUrl=…&lang=…
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { starteSprache } from './i18n.js?v=22';
+import { starteSprache } from './i18n.js?v=24';
 starteSprache();
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const box = document.getElementById('box');
@@ -51,17 +51,35 @@ const kaputt = c => /expired/.test(c) ? 'Der Link ist abgelaufen. Bitte in der A
   : /weak-password/.test(c) ? 'Passwort zu kurz (mind. 6 Zeichen).'
   : /network/.test(c) ? 'Keine Verbindung – bitte später nochmal versuchen.'
   : `Fehler (${c}).`;
-const fehler = e => zeig('Das hat nicht geklappt', `<p>${esc(kaputt(e.code || e.message))}</p>${zurApp()}`);
+// Link aus der Einladungsmail (Konto wurde für die Person angelegt): eigene Texte, bei abgelaufenem Link neuen anfordern
+const EINL = QS.has('einladung'), EMAIL = (QS.get('e') || '').trim();
+const fehler = e => {
+  const c = e.code || e.message;
+  if (EINL && EMAIL && /expired|invalid-action-code/.test(c)) {
+    zeig('Link abgelaufen', `<p>Der Knopf aus der Einladung ist abgelaufen oder wurde schon benutzt. Wir schicken dir einen neuen Link an <b>${esc(EMAIL)}</b>.</p>
+      <button id="neu">Neuen Link schicken</button><div class="ok" id="ok"></div><div class="err" id="er"></div>
+      <p class="hint">Oder in der App mit Google anmelden.</p>${zurApp()}`);
+    document.getElementById('neu').addEventListener('click', async ev => {
+      ev.target.disabled = true;
+      try { await AUTH.A.sendPasswordResetEmail(AUTH.auth, EMAIL, { url: weiter }); document.getElementById('ok').textContent = 'Neuer Link ist unterwegs – schau in dein Postfach.'; }
+      catch (err) { document.getElementById('er').textContent = kaputt(err.code || err.message); ev.target.disabled = false; }
+    });
+    return;
+  }
+  zeig('Das hat nicht geklappt', `<p>${esc(kaputt(c))}</p>${zurApp()}`);
+};
+const AUTH = {};
 
 async function los() {
   if (!code || !mode) return zeig('Kein gültiger Link', `<p>Diese Seite öffnet sich über die Links aus den WieselPlus-E-Mails.</p>${zurApp()}`);
   const [{ initializeApp }, A] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js')]);
   const auth = A.getAuth(initializeApp(firebaseConfig));
+  AUTH.A = A; AUTH.auth = auth;
   try {
     if (mode === 'resetPassword') {
       const email = await A.verifyPasswordResetCode(auth, code);
       const form = (msg = '') => {
-        zeig('Neues Passwort', `<p>Für dein WieselPlus-Konto:</p><p class="wer">${esc(email)}</p>
+        zeig(EINL ? 'Willkommen bei WieselPlus!' : 'Neues Passwort', `<p>${EINL ? 'Wähl ein Passwort für dein Konto:' : 'Für dein WieselPlus-Konto:'}</p><p class="wer">${esc(email)}</p>
           <form id="pf"><input type="email" value="${esc(email)}" autocomplete="username" hidden>
           <input type="password" id="p1" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password" required minlength="6">
           <input type="password" id="p2" placeholder="Passwort wiederholen" autocomplete="new-password" required minlength="6">
@@ -74,6 +92,8 @@ async function los() {
           try {
             await A.confirmPasswordReset(auth, code, p1);
             try { await A.signInWithEmailAndPassword(auth, email, p1); } catch { /* Anmelden klappt dann in der App */ }
+            // aus der Einladungsmail: gleich weiter ins eigene Team (angemeldet bleibt man auf derselben Adresse)
+            if (EINL) { zeig('Passwort gespeichert', `<p>Fertig! Du wirst zu deinem Team weitergeleitet …</p>${zurApp()}`); return setTimeout(() => location.replace(weiter), 800); }
             zeig('Passwort geändert', `<p>Fertig – du kannst WieselPlus jetzt mit dem neuen Passwort benutzen.</p>${zurApp()}`);
           } catch (err) { /weak-password/.test(err.code) ? form(kaputt(err.code)) : fehler(err); }
         });

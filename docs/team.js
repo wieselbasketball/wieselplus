@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=22';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=24';
 import { starteTour } from './tour.js?v=1';
 starteSprache();
 
@@ -1241,7 +1241,7 @@ function extrasAbo(c, team, istTrainer, mid, neu) {
 
 const zugVon = mId => Object.values(S.zug).find(z => z.mitglied === mId);
 // ---------- Einladungsmails ----------
-// Trainer beantragen sie (teams/{t}/einlademails/{email}), die GitHub Action einladen.mjs verschickt sie alle ~10 Minuten
+// Trainer beantragen sie (teams/{t}/einlademails/{email}), die Cloud Function functions/index.js verschickt sie sofort
 // von noreply@wieselplus.de. Wer schon ein Konto hat, bekommt keine. Höchstens 1× pro Tag und 5× insgesamt je Adresse.
 const msVon = ts => ts?.toMillis ? ts.toMillis() : ts?.seconds != null ? ts.seconds * 1000 : Date.now(); // noch nicht gespeichert = gerade eben
 function darfEinladen(email) {
@@ -1255,12 +1255,12 @@ const ohneEinladung = () => aktive().map(m => zugVon(m.id)).filter(z => z?.email
 function einlStatus(email) {
   const x = S.mails[email]; if (!x) return '';
   const dat = d => new Date(msVon(d)).toLocaleDateString(LOCALE(), { day: '2-digit', month: '2-digit' });
-  return x.status === 'offen' ? '✉️ Einladungsmail ist unterwegs (kommt in ca. 10–20 Minuten).'
+  return x.status === 'offen' || x.status === 'versand' ? '✉️ Einladungsmail wird gerade verschickt.'
     : x.status === 'gesendet' ? `✉️ Einladungsmail gesendet am ${dat(x.gesendet)}`
     : x.status === 'konto' ? '✓ Hat schon ein Konto, darum keine Einladungsmail nötig.'
     : x.status === 'fehler' ? '⚠️ Einladungsmail konnte nicht verschickt werden. Bitte die Adresse prüfen.' : '';
 }
-const einlKurz = email => { const s = S.mails[email]?.status; return s === 'gesendet' || s === 'offen' ? ' <span title="Einladungsmail geschickt">✉️</span>' : s === 'konto' ? ' <span title="hat ein Konto">✓</span>' : s === 'fehler' ? ' <span title="Einladungsmail fehlgeschlagen">⚠️</span>' : ''; };
+const einlKurz = email => { const s = S.mails[email]?.status; return s === 'gesendet' || s === 'offen' || s === 'versand' ? ' <span title="Einladungsmail geschickt">✉️</span>' : s === 'konto' ? ' <span title="hat ein Konto">✓</span>' : s === 'fehler' ? ' <span title="Einladungsmail fehlgeschlagen">⚠️</span>' : ''; };
 const einlDoc = (email, mid) => [fb.fs.doc(fb.db, 'teams', TEAM, 'einlademails', email), { status: 'offen', angefordert: fb.fs.serverTimestamp(), von: S.email, mitglied: mid }, { merge: true }];
 async function einladungSenden(emails) {
   const b = fb.fs.writeBatch(fb.db);
@@ -1634,6 +1634,7 @@ const authFehler = c => /invalid-credential|wrong-password|user-not-found|invali
   : /invalid-email/.test(c) ? 'Ungültige E-Mail-Adresse.'
   : /too-many/.test(c) ? 'Zu viele Versuche – bitte kurz warten.'
   : /unauthorized-domain/.test(c) ? 'Diese Adresse ist in Firebase noch nicht freigegeben (Authentication → Einstellungen → Autorisierte Domains).'
+  : /account-exists-with-different-credential/.test(c) ? 'Für diese Adresse gibt es schon ein WieselPlus-Konto. Nimm den Knopf „Passwort festlegen“ aus der Einladungsmail oder „Passwort vergessen“.'
   : /popup-blocked/.test(c) ? 'Der Browser hat das Google-Fenster blockiert – bitte Pop-ups für diese Seite erlauben.'
   : /operation-not-allowed/.test(c) ? 'Diese Anmeldeart ist in Firebase noch nicht aktiviert.'
   : /popup-closed|cancelled-popup/.test(c) ? '' : `Fehler (${c}).`;

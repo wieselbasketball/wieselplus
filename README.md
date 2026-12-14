@@ -113,10 +113,18 @@ Login und installierte App gelten je Adresse: nach dem Umzug meldet sich jeder e
 ## Einladungsmails
 
 - Trägt ein Trainer jemanden mit E-Mail im Kader ein (Haken „Einladungsmail an diese Adresse schicken“, standardmäßig an), entsteht `teams/{t}/einlademails/{email}` mit `status: 'offen'`. Für alle, die schon mit E-Mail im Kader stehen: Kader → „Einladungen schicken“.
-- `.github/workflows/einladen.yml` → `einladen.mjs` läuft alle ~10 Minuten (ca. 6–23 Uhr) und verschickt die Mail (Text: `einladetext.mjs`, Deutsch + Englisch, Knopf „Jetzt anmelden“ → `app.wieselplus.de/?team=<kürzel>&eingeladen`). Keine Mail, wenn es für die Adresse schon ein Firebase-Konto gibt (`status: 'konto'`) oder die Adresse nicht mehr im Kader steht (`'entfallen'`).
-- Grenzen (in `firestore.rules`): nur Trainer, nur Adressen im eigenen Kader, höchstens 1× pro Tag und 5× insgesamt je Adresse; nur Trainer sehen den Status. Höchstens 60 Mails pro Lauf. Protokolle der Action zeigen Adressen nur gekürzt (Repo ist öffentlich).
-- Versand über ein IONOS-Postfach (`smtp.ionos.de`, Port 465). Einrichtung (einmalig): bei IONOS das Postfach `noreply@wieselplus.de` anlegen, dann im Repo unter Settings → Secrets and variables → Actions **`SMTP_USER`** (`noreply@wieselplus.de`) und **`SMTP_PASS`** (Passwort des Postfachs) speichern. Braucht außerdem `FIREBASE_SERVICE_ACCOUNT` (siehe Push). Ohne Secrets passiert nichts.
-- Warum nicht Firebase „E-Mail-Link-Anmeldung“: ohne Abrechnung nur 5 Mails pro Tag und der Text ist nicht änderbar.
+- Die Cloud Function `einladungsmail` (`functions/index.js`, Region europe-west3) löst sofort aus und verschickt die Mail (Text: `functions/einladetext.js`, Deutsch + Englisch, Knopf „Jetzt anmelden“ → `app.wieselplus.de/?team=<kürzel>&eingeladen`). Keine Mail, wenn es für die Adresse schon ein Firebase-Konto gibt (`status: 'konto'`) oder die Adresse nicht mehr im Kader steht (`'entfallen'`).
+- Wer sich noch nie angemeldet hat, bekommt ein Konto angelegt (ohne Passwort). Der Knopf „Passwort festlegen“ führt auf `konto.html?mode=resetPassword&…&einladung=1` (Link per Admin SDK `generatePasswordResetLink`); nach dem Speichern ist die Adresse bestätigt und man landet angemeldet im Team. Abgelaufen: dort „Neuen Link schicken“. Google-Anmeldung geht weiter.
+- `rollenmail` / `adminmail`: Wird jemand Trainer, Kassenwart (`zugang/{email}`) oder Admin (`admins/{email}`), kommt eine Mail und – wer Geräte für Push angemeldet hat – eine Push-Nachricht. Höchstens 1× pro Tag und Rolle (`intern/rollenmail-…`). Wer mit Rolle neu eingeladen wird, bekommt nur die Einladung (mit Rolle im Text).
+- Grenzen (in `firestore.rules`): nur Trainer, nur Adressen im eigenen Kader, höchstens 1× pro Tag und 5× insgesamt je Adresse; nur Trainer sehen den Status. Höchstens 2 Versandprozesse gleichzeitig. Logs zeigen Adressen nur gekürzt.
+- Versand über das IONOS-Postfach `noreply@wieselplus.de` (`smtp.ionos.de`, Port 465). Das Passwort liegt im Secret Manager als `SMTP_PASS`.
+- Einrichten bzw. nach Änderungen an `functions/` neu hochladen: Firebase-Konsole → Cloud Shell (Firebase CLI ist dort schon angemeldet):
+  ```
+  git clone https://github.com/wieselbasketball/wieselplus.git && cd wieselplus
+  firebase functions:secrets:set SMTP_PASS --project wieselplus-adaf7   # nur beim ersten Mal / neues Passwort
+  firebase deploy --only functions,firestore:rules --project wieselplus-adaf7
+  ```
+- Warum nicht Firebase „E-Mail-Link-Anmeldung“: feste Vorlage ohne eigenen Text.
 
 ## Import und Export
 

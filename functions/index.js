@@ -1,0 +1,155 @@
+// Cloud Functions für WieselPlus (Region Frankfurt). Versand über das IONOS-Postfach noreply@wieselplus.de;
+// das Passwort liegt im Secret Manager (firebase functions:secrets:set SMTP_PASS), nie im Code.
+//
+// einladungsmail  – teams/{t}/einlademails/{email} bekommt status 'offen' (Trainer hat jemanden mit E-Mail eingetragen
+//                   oder „Einladung erneut senden“ getippt):
+//   - Adresse steht nicht mehr (oder für eine andere Person) im Kader → 'entfallen', keine Mail
+//   - Person hat sich schon einmal bei WieselPlus angemeldet → 'konto', keine Mail (sie sieht das Team sowieso)
+//   - sonst: Konto anlegen (falls noch keins), Mail mit Knopf „Passwort festlegen“ → 'gesendet', anzahl + 1
+// rollenmail      – teams/{t}/zugang/{email}: jemand wird Trainer oder Kassenwart → Mail + Push an ihre Geräte
+// adminmail       – admins/{email} neu angelegt → Mail + Push
+// Wer was darf, regelt firestore.rules (nur Trainer, nur Adressen im eigenen Kader, 1× pro Tag, 5× je Adresse).
+// Rollen-Mails höchstens 1× pro Tag und Rolle je Person (intern/rollenmail-…, für die App nicht lesbar).
+import { onDocumentWritten, onDocumentCreated } from 'firebase-functions/v2/firestore';
+import { defineSecret, defineString, defineInt, defineBoolean } from 'firebase-functions/params';
+import { logger } from 'firebase-functions';
+import { initializeApp } from 'firebase-admin/app';
+import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
+import { getMessaging } from 'firebase-admin/messaging';
+import nodemailer from 'nodemailer';
+import { einladeMail, einladeLink, rolleMail, rollePush } from './einladetext.js';
+
+initializeApp();
+const SMTP_PASS = defineSecret('SMTP_PASS');
+const SMTP_USER = defineString('SMTP_USER', { default: 'noreply@wieselplus.de' });
+const SMTP_HOST = defineString('SMTP_HOST', { default: 'smtp.ionos.de' });
+const SMTP_PORT = defineInt('SMTP_PORT', { default: 465 });
+const SMTP_SSL = defineBoolean('SMTP_SSL', { default: true });
+const BASIS = defineString('BASIS_URL', { default: 'https://app.wieselplus.de/' });
+const OPT = { region: 'europe-west3', secrets: [SMTP_PASS], maxInstances: 2, memory: '256MiB', timeoutSeconds: 60 };
+
+// Teamnamen und Kürzel aus der öffentlichen teams.json der App (wird täglich aktualisiert)
+let teamsCache = null, teamsZeit = 0;
+async function teamVon(tid) {
+  if (!teamsCache || Date.now() - teamsZeit > 36e5) {
+    const r = await fetch(BASIS.value() + 'data/teams.json');
+    if (!r.ok) throw new Error('teams.json: HTTP ' + r.status);
+    teamsCache = (await r.json()).teams; teamsZeit = Date.now();
+  }
+  return teamsCache.find(t => String(t.teamId) === String(tid));
+}
+const maske = e => e.replace(/^(.)[^@]*@(.).*$/, '$1…@$2…');
+const ohneAdressen = s => String(s).replace(/[^\s<>"']+@[^\s<>"']+/g, '…@…');
+
+// Konto der Person: null = keins; angemeldet = hat sich schon einmal angemeldet (Passwort oder Google)
+async function kontoVon(email) {
+  try { const u = await getAuth().getUserByEmail(email); return { uid: u.uid, angemeldet: !!u.metadata.lastSignInTime }; }
+  catch (e) { if (e.code === 'auth/user-not-found') return null; throw e; }
+}
+// Für jemanden, der sich noch nie angemeldet hat: Konto anlegen (ohne Passwort) und einen Link „Passwort festlegen“
+// erzeugen. Der Link führt auf unsere eigene Seite konto.html; nach dem Festlegen geht es direkt ins Team.
+// Wer das Passwort über den Link setzt, hat damit auch seine Adresse bestätigt.
+async function passwortLink(email, ziel) {
+  if (!(await kontoVon(email))) {
+    try { await getAuth().createUser({ email, emailVerified: false }); }
+    catch (e) { if (e.code !== 'auth/email-already-exists') throw e; }
+  }
+  const roh = new URL(await getAuth().generatePasswordResetLink(email, { url: ziel }));
+  const u = new URL(BASIS.value() + 'konto.html');
+  u.searchParams.set('mode', 'resetPassword');
+  u.searchParams.set('oobCode', roh.searchParams.get('oobCode'));
+  u.searchParams.set('continueUrl', ziel);
+  u.searchParams.set('einladung', '1');
+  u.searchParams.set('e', email);
+  return u.href;
+}
+function senden(email, m) {
+  const post = nodemailer.createTransport({ host: SMTP_HOST.value(), port: SMTP_PORT.value(), secure: SMTP_SSL.value(), auth: { user: SMTP_USER.value(), pass: SMTP_PASS.value() } });
+  return post.sendMail({ from: `WieselPlus <${SMTP_USER.value()}>`, to: email, subject: m.betreff, text: m.text, html: m.html });
+}
+// Push an alle Geräte der Person (push/{id}.email); abgelaufene Geräte werden entfernt
+async function pushAn(email, text, url, tag) {
+  const db = getFirestore(), snap = await db.collection('push').where('email', '==', email).get();
+  let n = 0;
+  for (const d of snap.docs) {
+    const { title, body } = text(d.data().sprache);
+    try { await getMessaging().send({ token: d.data().token, data: { title, body, url, tag }, webpush: { headers: { Urgency: 'high', TTL: '86400' }, fcmOptions: { link: url } } }); n++; }
+    catch (e) { if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(e.code || '')) await d.ref.delete().catch(() => {}); else logger.warn('Push', e.code || e.message); }
+  }
+  return n;
+}
+// Rollen-Mail höchstens 1× pro Tag je Person, Team und Rolle (auch wenn das Ereignis doppelt kommt)
+async function rolleFrei(schluessel) {
+  const ref = getFirestore().doc(`intern/rollenmail-${schluessel.replace(/[/]/g, '_')}`);
+  return getFirestore().runTransaction(async tx => {
+    const d = await tx.get(ref), alt = d.exists ? d.data().zeit?.toMillis() : 0;
+    if (alt && Date.now() - alt < 864e5) return false;
+    tx.set(ref, { zeit: Timestamp.now() });
+    return true;
+  });
+}
+async function rolleMelden({ email, rolle, team, slug }) {
+  const app = slug ? einladeLink(BASIS.value(), slug) : BASIS.value();
+  const konto = await kontoVon(email);
+  // noch nie angemeldet: in der Mail gleich „Passwort festlegen“ anbieten
+  const pl = konto?.angemeldet ? '' : await passwortLink(email, app);
+  await senden(email, rolleMail({ rolle, team, email, appLink: app, passwortLink: pl }));
+  const n = konto?.angemeldet ? await pushAn(email, sprache => rollePush({ rolle, team, sprache }), app, `wp-rolle-${rolle}`) : 0;
+  logger.info(`Rolle ${rolle}${team ? ' ' + team : ''}: Mail an ${maske(email)}, ${n} Push`);
+}
+
+export const einladungsmail = onDocumentWritten({ ...OPT, document: 'teams/{t}/einlademails/{email}' }, async event => {
+  const nach = event.data?.after;
+  if (!nach?.exists || nach.data().status !== 'offen') return;
+  const { t, email } = event.params, ref = nach.ref, db = getFirestore();
+  // Ereignisse können doppelt kommen: Einladung erst übernehmen (offen → versand), dann senden
+  const x = await db.runTransaction(async tx => {
+    const d = await tx.get(ref);
+    if (!d.exists || d.data().status !== 'offen') return null;
+    tx.update(ref, { status: 'versand' });
+    return d.data();
+  });
+  if (!x) return;
+  try {
+    const zug = await db.doc(`teams/${t}/zugang/${email}`).get();
+    if (!zug.exists || zug.data().mitglied !== x.mitglied) { logger.info(`${t}: ${maske(email)} nicht mehr im Kader`); return ref.update({ status: 'entfallen' }); }
+    if ((await kontoVon(email))?.angemeldet) { logger.info(`${t}: ${maske(email)} hat schon ein Konto`); return ref.update({ status: 'konto' }); }
+    const team = await teamVon(t);
+    if (!team) throw new Error('Team nicht in teams.json');
+    const app = einladeLink(BASIS.value(), team.slug);
+    const rollen = [zug.data().rolle === 'trainer' ? 'trainer' : '', zug.data().kasse ? 'kasse' : ''].filter(Boolean);
+    await senden(email, einladeMail({ team: team.name, email, passwortLink: await passwortLink(email, app), appLink: app, rollen }));
+    // Wer mit Rolle eingeladen wird, bekommt dafür keine zweite Mail
+    for (const r of rollen) await rolleFrei(`${t}-${email}-${r}`);
+    await ref.update({ status: 'gesendet', gesendet: FieldValue.serverTimestamp(), anzahl: FieldValue.increment(1), grund: FieldValue.delete() });
+    logger.info(`${t}: Einladung an ${maske(email)} gesendet`);
+  } catch (e) {
+    logger.error(`${t}: Einladung an ${maske(email)} fehlgeschlagen: ${ohneAdressen(e.message)}`);
+    await ref.update({ status: 'fehler', grund: ohneAdressen(e.response || e.message).slice(0, 200) });
+  }
+});
+
+export const rollenmail = onDocumentWritten({ ...OPT, document: 'teams/{t}/zugang/{email}' }, async event => {
+  const vor = event.data?.before?.exists ? event.data.before.data() : null;
+  const nach = event.data?.after?.exists ? event.data.after.data() : null;
+  if (!nach) return;
+  if (!vor && nach.einladung) return; // selbst per Einladungslink beigetreten (auch Trainer-Link): weiß es schon
+  const { t, email } = event.params;
+  const neu = [];
+  if (nach.rolle === 'trainer' && vor?.rolle !== 'trainer') neu.push('trainer');
+  if (nach.kasse === true && vor?.kasse !== true && nach.rolle !== 'trainer') neu.push('kasse'); // Trainer verwalten die Kasse sowieso
+  if (!neu.length) return;
+  // Noch nie angemeldet und gerade erst eingetragen: dann kommt die Einladungsmail (mit Rolle), keine zweite
+  if (!vor && !(await kontoVon(email))?.angemeldet) return;
+  try {
+    const team = await teamVon(t);
+    for (const rolle of neu) if (await rolleFrei(`${t}-${email}-${rolle}`)) await rolleMelden({ email, rolle, team: team?.name || '', slug: team?.slug || '' });
+  } catch (e) { logger.error(`Rollen-Mail an ${maske(email)} fehlgeschlagen: ${ohneAdressen(e.message)}`); }
+});
+
+export const adminmail = onDocumentCreated({ ...OPT, document: 'admins/{email}' }, async event => {
+  const { email } = event.params;
+  try { if (await rolleFrei(`admin-${email}`)) await rolleMelden({ email, rolle: 'admin', team: '', slug: '' }); }
+  catch (e) { logger.error(`Admin-Mail an ${maske(email)} fehlgeschlagen: ${ohneAdressen(e.message)}`); }
+});

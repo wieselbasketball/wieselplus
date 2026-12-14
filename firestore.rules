@@ -235,9 +235,9 @@ service cloud.firestore {
           && request.resource.data.aktiv == false && request.resource.data.genutzt == email();
       }
       // Einladungsmails an im Kader eingetragene Adressen: einlademails/{email}
-      //   {status: 'offen'|'gesendet'|'konto'|'entfallen'|'fehler', angefordert, von, mitglied, gesendet, anzahl, grund}
-      // Nur Trainer sehen und beantragen sie (die Adressen sieht sonst niemand). Verschickt werden sie von der
-      // GitHub Action (einladen.mjs) mit dem Dienstkonto; sie trägt gesendet/anzahl/grund ein, nie die App.
+      //   {status: 'offen'|'versand'|'gesendet'|'konto'|'entfallen'|'fehler', angefordert, von, mitglied, gesendet, anzahl, grund}
+      // Nur Trainer sehen und beantragen sie (die Adressen sieht sonst niemand). Verschickt werden sie sofort von der
+      // Cloud Function (functions/index.js); nur sie trägt gesendet/anzahl/grund ein, nie die App.
       // Gegen Missbrauch: nur an eine Adresse, die im selben Schritt bzw. schon im Kader dieses Teams steht,
       // höchstens einmal pro Tag (außer nach Fehler oder neuem Eintrag) und höchstens 5 Mails pro Adresse und Team.
       match /einlademails/{e} {
