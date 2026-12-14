@@ -27,6 +27,12 @@ const TAGE = SPRACHE() === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sa
 const ROLLEN = ['Spieler', 'Trainer', 'Co-Trainer', 'Betreuer'];
 const ST = { y: 'Zusage', n: 'Absage', m: 'Vielleicht' };
 const QS = new URLSearchParams(location.search);
+// Kurze Einladungslinks: ?e=<team>.<code> (Spieler) bzw. ?t=<team>.<code> (Trainer). Intern weiter als team/einladung/als,
+// damit alte Links (?team=…&einladung=…[&als=trainer]) unverändert funktionieren.
+for (const [k, als] of [['e', ''], ['t', 'trainer']]) {
+  const m = /^([a-z0-9-]+)\.([A-Za-z0-9]{8,64})$/.exec(QS.get(k) || ''); QS.delete(k); if (!m) continue;
+  QS.set('team', m[1]); QS.set('einladung', m[2]); if (als) QS.set('als', als); else QS.delete('als');
+}
 let TEAM = null; // DBB-Team-ID als String, gesetzt in start()
 
 const $ = s => document.querySelector(s);
@@ -1872,7 +1878,7 @@ document.addEventListener('click', async ev => {
 // Der Trainer erzeugt teams/{team}/einladungen/{code} (zufälliger, langer Code, Ablaufdatum, aktiv).
 // Wer den Link öffnet und sich anmeldet, trägt sich selbst als Spieler ein – die Regeln prüfen den Code,
 // das Ablaufdatum, dass es nur dieses Team betrifft und dass niemals Trainerrechte entstehen.
-const linkVon = (code, rolle) => `${location.origin}${location.pathname}?team=${encodeURIComponent(S.team.slug)}&einladung=${code}${rolle === 'trainer' ? '&als=trainer' : ''}`;
+const linkVon = (code, rolle) => `${location.origin}${location.pathname}?${rolle === 'trainer' ? 't' : 'e'}=${encodeURIComponent(S.team.slug)}.${code}`;
 // Mitglied ganz entfernen: aus Kader bzw. Beitritten, Zugang und „Meine Teams“ der Person löschen
 async function mitgliedEntfernen(id) {
   const m = alleMitglieder().find(x => x.id === id); if (!m) return;
@@ -1956,7 +1962,9 @@ function dEinladung() {
 }
 async function neueEinladung(tage, rolle = 'mitglied') {
   const { doc, writeBatch, Timestamp, serverTimestamp } = fb.fs, b = writeBatch(fb.db);
-  const code = [...crypto.getRandomValues(new Uint8Array(18))].map(x => x.toString(16).padStart(2, '0')).join('');
+  // 12 Zeichen aus 62 (A–Z, a–z, 0–9) ≈ 71 Bit Zufall, ohne Modulo-Verzerrung (Bytes ≥ 248 werden verworfen)
+  const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; let code = '';
+  while (code.length < 12) for (const x of crypto.getRandomValues(new Uint8Array(16))) if (x < 248 && code.length < 12) code += ABC[x % 62];
   for (const e of S.einladungen.filter(gueltig).filter(e => (e.rolle || 'mitglied') === rolle)) b.update(doc(fb.db, 'teams', TEAM, 'einladungen', e.code), { aktiv: false });
   b.set(doc(fb.db, 'teams', TEAM, 'einladungen', code), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + tage * 864e5), erstellt: serverTimestamp(), von: S.email, ...(rolle === 'trainer' ? { rolle } : {}) });
   await b.commit();
