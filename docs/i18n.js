@@ -64,7 +64,7 @@ const W = {
   'Dieser Einladungslink ist abgelaufen oder wurde deaktiviert. Bitte den Trainer um einen neuen.': 'This invite link has expired or was deactivated. Ask the coach for a new one.',
   // Einladungsmails
   'Einladung erneut senden': 'Send invitation again', 'Einladungen schicken': 'Send invitations', 'Einladungsmail an diese Adresse schicken (mit Link zum Anmelden)': 'Send an invitation e-mail to this address (with a sign-in link)',
-  '✉️ Einladungsmail ist unterwegs (kommt in ca. 10–20 Minuten).': '✉️ Invitation e-mail is on its way (arrives in about 10–20 minutes).',
+  '✉️ Einladungsmail wird gerade verschickt.': '✉️ Invitation e-mail is being sent.',
   '✓ Hat schon ein Konto, darum keine Einladungsmail nötig.': '✓ Already has an account, so no invitation e-mail needed.',
   '⚠️ Einladungsmail konnte nicht verschickt werden. Bitte die Adresse prüfen.': '⚠️ The invitation e-mail could not be sent. Please check the address.',
   'Einladungsmail geschickt': 'Invitation e-mail sent', 'hat ein Konto': 'has an account', 'Einladungsmail fehlgeschlagen': 'Invitation e-mail failed', 'Willkommen bei': 'Welcome to',

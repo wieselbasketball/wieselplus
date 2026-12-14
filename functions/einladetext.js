@@ -1,4 +1,4 @@
-// Text der Einladungsmail (Deutsch + Englisch in einer Mail), genutzt von einladen.mjs.
+// Text der Einladungsmail (Deutsch + Englisch in einer Mail), genutzt von der Cloud Function (index.js).
 // Der Link steht nur als Knopf bzw. kurz lesbar im Text, nie als lange Adresse.
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
