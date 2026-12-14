@@ -36,6 +36,11 @@ service cloud.firestore {
     function feldGleich(k) {
       return request.resource.data.get(k, null) == (resource == null ? null : resource.data.get(k, null));
     }
+    // t = Zeitpunkt der letzten Antwort im Termin (für push.mjs, Trainer-Option „Jede Zu-/Absage“):
+    // nur die aktuelle Serverzeit oder unverändert
+    function zeitOk() {
+      return feldGleich('t') || request.resource.data.get('t', null) == request.time;
+    }
     // Zugesagt laut Termin-Dokument; ohne Antwort bei Trainings auch per Standardzusage des Teams (genauer Zeitraum prüft die App)
     function zugesagt(t, ev, a, mid) {
       return mid in a ? a[mid].get('status', null) == 'y'
@@ -111,12 +116,15 @@ service cloud.firestore {
         && request.resource.data.rolle == getAfter(zugNachher(t)).data.rolle
         && request.resource.data.mitglied == getAfter(zugNachher(t)).data.mitglied;
     }
-    // Push-Geräte: push/{id} {email, token, ziele, erinnerung, ausfall, aufgaben, mvp, spiele, training, kg, geraet, geaendert}. Nur die Person selbst;
+    // Push-Geräte: push/{id} {email, token, ziele, erinnerung, ausfall, aufgaben, mvp, spiele, training, kg,
+    //   kurzAbsage, voll, wenige, antworten, aufgabenFrei (Trainer-Nachrichten), geraet, geaendert}. Nur die Person selbst;
     // die GitHub Action (push.mjs) liest sie mit dem Dienstkonto, das an den Regeln vorbeigeht.
     function pushOk() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['email', 'token', 'ziele', 'erinnerung', 'ausfall', 'aufgaben', 'mvp', 'spiele', 'training', 'kg', 'geraet', 'geaendert', 'sprache'])
+      return d.keys().hasOnly(['email', 'token', 'ziele', 'erinnerung', 'ausfall', 'aufgaben', 'mvp', 'spiele', 'training', 'kg', 'geraet', 'geaendert', 'sprache',
+          'kurzAbsage', 'voll', 'wenige', 'antworten', 'aufgabenFrei'])
         && d.get('spiele', true) is bool && d.get('training', true) is bool && d.get('kg', true) is bool
+        && d.get('kurzAbsage', true) is bool && d.get('voll', true) is bool && d.get('wenige', true) is bool && d.get('antworten', false) is bool && d.get('aufgabenFrei', true) is bool
         && d.email == email() && d.token is string && d.token.size() < 500 && d.ziele is list && d.ziele.size() <= 30;
     }
     match /push/{g} {
@@ -164,7 +172,7 @@ service cloud.firestore {
         match /tage/{datum} {
           allow read: if trainer(t) || (hat(t) && extraSichtbar(t, x));
           allow create, update: if trainer(t) || (hat(t) && extraSichtbar(t, x)
-            && request.resource.data.keys().hasOnly(['a']) && eigeneAntwortMap(t));
+            && request.resource.data.keys().hasOnly(['a', 't']) && zeitOk() && eigeneAntwortMap(t));
           allow delete: if trainer(t);
         }
         match /antworten/{id} {
@@ -267,12 +275,12 @@ service cloud.firestore {
           && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
           && request.resource.data.nr is string && request.resource.data.nr.size() <= 3);
       }
-      // Antworten je Termin {d, a: {mid: {status, grund, geaendert}}, v: MVP-Stimmen}.
+      // Antworten je Termin {d, a: {mid: {status, grund, geaendert}}, v: MVP-Stimmen, t: Zeitpunkt der letzten Antwort}.
       // Mitglieder ändern entweder nur ihre eigene Antwort oder geben genau eine MVP-Stimme ab (nie beides zugleich).
       match /termine/{ev} {
         allow read: if darfSehen(t);
         allow create, update: if trainer(t) || (hat(t)
-          && request.resource.data.keys().hasOnly(['a', 'd', 'v'])
+          && request.resource.data.keys().hasOnly(['a', 'd', 'v', 't']) && zeitOk()
           && (resource == null || request.resource.data.get('d', null) == resource.data.get('d', null))
           && ((eigeneAntwortMap(t) && feldGleich('v')) || (feldGleich('a') && mvpStimme(t, ev))));
         allow delete: if trainer(t);

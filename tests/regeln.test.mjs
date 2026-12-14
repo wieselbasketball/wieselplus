@@ -3,7 +3,7 @@
 //   npx firebase emulators:exec --only firestore --project demo-wp "node tests/regeln.test.mjs"
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'fs';
-import { doc, getDoc, setDoc, deleteField, collection, getDocs, writeBatch, Timestamp, query, where, deleteDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, deleteField, serverTimestamp, collection, getDocs, writeBatch, Timestamp, query, where, deleteDoc, updateDoc } from 'firebase/firestore';
 const env = await initializeTestEnvironment({ projectId: 'demo-wp', firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 } });
 await env.withSecurityRulesDisabled(async c => {
   const db = c.firestore();
@@ -203,6 +203,11 @@ await T('Mitglied ändert Antwort anderer nicht', setDoc(doc(max, 'teams/1/termi
 await T('Mitglied löscht Antworten anderer nicht', setDoc(doc(max, 'teams/1/termine/g5'), { a: { a: { status: 'y' } } }), false);
 await T('Mitglied ändert Datum nicht', setDoc(doc(max, 'teams/1/termine/g5'), { d: '2027-01-01' }, { merge: true }), false);
 await T('Mitglied: keine Zusatzfelder in Antwort', setDoc(doc(max, 'teams/1/termine/g5'), { a: { a: { status: 'y', anwesend: true } } }, { merge: true }), false);
+await T('Mitglied setzt Antwortzeit t (Serverzeit)', setDoc(doc(max, 'teams/1/termine/g5'), { a: { a: { status: 'y', geaendert: serverTimestamp() } }, t: serverTimestamp() }, { merge: true }), true);
+await T('Mitglied setzt keine erfundene Antwortzeit', setDoc(doc(max, 'teams/1/termine/g5'), { a: { a: { status: 'n' } }, t: Timestamp.fromMillis(Date.now() + 864e5) }, { merge: true }), false);
+await T('Alte App ohne t antwortet weiter', setDoc(doc(max, 'teams/1/termine/g5'), { a: { a: { status: 'n' } } }, { merge: true }), true);
+await T('Antwortzeit t am Extra (Tage)', setDoc(doc(max, 'teams/1/extras/offen/tage/2026-12-20'), { a: { a: { status: 'n' } }, t: serverTimestamp() }, { merge: true }), true);
+await T('Keine erfundene Antwortzeit am Extra', setDoc(doc(max, 'teams/1/extras/offen/tage/2026-12-20'), { a: { a: { status: 'y' } }, t: 5 }, { merge: true }), false);
 await T('Mitglied: keine Zusatzfelder im Dokument', setDoc(doc(max, 'teams/1/termine/g5'), { x: 1 }, { merge: true }), false);
 await T('Trainer trägt für andere ein', setDoc(doc(tom, 'teams/1/termine/g5'), { a: { a: { status: 'm' } } }, { merge: true }), true);
 await T('Fremder liest Termin-Antworten nicht', getDocs(collection(fremd, 'teams/1/termine')), false);
@@ -275,6 +280,9 @@ await T('MVP Training: Datum muss zum Training passen', stimme(max, 't1_' + alt,
 await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'teams/1'), { stdZusage: [] }, { merge: true }); });
 await T('MVP Training: ohne Standardzusage nur mit Zusage', stimme(max, 't1_' + tag, 'l', 'a'), false);
 await T('Mitglied antwortet weiter normal (mit Stimmen im Dokument)', setDoc(doc(lea, 'teams/1/termine/g9'), { a: { l: { status: 'y', grund: 'war super' } } }, { merge: true }), true);
+await T('Push-Gerät mit Trainer-Schaltern', setDoc(doc(tom, 'push/t1'), { email: 'tom@x.de', token: 'abc', ziele: ['1:c'], kurzAbsage: true, voll: false, wenige: true, antworten: true, aufgabenFrei: false }), true);
+await T('Trainer-Schalter müssen ja/nein sein', setDoc(doc(tom, 'push/t2'), { email: 'tom@x.de', token: 'abc', ziele: ['1:c'], antworten: 'ja' }), false);
+await T('Trainer-Schalter nicht am fremden Gerät', setDoc(doc(max, 'push/t1'), { email: 'tom@x.de', token: 'abc', ziele: ['1:c'], antworten: false }), false);
 await T('Push-Gerät mit MVP-Schalter', setDoc(doc(max, 'push/g4'), { email: 'max@x.de', token: 'abc', ziele: ['1:a'], mvp: false }), true);
 // Einladungsmails: nur Trainer, nur für Adressen im Kader, höchstens 1×/Tag und 5× je Adresse
 {
