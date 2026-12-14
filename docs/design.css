@@ -307,3 +307,14 @@ table.stat tr.trenn th { text-align:left; font-size:12px; text-transform:upperca
   box-shadow:0 8px 24px rgba(0,0,0,.25); max-width:90vw; text-align:center; pointer-events:none; animation:toast-ein .18s ease-out; }
 .toast.fehler { background:#b91c1c; }
 @keyframes toast-ein { from { opacity:0; transform:translate(-50%, 8px); } to { opacity:1; transform:translate(-50%, 0); } }
+/* iOS Safari: Datums-/Zeitfelder haben eine feste Mindestbreite und ragen sonst über schmale Formulare hinaus,
+   dann lässt sich das ganze Fenster seitlich verschieben. Fenster selbst scrollen nur senkrecht. */
+dialog { overflow-x:hidden; }
+input[type=date], input[type=time] { min-width:0; max-width:100%; box-sizing:border-box; }
+@supports (-webkit-touch-callout:none) { /* nur iOS */
+  input[type=date], input[type=time] { -webkit-appearance:none; appearance:none; }
+  input::-webkit-date-and-time-value { text-align:left; }
+}
+/* 1fr allein = minmax(auto,1fr): ein breites Feld würde die Spalte über den Fensterrand ziehen */
+@media (max-width:520px) { .f { grid-template-columns:minmax(0,1fr); } }
+.f label { grid-template-columns:minmax(0,1fr); } .f label > * { min-width:0; }
