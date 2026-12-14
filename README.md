@@ -36,7 +36,7 @@ Trainer können nur ihr eigenes Team ändern. Geprüft mit `tests/regeln.test.mj
 Wer ihn öffnet, meldet sich mit Google oder E-Mail an (geht dadurch auf allen Geräten), gibt seinen Namen ein und steht als Spieler im Kader.
 Der Link gilt nur für dieses Team, gibt nie Trainerrechte und kann jederzeit deaktiviert oder durch einen neuen ersetzt werden.
 Personen ohne E-Mail (z. B. Kinder) stehen trotzdem im Kader; für sie sagt der Trainer zu oder ab.
-E-Mail-Adressen sehen nur Trainer und Admins.
+E-Mail-Adressen sehen nur Trainer und Admins, und zwar nur beim Bearbeiten eines Kader-Eintrags (nicht in der Kaderliste).
 
 ## Firebase einrichten (einmalig)
 1. [console.firebase.google.com](https://console.firebase.google.com) → Projekt hinzufügen, z. B. `wieselplus` (Analytics nicht nötig). Der kostenlose Spark-Tarif reicht.
