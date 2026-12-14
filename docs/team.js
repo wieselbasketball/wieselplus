@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=29';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=30';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -310,7 +310,7 @@ function tour() {
     { ziel: '.ich-knopf', titel: 'Dein Menü', text: 'Profil, Benachrichtigungen, Kalender-Abo, App installieren, die Anleitung und diese Tour findest du hier.' },
     ...(S.admin ? [
       { ziel: '.fab', titel: 'Neu anlegen', text: 'Mit + legst du Extra-Termine, Zusatztrainings, Ausfälle und Aufgaben an.' },
-      { ziel: '[data-act=verwalten]', titel: 'Verwalten', text: 'Trainingszeiten, Dienste, Zusagefristen, Benachrichtigungen fürs Team und den Einladungslink findest du hier.' },
+      { ziel: '[data-act=verwalten]', titel: 'Verwalten', text: 'Trainingszeiten, Dienste, Zusagefristen, Benachrichtigungen fürs Team sowie Import und Export findest du hier.' },
       { ziel: nav('kader'), titel: 'Kader', text: 'Spieler eintragen, Trainer-Rechte und Kassenwart vergeben und neue Leute per Einladungslink ins Team holen.' },
     ] : []),
     { titel: 'Fertig!', text: 'Tipp: Schalte im Menü die Benachrichtigungen ein, dann erinnert dich WieselPlus, wenn du noch nicht geantwortet hast.' },
@@ -1020,7 +1020,6 @@ function dVerwalten() {
     ${menuPunkt('fristen', 'uhr', 'Saisonstart, Zusagen &amp; Fristen')}
     ${menuPunkt('mvp-optionen', 'pokal', 'MVP-Abstimmung')}
     ${menuPunkt('push-team', 'glocke', 'Benachrichtigungen fürs Team')}
-    ${menuPunkt('einladen', 'link', 'Einladungslink')}
     ${menuPunkt('daten', 'liste', 'Import &amp; Export')}
   </div>`);
 }
