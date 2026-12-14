@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=32';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=33';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -1431,12 +1431,41 @@ async function saveAnt(evId, mId, patch) {
   antMerken(S, evId, mId, patch);
   await antSchreiben(S, TEAM, evId, mId, { ...patch, geaendert: serverTimestamp() });
 }
-const fehler = e => { console.error(e); alert('Speichern fehlgeschlagen: ' + (e.code || e.message)); };
+const fehler = e => { console.error(e); toast('Nicht gespeichert', true); alert('Speichern fehlgeschlagen: ' + (e.code || e.message)); };
+
+// ---------- Rückmeldung beim Speichern ----------
+// Jeder Schreibzugriff auf Firestore wird gezählt. Hat eine Aktion (Klick, Auswahl, Formular) etwas gespeichert,
+// erscheint kurz „Gespeichert ✓“ – auch wenn der Dialog offen bleibt. Dauert es länger, steht erst „Wird gespeichert …“ da.
+let schreibZahl = 0;
+function mitZaehler(fs) {
+  const z = f => (...a) => { schreibZahl++; return f(...a); };
+  return { ...fs, setDoc: z(fs.setDoc), updateDoc: z(fs.updateDoc), deleteDoc: z(fs.deleteDoc), addDoc: z(fs.addDoc),
+    writeBatch: db => { const b = fs.writeBatch(db), c = b.commit.bind(b); b.commit = () => { schreibZahl++; return c(); }; return b; } };
+}
+let toastTimer = null;
+function toast(text, fehlerArt = false, dauer = 2200) {
+  document.querySelectorAll('.toast').forEach(x => x.remove()); clearTimeout(toastTimer);
+  const el = document.createElement('div');
+  el.className = 'toast' + (fehlerArt ? ' fehler' : ''); el.setAttribute('role', fehlerArt ? 'alert' : 'status'); el.textContent = text;
+  // als Popover liegt der Hinweis über einem offenen Dialog (oberste Ebene); ältere Browser: in den Dialog hängen
+  if (HTMLElement.prototype.showPopover) { el.popover = 'manual'; document.body.append(el); el.showPopover(); }
+  else (dlg.open ? dlg : document.body).append(el);
+  if (dauer) toastTimer = setTimeout(() => el.remove(), dauer);
+}
+async function mitRueckmeldung(fn) {
+  const n = schreibZahl, warte = setTimeout(() => { if (schreibZahl > n) toast('Wird gespeichert …', false, 0); }, 800);
+  try { await fn(); if (schreibZahl > n) toast('Gespeichert ✓'); }
+  catch (e) { fehler(e); }
+  finally { clearTimeout(warte); }
+}
 
 document.addEventListener('click', async ev => {
   const t = ev.target.closest('button,[data-ev],[data-m],[data-act],[data-konto]'); if (!t) return;
   if (t.classList.contains('row-link')) ev.preventDefault();
-  try {
+  await mitRueckmeldung(() => klick(ev, t));
+});
+async function klick(ev, t) {
+  {
     if (t.dataset.mvpWahl) { ev.stopPropagation(); return mvpWaehlen(t.dataset.ev, t.dataset.mvpWahl); }
     if (t.dataset.mvp) { ev.stopPropagation(); return dMvp(t.dataset.mvp); }
     if (t.dataset.kom) { ev.stopPropagation(); dTermin(t.dataset.kom); setTimeout(() => $('#grund')?.focus(), 50); return; }
@@ -1559,8 +1588,8 @@ document.addEventListener('click', async ev => {
     if (t.dataset.delTr) { S.doc.trainings = S.doc.trainings.filter(x => x.id !== t.dataset.delTr); await saveDoc({ trainings: S.doc.trainings }); render(); return dTrainings(); }
     if (t.dataset.m && S.admin) return dMitglied(t.dataset.m);
     if (t.dataset.ev && (t.classList.contains('ev') || t.classList.contains('row') || t.classList.contains('row-link'))) return dTermin(t.dataset.ev);
-  } catch (e) { fehler(e); }
-});
+  }
+}
 // Kommentar: beim Tippen (verzögert) speichern, damit nichts verloren geht, wenn der Dialog zugeht
 let komTimer = null;
 async function kommentarSpeichern() {
@@ -1574,9 +1603,10 @@ async function kommentarSpeichern() {
 document.addEventListener('input', ev => { if (ev.target.id === 'grund') { clearTimeout(komTimer); komTimer = setTimeout(kommentarSpeichern, 700); } });
 dlg.addEventListener('close', () => { if (komTimer) kommentarSpeichern(); render(); });
 
-document.addEventListener('change', async ev => {
+document.addEventListener('change', ev => mitRueckmeldung(() => aenderung(ev)));
+async function aenderung(ev) {
   const t = ev.target;
-  try {
+  {
     if (t.id === 'f-verg') { S.vergangen = t.checked; return render(); }
     if (t.matches('select[data-frist]')) { t.parentElement.querySelector('.fristtag').hidden = t.value !== 'tag'; return; }
     if (t.id === 'pb-datei' && t.files[0]) { const b = await bildVerkleinern(t.files[0]); return bildSpeichern({ bild: b }); }
@@ -1593,12 +1623,12 @@ document.addEventListener('change', async ev => {
     if (t.dataset.aufgFreiOk) { await aufgabeSetzen(t.dataset.aufgFreiOk, { erledigt: t.checked }); render(); return dAufgaben(); }
     if (t.dataset.aufgOk) { await aufgabeSetzen(t.dataset.aufgOk, { erledigt: t.checked }); render(); return dTermin(S.offenId); }
     if (t.dataset.set) { await saveAnt(S.offenId, t.dataset.set, { status: t.value || null }); render(); return dTermin(S.offenId); }
-  } catch (e) { fehler(e); }
-});
-document.addEventListener('submit', async ev => {
-  ev.preventDefault();
+  }
+}
+document.addEventListener('submit', ev => { ev.preventDefault(); return mitRueckmeldung(() => absenden(ev)); });
+async function absenden(ev) {
   const f = Object.fromEntries(new FormData(ev.target));
-  try {
+  {
     if (ev.target.id === 'mf') {
       const m = { id: f.mid || uid(), name: f.name.trim(), nr: f.nr.trim(), rolle: f.rolle, ...(f.inaktiv ? { inaktiv: true } : {}), ...(f.banner?.trim() ? { banner: f.banner.trim() } : {}), ...(f.bannerAbz ? { bannerAbz: f.bannerAbz } : {}) };
       S.doc.mitglieder = [...alleMitglieder().filter(x => x.id !== m.id).map(({ perLink, ...x }) => x), m];
@@ -1744,8 +1774,8 @@ document.addEventListener('submit', async ev => {
       S.doc.trainings = [...(S.doc.trainings || []), tr].sort((a, b) => ((a.tag + 6) % 7) - ((b.tag + 6) % 7) || a.von.localeCompare(b.von));
       await saveDoc({ trainings: S.doc.trainings }); render(); dTrainings();
     }
-  } catch (e) { fehler(e); }
-});
+  }
+}
 window.addEventListener('hashchange', render);
 // Haken „Einladungsmail schicken“ nur zeigen, wenn eine neue Adresse eingetragen ist
 document.addEventListener('input', ev => {
@@ -1919,8 +1949,7 @@ document.addEventListener('click', async ev => {
   const { setDoc, serverTimestamp } = fb.fs, o = S.uebersicht[t.dataset.team];
   antMerken(o, t.dataset.ev, t.dataset.mid, { status: t.dataset.urs });
   showUebersicht();
-  try { await antSchreiben(o, t.dataset.team, t.dataset.ev, t.dataset.mid, { status: t.dataset.urs, geaendert: serverTimestamp() }); }
-  catch (e) { fehler(e); }
+  await mitRueckmeldung(() => antSchreiben(o, t.dataset.team, t.dataset.ev, t.dataset.mid, { status: t.dataset.urs, geaendert: serverTimestamp() }));
 }, true);
 
 // ---------- Einladungslinks ----------
@@ -2207,7 +2236,7 @@ async function start() {
   let db;
   try { db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); }
   catch (e) { console.warn('Offline-Speicher nicht verfügbar', e); db = fs.getFirestore(app); }
-  fb = { app, auth, fs, authObj: auth.getAuth(app), db, unsubs: [] };
+  fb = { app, auth, fs: mitZaehler(fs), authObj: auth.getAuth(app), db, unsubs: [] };
   // Konto-E-Mails (Bestätigen, Passwort) in der App-Sprache; Firebase nimmt dann die deutsche bzw. englische Vorlage
   fb.authObj.languageCode = SPRACHE();
   auth.onAuthStateChanged(fb.authObj, async user => {

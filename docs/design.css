@@ -301,3 +301,9 @@ dialog .kpi { background:#f6f6f8; }
 .cnt .stabp { background:#e0e7ff; color:#3730a3; margin-left:4px; }
 table.stat tr.trenn th { text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding-top:14px; background:none; }
 .grp.stab h3 { color:#3730a3; }
+/* Rückmeldung nach dem Speichern (liegt als Popover auch über offenen Dialogen) */
+.toast { position:fixed; inset:auto; left:50%; bottom:calc(96px + env(safe-area-inset-bottom)); transform:translateX(-50%); margin:0; z-index:1000;
+  background:#14532d; color:#fff; border:0; border-radius:999px; padding:10px 18px; font:600 15px/1.3 Barlow, system-ui, sans-serif;
+  box-shadow:0 8px 24px rgba(0,0,0,.25); max-width:90vw; text-align:center; pointer-events:none; animation:toast-ein .18s ease-out; }
+.toast.fehler { background:#b91c1c; }
+@keyframes toast-ein { from { opacity:0; transform:translate(-50%, 8px); } to { opacity:1; transform:translate(-50%, 0); } }
