@@ -172,6 +172,8 @@ const W = {
   'Entfernen nimmt der Person sofort den Zugang zum Team. Ihre bisherigen Zu-/Absagen bleiben gespeichert, tauchen aber in Listen nicht mehr auf. Wer nur pausiert, besser „inaktiv“ setzen.': 'Removing takes away the person’s access right away. Their past replies stay stored but no longer show in lists. For a break, better set them “inactive”.',
   '– wählen –': '– choose –', 'Strafe': 'Fine',
   // Standardzusage und MVP-Abstimmung
+  'Saisonstart, Zusagen & Fristen': 'Season start, replies & deadlines', 'Saisonstart, Zusagen &amp; Fristen': 'Season start, replies & deadlines', 'Saisonstart': 'Season start',
+  'Ab diesem Tag zählen Anwesenheitsquote, Statistik „ganze Saison“, Abzeichen, Serien, Preise und der Trend im Kader. Ohne eigene Einstellung gilt der 18.08.': 'From this day on, attendance rate, “whole season” statistics, badges, streaks, prizes and the squad trend are counted. Without your own setting, 18 Aug applies.',
   'Zusagen & Fristen': 'Replies & deadlines', 'Zusagen &amp; Fristen': 'Replies & deadlines', 'Standardzusage fürs Training:': 'Default yes for training:', 'Trainings gelten als zugesagt, bis jemand absagt': 'trainings count as yes until someone declines',
   'automatisch zugesagt – sag ab, wenn du nicht kannst': 'automatically yes – decline if you can’t make it', 'Automatisch zugesagt (Standardzusage im Team). Sag ab, wenn du nicht kannst.': 'Automatically yes (team default). Decline if you can’t make it.',
   '· automatisch': '· automatic', 'Standard (Zusage)': 'Default (yes)', 'Standardzusage: Trainings ohne Antwort zählen als Zusage.': 'Default yes: trainings without a reply count as yes.',
