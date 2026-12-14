@@ -48,6 +48,32 @@ E-Mail-Adressen sehen nur Trainer und Admins.
 
 Danach: App öffnen, mit derselben Adresse wie in Schritt 5 anmelden, Team wählen, unter „Kader“ die Trainer mit E-Mail und Trainer-Haken eintragen. Die Trainer tragen dann ihre Spieler ein.
 
+## Konto-E-Mails (Bestätigen, Passwort)
+Firebase verschickt die Mails selbst. Damit sie nicht nach Spam aussehen, einmalig in der Firebase-Konsole (Projekt `wieselplus-adaf7`):
+1. Projekteinstellungen → Allgemein → **Öffentlicher Name** = `WieselPlus` (steht sonst als `wieselplus-adaf7` in den Mails).
+2. Authentication → **Vorlagen** → bei einer Vorlage auf den Stift → „Aktions-URL anpassen“ → `https://app.wieselplus.de/konto.html` (gilt für alle Vorlagen). Die Links führen dann auf unsere eigene Seite `docs/konto.html` statt auf firebaseapp.com.
+3. Vorlagen → Stift → **Domain anpassen** → `wieselplus.de`. Firebase zeigt dann TXT- und CNAME-Einträge, die beim Domain-Anbieter (INWX) eingetragen werden. Nach der Prüfung (bis zu 48 Std.) gehen die Mails von `noreply@wieselplus.de` raus.
+4. Je Vorlage (E-Mail-Adressbestätigung, Passwort zurücksetzen): Sprache **Deutsch**, Absendername `WieselPlus`, Antwortadresse (z. B. eine Vereinsadresse), Betreff und Text wie unten.
+
+Die App setzt die Sprache der Mails automatisch (Deutsch oder Englisch, wie in der App) und schickt nach dem Klick zurück in die App.
+
+**E-Mail-Adressbestätigung** – Betreff: `Bitte bestätige deine E-Mail für WieselPlus`
+```
+<p>Hallo %DISPLAY_NAME%,</p>
+<p>du hast dich bei WieselPlus angemeldet, der Team-App der Weddinger Wiesel. Bitte bestätige deine E-Mail-Adresse:</p>
+<p><a href='%LINK%'>E-Mail bestätigen</a></p>
+<p>Du hast dich nicht angemeldet? Dann ignoriere diese Mail einfach.</p>
+<p>Sportliche Grüße<br>WieselPlus · Weddinger Wiesel</p>
+```
+**Passwort zurücksetzen** – Betreff: `Dein neues Passwort für WieselPlus`
+```
+<p>Hallo,</p>
+<p>für dein WieselPlus-Konto %EMAIL% wurde ein neues Passwort angefordert. Hier kannst du es festlegen:</p>
+<p><a href='%LINK%'>Neues Passwort festlegen</a></p>
+<p>Das warst du nicht? Dann ignoriere diese Mail, dein Passwort bleibt wie es ist.</p>
+<p>Sportliche Grüße<br>WieselPlus · Weddinger Wiesel</p>
+```
+
 ## Domains (GitHub Pages)
 DNS beim Domain-Anbieter:
 - `@` (wieselplus.de, Startseite aus Repo wieselplus-start) **A**: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`

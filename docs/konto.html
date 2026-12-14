@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f0f10">
+<link rel="icon" href="icons/logo.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/ball-apple-180.png">
+<title>WieselPlus – Konto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css?v=1">
+<link rel="stylesheet" href="team.css?v=16">
+<link rel="stylesheet" href="design.css?v=16">
+<style>
+  header h1 a { color:#fff; text-decoration:none; display:flex; align-items:center; }
+  .login a.knopf { display:block; text-align:center; text-decoration:none; font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:18px; letter-spacing:1px; text-transform:uppercase; background:var(--red); color:#fff; border-radius:8px; padding:11px; margin-top:6px; }
+  .login .wer { background:rgba(0,0,0,.04); border-radius:8px; padding:8px 10px; font-size:15px; word-break:break-all; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1><a href="./"><img src="icons/ball.svg" alt="" class="logo">Wiesel<span>+</span></a></h1></div>
+</header>
+<main>
+  <div id="box" class="login"><h2>Einen Moment …</h2><p>Der Link wird geprüft.</p></div>
+</main>
+<script type="module">
+// Eigene Seite für die Links aus den Konto-E-Mails (Passwort zurücksetzen, E-Mail bestätigen, E-Mail-Änderung zurücknehmen).
+// In Firebase unter Authentication → Vorlagen → „Aktions-URL anpassen“ steht dafür https://app.wieselplus.de/konto.html.
+// Firebase hängt an: ?mode=…&oobCode=…&apiKey=…&continueUrl=…&lang=…
+import { firebaseConfig } from './firebase-config.js?v=50';
+import { starteSprache } from './i18n.js?v=21';
+starteSprache();
+const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const box = document.getElementById('box');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const QS = new URLSearchParams(location.search);
+const mode = QS.get('mode'), code = QS.get('oobCode');
+// Weiter-Link nur auf die eigene App (nie auf fremde Seiten weiterleiten)
+const weiter = (() => { try { const u = new URL(QS.get('continueUrl') || './', location.href); return u.origin === location.origin ? u.href : './'; } catch { return './'; } })();
+const zeig = (titel, inhalt) => { box.innerHTML = `<h2>${esc(titel)}</h2>${inhalt}`; };
+const zurApp = (txt = 'Zur App') => `<a class="knopf" href="${esc(weiter)}">${esc(txt)}</a>`;
+const kaputt = c => /expired/.test(c) ? 'Der Link ist abgelaufen. Bitte in der App einen neuen anfordern.'
+  : /invalid-action-code/.test(c) ? 'Der Link wurde schon benutzt oder ist ungültig. Bitte in der App einen neuen anfordern.'
+  : /user-disabled/.test(c) ? 'Dieses Konto ist gesperrt.'
+  : /user-not-found/.test(c) ? 'Zu diesem Link gibt es kein Konto mehr.'
+  : /weak-password/.test(c) ? 'Passwort zu kurz (mind. 6 Zeichen).'
+  : /network/.test(c) ? 'Keine Verbindung – bitte später nochmal versuchen.'
+  : `Fehler (${c}).`;
+const fehler = e => zeig('Das hat nicht geklappt', `<p>${esc(kaputt(e.code || e.message))}</p>${zurApp()}`);
+
+async function los() {
+  if (!code || !mode) return zeig('Kein gültiger Link', `<p>Diese Seite öffnet sich über die Links aus den WieselPlus-E-Mails.</p>${zurApp()}`);
+  const [{ initializeApp }, A] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js')]);
+  const auth = A.getAuth(initializeApp(firebaseConfig));
+  try {
+    if (mode === 'resetPassword') {
+      const email = await A.verifyPasswordResetCode(auth, code);
+      const form = (msg = '') => {
+        zeig('Neues Passwort', `<p>Für dein WieselPlus-Konto:</p><p class="wer">${esc(email)}</p>
+          <form id="pf"><input type="email" value="${esc(email)}" autocomplete="username" hidden>
+          <input type="password" id="p1" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password" required minlength="6">
+          <input type="password" id="p2" placeholder="Passwort wiederholen" autocomplete="new-password" required minlength="6">
+          <div class="err">${esc(msg)}</div><button>Passwort speichern</button></form>`);
+        document.getElementById('pf').addEventListener('submit', async e => {
+          e.preventDefault();
+          const p1 = document.getElementById('p1').value, p2 = document.getElementById('p2').value;
+          if (p1.length < 6) return form('Passwort zu kurz (mind. 6 Zeichen).');
+          if (p1 !== p2) return form('Die beiden Passwörter sind nicht gleich.');
+          try {
+            await A.confirmPasswordReset(auth, code, p1);
+            try { await A.signInWithEmailAndPassword(auth, email, p1); } catch { /* Anmelden klappt dann in der App */ }
+            zeig('Passwort geändert', `<p>Fertig – du kannst WieselPlus jetzt mit dem neuen Passwort benutzen.</p>${zurApp()}`);
+          } catch (err) { /weak-password/.test(err.code) ? form(kaputt(err.code)) : fehler(err); }
+        });
+      };
+      form();
+    } else if (mode === 'verifyEmail') {
+      await A.applyActionCode(auth, code);
+      zeig('E-Mail bestätigt', `<p>Danke! Deine E-Mail-Adresse ist bestätigt.</p>${zurApp()}`);
+    } else if (mode === 'verifyAndChangeEmail') {
+      const info = await A.checkActionCode(auth, code);
+      await A.applyActionCode(auth, code);
+      zeig('E-Mail geändert', `<p>Deine Login-E-Mail ist jetzt <b>${esc(info.data.email)}</b>. Bitte melde dich damit neu an.</p>${zurApp()}`);
+    } else if (mode === 'recoverEmail') {
+      const info = await A.checkActionCode(auth, code);
+      await A.applyActionCode(auth, code);
+      zeig('E-Mail zurückgesetzt', `<p>Deine Login-E-Mail ist wieder <b>${esc(info.data.email)}</b>.</p>
+        <p>Warst du das nicht? Dann setz zur Sicherheit gleich dein Passwort neu.</p>
+        <button id="rs">Passwort zurücksetzen</button><div class="ok" id="ok"></div>${zurApp()}`);
+      document.getElementById('rs').addEventListener('click', async () => {
+        try { await A.sendPasswordResetEmail(auth, info.data.email); document.getElementById('ok').textContent = 'Link zum Zurücksetzen ist unterwegs.'; } catch (err) { fehler(err); }
+      });
+    } else zeig('Kein gültiger Link', `<p>Diesen Link kennt WieselPlus nicht.</p>${zurApp()}`);
+  } catch (e) { fehler(e); }
+}
+los();
+</script>
+</body>
+</html>

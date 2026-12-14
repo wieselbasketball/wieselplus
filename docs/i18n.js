@@ -167,6 +167,19 @@ const W = {
   'Außer dir hat niemand zugesagt.': 'Nobody else said yes.', 'MVP-Abstimmung startet': 'MVP vote starts', 'MVP steht fest': 'MVP decided', 'Trainings-MVP': 'Training MVP',
   'MVP-Abstimmung startet und MVP steht fest (wenn du zugesagt hattest)': 'MVP vote starts and MVP is decided (if you said yes)', 'MVP-Titel bei Spielen (mind.)': 'MVP titles in games (min.)', 'MVP-Titel bei Trainings (mind.)': 'MVP titles in trainings (min.)',
   'MVP eines Spiels (Abstimmung)': 'MVP of a game (vote)', 'MVP eines Trainings (Abstimmung)': 'MVP of a training (vote)',
+  // Konto-Seite (Links aus den E-Mails)
+  'WieselPlus – Konto': 'WieselPlus – Account', 'Einen Moment …': 'One moment …', 'Der Link wird geprüft.': 'Checking the link.', 'Zur App': 'Open the app',
+  'Kein gültiger Link': 'Invalid link', 'Diese Seite öffnet sich über die Links aus den WieselPlus-E-Mails.': 'This page opens from the links in WieselPlus e-mails.', 'Diesen Link kennt WieselPlus nicht.': 'WieselPlus does not know this link.',
+  'Das hat nicht geklappt': 'That did not work', 'Der Link ist abgelaufen. Bitte in der App einen neuen anfordern.': 'The link has expired. Please request a new one in the app.',
+  'Der Link wurde schon benutzt oder ist ungültig. Bitte in der App einen neuen anfordern.': 'The link was already used or is invalid. Please request a new one in the app.',
+  'Dieses Konto ist gesperrt.': 'This account is disabled.', 'Zu diesem Link gibt es kein Konto mehr.': 'There is no account for this link any more.', 'Keine Verbindung – bitte später nochmal versuchen.': 'No connection – please try again later.',
+  'Neues Passwort': 'New password', 'Für dein WieselPlus-Konto:': 'For your WieselPlus account:', 'Neues Passwort (mind. 6 Zeichen)': 'New password (min. 6 characters)', 'Passwort wiederholen': 'Repeat password',
+  'Passwort speichern': 'Save password', 'Die beiden Passwörter sind nicht gleich.': 'The two passwords do not match.', 'Passwort geändert': 'Password changed',
+  'Fertig – du kannst WieselPlus jetzt mit dem neuen Passwort benutzen.': 'Done – you can now use WieselPlus with your new password.',
+  'E-Mail bestätigt': 'E-mail confirmed', 'Danke! Deine E-Mail-Adresse ist bestätigt.': 'Thanks! Your e-mail address is confirmed.',
+  'E-Mail geändert': 'E-mail changed', 'Deine Login-E-Mail ist jetzt': 'Your login e-mail is now', '. Bitte melde dich damit neu an.': '. Please sign in again with it.',
+  'E-Mail zurückgesetzt': 'E-mail restored', 'Deine Login-E-Mail ist wieder': 'Your login e-mail is back to', 'Warst du das nicht? Dann setz zur Sicherheit gleich dein Passwort neu.': 'Was that not you? Then reset your password right away to be safe.',
+  'Passwort zurücksetzen': 'Reset password', 'Passwort zu kurz (mind. 6 Zeichen).': 'Password too short (min. 6 characters).',
 };
 const MUSTER = [
   [/^(.+) bis (.+) · (\d+) Termine?$/, '$1 to $2 · $3 events'], [/^Strafe: (.+)$/, 'Fine: $1'],

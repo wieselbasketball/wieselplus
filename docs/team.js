@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=20';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=21';
 import { starteTour } from './tour.js?v=1';
 starteSprache();
 
@@ -1582,6 +1582,8 @@ document.addEventListener('submit', async ev => {
 window.addEventListener('hashchange', render);
 
 // ---------- Login ----------
+// Link-Ziel nach Bestätigen/Zurücksetzen: zurück in die App (Domain steht in Firebase unter Autorisierte Domains)
+const ZURUECK = () => ({ url: location.origin + location.pathname });
 const authFehler = c => /invalid-credential|wrong-password|user-not-found|invalid-login/.test(c) ? 'E-Mail oder Passwort falsch.'
   : /email-already-in-use/.test(c) ? 'Für diese E-Mail gibt es schon ein Konto – bitte anmelden (oder „Passwort vergessen“).'
   : /weak-password/.test(c) ? 'Passwort zu kurz (mind. 6 Zeichen).'
@@ -1635,15 +1637,15 @@ document.addEventListener('click', async ev => {
       case 'google': await A.signInWithPopup(a, new A.GoogleAuthProvider()); break;
       case 'neu':
         if (!em() || !pw()) return showLogin('Für ein neues Konto E-Mail und ein Passwort (mind. 6 Zeichen) eingeben, dann „Konto erstellen“.');
-        { const c = await A.createUserWithEmailAndPassword(a, em(), pw()); await A.sendEmailVerification(c.user); showVerify(c.user); } break;
+        { const c = await A.createUserWithEmailAndPassword(a, em(), pw()); await A.sendEmailVerification(c.user, ZURUECK()); showVerify(c.user); } break;
       case 'reset':
         if (!em()) return showLogin('Erst oben die E-Mail eingeben, dann „Passwort vergessen“.');
-        await A.sendPasswordResetEmail(a, em()); showLogin('', 'Link zum Zurücksetzen ist unterwegs.'); break;
+        await A.sendPasswordResetEmail(a, em(), ZURUECK()); showLogin('', 'Link zum Zurücksetzen ist unterwegs.'); break;
       case 'bestaetigt':
         await a.currentUser.reload();
         if (!a.currentUser.emailVerified) return showVerify(a.currentUser, 'Noch nicht bestätigt – bitte den Link in der E-Mail anklicken.');
         await a.currentUser.getIdToken(true); angemeldet(a.currentUser); break;
-      case 'nochmal': await A.sendEmailVerification(a.currentUser); showVerify(a.currentUser, 'Neuer Link verschickt.'); break;
+      case 'nochmal': await A.sendEmailVerification(a.currentUser, ZURUECK()); showVerify(a.currentUser, 'Neuer Link verschickt.'); break;
       case 'aus': await A.signOut(a); break;
     }
   } catch (err) { const m = authFehler(err.code || err.message); if (m) showLogin(m); }
@@ -2020,10 +2022,14 @@ async function start() {
   try { db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); }
   catch (e) { console.warn('Offline-Speicher nicht verfügbar', e); db = fs.getFirestore(app); }
   fb = { app, auth, fs, authObj: auth.getAuth(app), db, unsubs: [] };
-  auth.onAuthStateChanged(fb.authObj, user => {
+  // Konto-E-Mails (Bestätigen, Passwort) in der App-Sprache; Firebase nimmt dann die deutsche bzw. englische Vorlage
+  fb.authObj.languageCode = SPRACHE();
+  auth.onAuthStateChanged(fb.authObj, async user => {
     fb.unsubs.forEach(u => u()); fb.unsubs = [];
     if (!user) { $('#stand').textContent = ''; return showLogin(); }
     localStorage.setItem('wp-angemeldet', '1');
+    // Link evtl. auf einem anderen Tab/Gerät bestätigt: einmal frisch nachfragen, bevor der Bestätigen-Hinweis kommt
+    if (!user.emailVerified) { try { await user.reload(); if (user.emailVerified) await user.getIdToken(true); } catch { /* offline */ } }
     if (!user.emailVerified) return showVerify(user);
     angemeldet(user);
   });
