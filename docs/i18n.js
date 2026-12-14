@@ -370,7 +370,7 @@ const MUSTER = [
   [/^Trainer-Link, gültig bis (.+)$/, 'Coach link, valid until $1'], [/^Gültig bis (.+)$/, 'Valid until $1'],
   [/^✉️ Einladungsmail gesendet am (.+)$/, '✉️ Invitation e-mail sent on $1'], [/^(\d+) Personen mit E-Mail haben noch keine Einladungsmail bekommen\.$/, '$1 people with an e-mail address have not received an invitation yet.'],
   [/^(\d+) Einladungen schicken$/, 'Send $1 invitations'], [/^(\d+) Einladungsmails verschicken\? Wer schon ein WieselPlus-Konto hat, bekommt keine\.$/, 'Send $1 invitation e-mails? Anyone who already has a WieselPlus account gets none.'],
-  [/^(\d+) aktiv$/, '$1 active'], [/^(\d+) Zusagen$/, '$1 yes'], [/^(\d+) Absagen$/, '$1 no'], [/^(\d+) vielleicht$/, '$1 maybe'], [/^(\d+) offen$/, '$1 open'],
+  [/^(\d+) aktiv$/, '$1 active'], [/^(\d+) Zusagen$/, '$1 yes'], [/^(\d+) Absagen$/, '$1 no'], [/^(\d+) Zusage$/, '$1 yes'], [/^(\d+) Absage$/, '$1 no'], [/^(\d+) vielleicht$/, '$1 maybe'], [/^(\d+) offen$/, '$1 open'],
   [/^(\d+) von (\d+) belegt$/, '$1 of $2 taken'], [/^1 Tag vorher$/, '1 day before'], [/^(\d+) Std\. vorher$/, '$1 h before'], [/^(\d+) Tage vorher$/, '$1 days before'], [/^1 Woche vorher$/, '1 week before'], [/^(\d+) Wochen vorher$/, '$1 weeks before'],
   [/^Keine Antwort \((\d+)\)$/, 'No reply ($1)'], [/^Zusagen \((\d+)\)$/, 'Yes ($1)'], [/^Absagen \((\d+)\)$/, 'No ($1)'], [/^Vielleicht \((\d+)\)$/, 'Maybe ($1)'],
   [/^Beitrag: (.+) pro Monat$/, 'Fee: $1 per month'], [/^Beitrag: (.+)$/, 'Fee: $1'], [/^jede Woche bis (.+)$/, 'every week until $1'], [/^alle 2 Wochen bis (.+)$/, 'every 2 weeks until $1'], [/^jeden Monat bis (.+)$/, 'every month until $1'],
