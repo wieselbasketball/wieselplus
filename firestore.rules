@@ -234,6 +234,26 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aktiv', 'genutzt'])
           && request.resource.data.aktiv == false && request.resource.data.genutzt == email();
       }
+      // Einladungsmails an im Kader eingetragene Adressen: einlademails/{email}
+      //   {status: 'offen'|'gesendet'|'konto'|'entfallen'|'fehler', angefordert, von, mitglied, gesendet, anzahl, grund}
+      // Nur Trainer sehen und beantragen sie (die Adressen sieht sonst niemand). Verschickt werden sie von der
+      // GitHub Action (einladen.mjs) mit dem Dienstkonto; sie trägt gesendet/anzahl/grund ein, nie die App.
+      // Gegen Missbrauch: nur an eine Adresse, die im selben Schritt bzw. schon im Kader dieses Teams steht,
+      // höchstens einmal pro Tag (außer nach Fehler oder neuem Eintrag) und höchstens 5 Mails pro Adresse und Team.
+      match /einlademails/{e} {
+        allow read: if trainer(t);
+        // kein Löschen über die App: sonst ließe sich die Obergrenze umgehen
+        allow create, update: if trainer(t) && e == e.lower()
+          && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(['status', 'angefordert', 'von', 'mitglied'])
+          && request.resource.data.status == 'offen'
+          && request.resource.data.angefordert == request.time
+          && request.resource.data.von == email()
+          && request.resource.data.mitglied is string
+          && existsAfter(/databases/$(database)/documents/teams/$(t)/zugang/$(e))
+          && getAfter(/databases/$(database)/documents/teams/$(t)/zugang/$(e)).data.mitglied == request.resource.data.mitglied
+          && (resource == null || (resource.data.get('anzahl', 0) < 5
+            && (resource.data.status in ['fehler', 'entfallen'] || resource.data.angefordert < request.time - duration.value(1, 'd'))));
+      }
       // Per Link Beigetretene (Name, Nummer); später übernimmt der Trainer sie in den Kader
       match /beitritte/{mid} {
         allow read: if darfSehen(t);

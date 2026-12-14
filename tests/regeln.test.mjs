@@ -274,6 +274,38 @@ await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(),
 await T('MVP Training: ohne Standardzusage nur mit Zusage', stimme(max, 't1_' + tag, 'l', 'a'), false);
 await T('Mitglied antwortet weiter normal (mit Stimmen im Dokument)', setDoc(doc(lea, 'teams/1/termine/g9'), { a: { l: { status: 'y', grund: 'war super' } } }, { merge: true }), true);
 await T('Push-Gerät mit MVP-Schalter', setDoc(doc(max, 'push/g4'), { email: 'max@x.de', token: 'abc', ziele: ['1:a'], mvp: false }), true);
+// Einladungsmails: nur Trainer, nur für Adressen im Kader, höchstens 1×/Tag und 5× je Adresse
+{
+  const { serverTimestamp } = await import('firebase/firestore');
+  const einl = (db, e, mid, von) => setDoc(doc(db, `teams/1/einlademails/${e}`), { status: 'offen', angefordert: serverTimestamp(), von, mitglied: mid }, { merge: true });
+  const neuMitEinl = (db, e, mid, von) => { const b = writeBatch(db); b.set(doc(db, `teams/1/zugang/${e}`), { email: e, rolle: 'mitglied', mitglied: mid }); b.set(doc(db, `teams/1/einlademails/${e}`), { status: 'offen', angefordert: serverTimestamp(), von, mitglied: mid }, { merge: true }); return b.commit(); };
+  await T('Einladung: Trainer trägt neu ein und lädt ein', neuMitEinl(tom, 'neu@x.de', 'n1', 'tom@x.de'), true);
+  await T('Einladung: Trainer liest Status', getDoc(doc(tom, 'teams/1/einlademails/neu@x.de')), true);
+  await T('Einladung: Mitglied liest keine Adressen', getDoc(doc(max, 'teams/1/einlademails/neu@x.de')), false);
+  await T('Einladung: Mitglied listet nicht', getDocs(collection(max, 'teams/1/einlademails')), false);
+  await T('Einladung: Mitglied lädt nicht ein', einl(max, 'max@x.de', 'a', 'max@x.de'), false);
+  await T('Einladung: Fremder lädt nicht ein', einl(fremd, 'neu@x.de', 'n1', 'fremd@x.de'), false);
+  await T('Einladung: Trainer nicht für Adresse außerhalb des Kaders', einl(tom, 'wer@x.de', 'a', 'tom@x.de'), false);
+  await T('Einladung: Trainer nicht mit falscher Mitglieds-ID', einl(tom, 'max@x.de', 'c', 'tom@x.de'), false);
+  await T('Einladung: nicht im Namen eines anderen', einl(tom, 'max@x.de', 'a', 'boss@x.de'), false);
+  await T('Einladung: Trainer kann nicht selbst „gesendet“ setzen', setDoc(doc(tom, 'teams/1/einlademails/max@x.de'), { status: 'gesendet', angefordert: serverTimestamp(), von: 'tom@x.de', mitglied: 'a' }), false);
+  await T('Einladung: kein fremdes Feld (anzahl)', setDoc(doc(tom, 'teams/1/einlademails/max@x.de'), { status: 'offen', angefordert: serverTimestamp(), von: 'tom@x.de', mitglied: 'a', anzahl: 0 }), false);
+  await T('Einladung: nur 1× pro Tag', einl(tom, 'neu@x.de', 'n1', 'tom@x.de'), false);
+  await T('Einladung: Trainer kann nicht löschen (Obergrenze)', deleteDoc(doc(tom, 'teams/1/einlademails/neu@x.de')), false);
+  await T('Einladung: anderes Team nicht', setDoc(doc(tom, 'teams/2/einlademails/neu@x.de'), { status: 'offen', angefordert: serverTimestamp(), von: 'tom@x.de', mitglied: 'n1' }), false);
+  await env.withSecurityRulesDisabled(async c => {
+    const db = c.firestore();
+    await setDoc(doc(db, 'teams/1/einlademails/neu@x.de'), { status: 'gesendet', angefordert: Timestamp.fromMillis(Date.now() - 2 * 864e5), anzahl: 1 }, { merge: true });
+    await setDoc(doc(db, 'teams/1/zugang/feh@x.de'), { email: 'feh@x.de', rolle: 'mitglied', mitglied: 'f' });
+    await setDoc(doc(db, 'teams/1/einlademails/feh@x.de'), { status: 'fehler', angefordert: Timestamp.now(), anzahl: 0 });
+    await setDoc(doc(db, 'teams/1/zugang/oft@x.de'), { email: 'oft@x.de', rolle: 'mitglied', mitglied: 'o' });
+    await setDoc(doc(db, 'teams/1/einlademails/oft@x.de'), { status: 'gesendet', angefordert: Timestamp.fromMillis(Date.now() - 9 * 864e5), anzahl: 5 });
+  });
+  await T('Einladung: erneut senden nach einem Tag', einl(tom, 'neu@x.de', 'n1', 'tom@x.de'), true);
+  await T('Einladung: erneut nach Fehler sofort', einl(tom, 'feh@x.de', 'f', 'tom@x.de'), true);
+  await T('Einladung: höchstens 5 Mails je Adresse', einl(tom, 'oft@x.de', 'o', 'tom@x.de'), false);
+  await T('Einladung: auch Admin nicht über 5', einl(boss, 'oft@x.de', 'o', 'boss@x.de'), false);
+}
 // Konto löschen: nur eigene Einträge
 await T('Fremden Zugang nicht löschen', deleteDoc(doc(max, 'teams/1/zugang/tom@x.de')), false);
 await T('Fremdes Meine-Teams nicht löschen', deleteDoc(doc(max, 'users/tom@x.de/teams/1')), false);
