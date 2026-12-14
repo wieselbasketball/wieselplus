@@ -294,3 +294,6 @@ dialog .kpi { background:#f6f6f8; }
   .km.aus { border-color:#9a9aa2; } .km.tr { border-color:var(--green); } .km.ex { border-color:#7c3aed; }
   .km .kt { display:none; }
 }
+/* Statistik-Tabelle auf schmalen Handys (iPhone 390/393 px): enger, damit „offen“ nicht abgeschnitten wird */
+@media (max-width:440px) { table.stat th, table.stat td { padding:9px 5px; } table.stat td.mit { padding-left:8px; } table.stat .meter { min-width:28px; } table.stat .pz { font-size:13px; white-space:nowrap; } }
+@media (max-width:359px) { table.stat .meter { display:none; } table.stat td.mit { white-space:normal; overflow-wrap:anywhere; } }

@@ -187,7 +187,7 @@ const W = {
   'MVP-Abstimmung': 'MVP vote', 'Abstimmen': 'Vote', '🏅 Jetzt abstimmen': '🏅 Vote now', '🏅 MVP wählen': '🏅 Vote MVP', 'Wählen': 'Pick', 'MVP des Spiels': 'MVP of the game', 'MVP des Trainings': 'MVP of the training',
   'MVP-Titel': 'MVP titles', '🏅 Spiele': '🏅 Games', '⭐ Trainings': '⭐ Trainings', 'Im gewählten Zeitraum noch kein MVP.': 'No MVP in this period yet.', 'Keine Stimmen abgegeben.': 'No votes cast.',
   'Abstimmen kann, wer zugesagt hat.': 'Everyone who said yes can vote.', 'nach Spielen abstimmen': 'vote after games', 'nach Trainings abstimmen (eigenes Abzeichen „Trainings-MVP“)': 'vote after trainings (own badge “Training MVP”)',
-  'Außer dir hat niemand zugesagt.': 'Nobody else said yes.', 'MVP-Abstimmung startet': 'MVP vote starts', 'MVP steht fest': 'MVP decided', 'Trainings-MVP': 'Training MVP',
+  'Außer dir hat kein Spieler zugesagt. Trainer und Betreuer stehen nicht zur Wahl.': 'No other player said yes. Coaches and staff are not eligible.', 'MVP-Abstimmung startet': 'MVP vote starts', 'MVP steht fest': 'MVP decided', 'Trainings-MVP': 'Training MVP',
   'MVP-Abstimmung startet und MVP steht fest (wenn du zugesagt hattest)': 'MVP vote starts and MVP is decided (if you said yes)', 'MVP-Titel bei Spielen (mind.)': 'MVP titles in games (min.)', 'MVP-Titel bei Trainings (mind.)': 'MVP titles in trainings (min.)',
   'MVP eines Spiels (Abstimmung)': 'MVP of a game (vote)', 'MVP eines Trainings (Abstimmung)': 'MVP of a training (vote)',
   // Konto-Seite (Links aus den E-Mails)
