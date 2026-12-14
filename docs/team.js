@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=31';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=32';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -155,6 +155,8 @@ const alleMitglieder = () => {
 };
 const aktive = () => alleMitglieder().filter(m => !m.inaktiv);
 const teilnehmer = e => aktive().filter(m => fuer(e, m.id));
+// Trainer, Co-Trainer und Betreuer: werden in Terminkarte, Termin und Statistik getrennt von den Spielern gezählt
+const istStab = m => (m.rolle || 'Spieler') !== 'Spieler';
 // Antworten gebündelt je Termin (spart Lesezugriffe): teams/{t}/termine/{eventId} {d: datum, a: {mid: {status, grund, geaendert}}},
 // bei Extras teams/{t}/extras/{xid}/tage/{datum} {a: {…}}. Alte Einzel-Dokumente (antworten/{eventId__mid}) werden noch mitgelesen,
 // bis ein Trainer das Team öffnet und sie überführt.
@@ -187,11 +189,13 @@ function antMerken(c, evId, mid, patch) {
   tab[mid] = { ...(antRoh(c, evId, mid) || {}), ...patch };
 }
 
+// Spieler in c.y/m/n/o, Trainer und Betreuer getrennt in c.t
 function zaehle(e) {
-  const c = { y: 0, n: 0, m: 0, o: 0 };
-  for (const m of teilnehmer(e)) c[ant(e.id, m.id)?.status || 'o']++;
+  const c = { y: 0, n: 0, m: 0, o: 0, t: { y: 0, n: 0, m: 0, o: 0, ges: 0 } };
+  for (const m of teilnehmer(e)) { const st = ant(e.id, m.id)?.status || 'o'; if (istStab(m)) { c.t[st]++; c.t.ges++; } else c[st]++; }
   return c;
 }
+const stabPille = c => c.t.ges ? `<span class="stabp" title="Trainer und Betreuer: zugesagt von gesamt">Trainer ✓ ${c.t.y}/${c.t.ges}</span>` : '';
 
 // ---------- MVP-Abstimmung (Team-Option teams/{t}.mvp {spiel, training}) ----------
 // Stimmen liegen gebündelt im Termin-Dokument (keine zusätzlichen Lesezugriffe): teams/{t}/termine/{ev}.v = {z: {mid: Anzahl}, w: [mid, …]}.
@@ -207,7 +211,8 @@ function mvpFenster(e) {
 }
 const dabei = (e, mid) => fuer(e, mid) && ant(e.id, mid)?.status === 'y';
 const mvpWaehler = e => teilnehmer(e).filter(m => dabei(e, m.id));
-const mvpKandidaten = e => mvpWaehler(e).filter(m => m.rolle === 'Spieler');
+// Trainer und Betreuer stehen nur zur Wahl, wenn das Team es eingestellt hat (teams/{t}.mvp.trainer)
+const mvpKandidaten = e => mvpWaehler(e).filter(m => !istStab(m) || !!S.doc.mvp?.trainer);
 function mvpStand(e) {
   const v = S.tv[e.id] || {}, z = v.z || {}, w = v.w || [], [ab, bis] = mvpFenster(e), t = Date.now();
   const max = Math.max(0, ...Object.values(z));
@@ -254,7 +259,7 @@ function dMvp(id) {
   if (!darfMvp(e)) return dTermin(id);
   const ks = mvpKandidaten(e).filter(m => m.id !== S.me);
   zeige(`MVP ${e.typ === 'spiel' ? 'des Spiels' : 'des Trainings'}`, `<p class="hint">${esc(mvpWas(e).replace(/^beim /, ''))}. Wähle, wer heute am besten war. Deine Stimme ist geheim: niemand sieht, wen du gewählt hast. Du hast eine Stimme und kannst sie nicht ändern.</p>
-    ${ks.map(m => `<div class="row"><span class="nm mit">${pb(m.id, m.name)}${esc(m.name)}${m.nr ? ` <span class="hint">#${esc(m.nr)}</span>` : ''}</span><button class="btn small" data-mvp-wahl="${esc(m.id)}" data-ev="${esc(id)}">Wählen</button></div>`).join('') || '<div class="hint">Außer dir hat kein Spieler zugesagt. Trainer und Betreuer stehen nicht zur Wahl.</div>'}`);
+    ${ks.map(m => `<div class="row"><span class="nm mit">${pb(m.id, m.name)}${esc(m.name)}${m.nr ? ` <span class="hint">#${esc(m.nr)}</span>` : ''}</span><button class="btn small" data-mvp-wahl="${esc(m.id)}" data-ev="${esc(id)}">Wählen</button></div>`).join('') || `<div class="hint">${S.doc.mvp?.trainer ? 'Außer dir hat niemand zugesagt.' : 'Außer dir hat kein Spieler zugesagt. Trainer und Betreuer stehen nicht zur Wahl.'}</div>`}`);
 }
 async function mvpWaehlen(id, mid) {
   const e = alleTermine().find(x => x.id === id), m = alleMitglieder().find(x => x.id === mid);
@@ -273,6 +278,7 @@ function dMvpOptionen() {
   zeige('MVP-Abstimmung', `<p class="hint">Nach jedem Spiel bzw. Training stimmen alle, die zugesagt hatten, 24 Stunden lang ab, wer am besten war. Die Stimmen sind geheim, jede Person hat eine. Der Gewinner steht am Termin, bekommt automatisch ein Abzeichen (🏅 MVP bzw. ⭐ Trainings-MVP) und zählt unter Statistik als MVP-Titel – den kannst du auch als Bedingung für Preise nehmen. Wer Benachrichtigungen an hat und zugesagt hatte, bekommt eine, wenn die Abstimmung startet und wenn der MVP feststeht.</p>
     <form id="mvpf" class="f"><label class="chk w"><input type="checkbox" name="spiel"${m.spiel ? ' checked' : ''}> nach Spielen abstimmen</label>
       <label class="chk w"><input type="checkbox" name="training"${m.training ? ' checked' : ''}> nach Trainings abstimmen (eigenes Abzeichen „Trainings-MVP“)</label>
+      <label class="chk w"><input type="checkbox" name="trainer"${m.trainer ? ' checked' : ''}> Trainer und Betreuer stehen mit zur Wahl</label>
       <div class="w"><button class="btn">Speichern</button></div></form>`);
 }
 
@@ -405,7 +411,7 @@ function evKarte(e) {
       <div class="match"><span class="badge ${kl}">${badge}</span>${esc(e.art === 'kg' ? e.titel.replace(/^Kampfgericht: /, '') : e.titel)}${e.ergebnis ? ` <b>${esc(e.ergebnis)}</b>` : ''}${e.abgesagt ? ' (fällt aus)' : ''}${mvpH}</div>
       <div class="meta">${e.typ === 'training' ? [`bis ${esc(e.bis)}`, ...extraMeta(e)].filter(Boolean).join(' · ') : e.typ === 'extra' ? [e.art === 'kg' ? `Spiel von ${esc(e.spielVon)}` : e.bis ? `bis ${esc(e.bis)}` : '', e.ort ? ort : '', ...extraMeta(e)].filter(Boolean).join(' · ') : [esc(e.liga ?? ''), ort, S.admin && e.kg && e.kg !== 'offen' ? `KG: ${esc(e.kg)}` : '', ...extraMeta(e)].filter(Boolean).join(' · ')}</div>
       ${aufgabenZeile(e)}
-      <div class="cnt" title="Zusagen · Vielleicht · Absagen · offen"><span class="y">✓ ${c.y}</span><span class="m">? ${c.m}</span><span class="n">✗ ${c.n}</span><span class="o">– ${c.o}</span></div>
+      <div class="cnt" title="Spieler: Zusagen · Vielleicht · Absagen · offen"><span class="y">✓ ${c.y}</span><span class="m">? ${c.m}</span><span class="n">✗ ${c.n}</span><span class="o">– ${c.o}</span>${stabPille(c)}</div>
       ${darf && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : '<span> Kommentar</span>'}</button></div>${myA.auto ? '<div class="auto">automatisch zugesagt – sag ab, wenn du nicht kannst</div>' : ''}${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}
       ${mv && darfMvp(e, mv) ? `<div class="mine"><button class="mvpk" data-mvp="${e.id}">🏅 MVP wählen</button></div>` : ''}
     </div>`;
@@ -565,9 +571,11 @@ function rStatistik() {
   });
   const pct = (a, b) => b ? Math.round(100 * a / b) : null;
   const bar = v => v == null ? '<span class="hint">–</span>' : `<div style="display:flex;gap:6px;align-items:center"><div class="meter" style="flex:1"><i style="width:${v}%"></i></div><span class="pz">${v}&nbsp;%</span></div>`;
-  const sum = k => rows.reduce((s, r) => s + r[k], 0), gesamt = sum('total');
+  // Trainer und Betreuer stehen getrennt unter den Spielern und zählen nicht in den Kennzahlen oben (außer man filtert auf sie)
+  const sp = rows.filter(r => !istStab(r.m)), stab = rows.filter(r => istStab(r.m)), basis = sp.length ? sp : stab;
+  const sum = k => basis.reduce((s, r) => s + r[k], 0), gesamt = sum('total');
   const zukunft = ev.filter(e => e.datum >= heute).length;
-  rows.sort((a, b) => b.y - a.y || a.n - b.n || a.m.name.localeCompare(b.m.name));
+  for (const l of [sp, stab]) l.sort((a, b) => b.y - a.y || a.n - b.n || a.m.name.localeCompare(b.m.name));
   const sel = (id, opts, v) => `<select id="${id}">${Object.entries(opts).map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   let h = quotenBlock() + `${(S.doc.quotenRegeln || []).length || S.admin ? '<h2 class="day">Zu- und Absagen</h2>' : ''}<div class="filters statf">
     ${sel('st-preset', STAT_PRESETS, f.preset)}
@@ -577,13 +585,13 @@ function rStatistik() {
   </div>
   <div class="count">${fmtDay(von)} bis ${fmtDay(bis)} · ${ev.length} Termine${zukunft ? `, davon ${zukunft} in der Zukunft (zählen mit den bisherigen Antworten)` : ''}</div>
   <div class="kpis">
-    <div class="kpi"><b>${ev.length ? (sum('y') / ev.length).toFixed(1) : '–'}</b><span>Ø Zusagen pro Termin</span></div>
+    <div class="kpi"><b>${ev.length ? (sum('y') / ev.length).toFixed(1) : '–'}</b><span>Ø Zusagen pro Termin${sp.length && stab.length ? ' (Spieler)' : ''}</span></div>
     <div class="kpi"><b>${pct(sum('y'), gesamt) ?? '–'}${gesamt ? ' %' : ''}</b><span>Zusagequote</span></div>
     <div class="kpi"><b>${pct(gesamt - sum('o'), gesamt) ?? '–'}${gesamt ? ' %' : ''}</b><span>beantwortet</span></div>
     <div class="kpi"><b>${sum('n')}</b><span>Absagen</span></div>
   </div>
   <table class="stat"><tr><th>Name</th><th>Zusagen</th><th class="r">✓</th><th class="r hide-s">?</th><th class="r">✗</th><th class="r">offen</th></tr>
-  ${rows.map(r => `<tr${r.m.id === S.me ? ' class="ich"' : ''}><td class="mit">${pb(r.m.id, r.m.name)}${esc(r.m.name)}${r.m.id === S.me ? ' <span class="du">du</span>' : ''}</td><td>${bar(pct(r.y, r.total))}</td><td class="r">${r.y}</td><td class="r hide-s">${r.m_}</td><td class="r">${r.n}</td><td class="r">${r.o ? `<b style="color:var(--red)">${r.o}</b>` : '0'}</td></tr>`).join('')}</table>`;
+  ${[...sp, ...(stab.length ? [null] : []), ...stab].map(r => !r ? `<tr class="trenn"><th colspan="6">Trainer und Betreuer</th></tr>` : `<tr${r.m.id === S.me ? ' class="ich"' : ''}><td class="mit">${pb(r.m.id, r.m.name)}${esc(r.m.name)}${r.m.id === S.me ? ' <span class="du">du</span>' : ''}</td><td>${bar(pct(r.y, r.total))}</td><td class="r">${r.y}</td><td class="r hide-s">${r.m_}</td><td class="r">${r.n}</td><td class="r">${r.o ? `<b style="color:var(--red)">${r.o}</b>` : '0'}</td></tr>`).join('')}</table>`;
   if (stdAn() || (S.doc.stdZusage || []).some(z => z.ab <= bis && (!z.bis || z.bis >= von))) h += '<p class="hint">Standardzusage: Trainings ohne Antwort zählen als Zusage.</p>';
   h += mvpStatistik(personen, von, bis);
   if (f.person && ev.length) {
@@ -758,6 +766,7 @@ const ABZ_ARTEN = {
   quote: ['Trainingsquote der letzten 4 Wochen', '%'], aufgaben: ['Aufgaben erledigt', 'Anzahl'], bereit: ['alle Termine der nächsten Tage beantwortet', 'Tage'],
   manuell: ['manuell vom Trainer vergeben (wie oft nötig)', 'Anzahl'],
   mvp: ['MVP eines Spiels (Abstimmung)', 'Anzahl'], mvpTraining: ['MVP eines Trainings (Abstimmung)', 'Anzahl'],
+  trainer: ['öfter beim Training als Trainer (Saison)', 'Trainer'], trainerAlle: ['öfter beim Training als alle Trainer (Saison)', ''],
   teamQuote: ['TEAM: Trainingsquote aller Spieler, letzte 4 Wochen', '%'], siege: ['TEAM: Siege in Folge', 'Anzahl'], teamManuell: ['TEAM: manuell vom Trainer gezählt / abgehakt', 'Anzahl'],
 };
 const istTeamAbz = a => ['teamQuote', 'siege', 'teamManuell'].includes(a.art);
@@ -789,14 +798,30 @@ const ABZ_STANDARD = [
 // Bei eingeschalteter MVP-Abstimmung gibt es automatisch ein MVP-Abzeichen (wenn das Team noch keins dieser Art hat);
 // ändert der Trainer es unter „Abzeichen anpassen“, wird es Teil der eigenen Liste.
 const MVP_ABZ = [{ id: 'mvp1', icon: '🏅', name: 'MVP', art: 'mvp', wert: 1 }, { id: 'mvpt1', icon: '⭐', name: 'Trainings-MVP', art: 'mvpTraining', wert: 1 }];
-const abzListe = () => { const l = S.doc.abzeichen || ABZ_STANDARD, m = S.doc.mvp || {};
-  return [...l, ...MVP_ABZ.filter(a => (a.art === 'mvp' ? m.spiel : m.training) && !l.some(x => x.art === a.art))]; };
+// Ebenso automatisch: „öfter beim Training als der Trainer“, sobald Trainer/Co-Trainer im Kader stehen (ab 2 auch „als alle Trainer“).
+const TRAINER_ABZ = [{ id: 'trn1', icon: '🛋️', name: 'Coach im Homeoffice', art: 'trainer', wert: 1 }, { id: 'trnalle', icon: '📋', name: 'Interimstrainer', art: 'trainerAlle', wert: 1 }];
+const istCoach = m => m.rolle === 'Trainer' || m.rolle === 'Co-Trainer';
+const abzListe = () => { const l = S.doc.abzeichen || ABZ_STANDARD, m = S.doc.mvp || {}, nc = aktive().filter(istCoach).length;
+  return [...l, ...MVP_ABZ.filter(a => (a.art === 'mvp' ? m.spiel : m.training) && !l.some(x => x.art === a.art)),
+    ...TRAINER_ABZ.filter(a => nc >= (a.art === 'trainer' ? 1 : 2) && !l.some(x => x.art === a.art))]; };
+// Trainings der Saison (vergangen, nicht ausgefallen), zu denen jeder Trainer/Co-Trainer zugesagt hat. Nur wer mind. 1 hat
+// (wer die App nicht nutzt, zählt nicht als „geschlagen“). Zwischengespeichert, bis sich Antworten oder Team ändern.
+let coachC = {};
+function coachTrainings() {
+  const k = `${heute}|${saisonStart()}`;
+  if (coachC.tant === S.tant && coachC.doc === S.doc && coachC.off === S.offiziell && coachC.k === k) return coachC.l;
+  const sz = saisonStart(), tr = alleTermine().filter(e => e.typ === 'training' && !e.abgesagt && e.datum < heute && e.datum >= sz);
+  const l = aktive().filter(istCoach).map(m => ({ id: m.id, n: tr.filter(e => fuer(e, m.id) && ant(e.id, m.id)?.status === 'y').length })).filter(x => x.n > 0);
+  coachC = { tant: S.tant, doc: S.doc, off: S.offiziell, k, l }; return l;
+}
 const abzText = a => { const [t, e] = ABZ_ARTEN[a.art] || ['', ''];
   if (a.art === 'manuell') return `${a.wert}× vom Trainer gezählt`;
   if (a.art === 'teamManuell') return `Team-Ziel: ${a.wert}× vom Trainer gezählt`;
   if (a.art === 'teamQuote') return `ganzes Team mind. ${a.wert} % Trainingsquote (4 Wochen)`;
   if (a.art === 'siege') return `${a.wert} Siege in Folge`;
   if (a.art === 'mvp' || a.art === 'mvpTraining') return `${a.wert === 1 ? 'einmal' : a.wert + '×'} MVP eines ${a.art === 'mvp' ? 'Spiels' : 'Trainings'} (Abstimmung)`;
+  if (a.art === 'trainer') return `in der Saison öfter beim Training als ${a.wert === 1 ? 'ein Trainer' : `${a.wert} Trainer`}`;
+  if (a.art === 'trainerAlle') return 'in der Saison öfter beim Training als alle Trainer';
   return a.art === 'bereit' ? `alle Termine der nächsten ${a.wert} Tage beantwortet` : a.art === 'quote' ? `mind. ${a.wert} % Trainingsquote (4 Wochen)` : `${a.wert} ${t.replace(/ \(.*\)/, '')}`; };
 function werte(mid) {
   const sz = saisonStart(), verg = alleTermine().filter(e => !e.abgesagt && e.datum < heute && e.datum >= sz && fuer(e, mid));
@@ -804,7 +829,8 @@ function werte(mid) {
   let serieJetzt = 0; for (let i = tr.length - 1; i >= 0 && ja(tr[i]); i--) serieJetzt++;
   let serie = 0, cur = 0; for (const e of tr) { cur = ja(e) ? cur + 1 : 0; serie = Math.max(serie, cur); }
   const tr4 = tr.filter(e => e.datum >= plusTage(-28));
-  return { serieJetzt, serie, trainings: tr.filter(ja).length, spiele: verg.filter(e => e.typ === 'spiel' && ja(e)).length, termine: verg.filter(ja).length,
+  const trJa = tr.filter(ja).length, coaches = coachTrainings().filter(c => c.id !== mid), geschlagen = trJa ? coaches.filter(c => c.n < trJa).length : 0;
+  return { serieJetzt, serie, trainings: trJa, trainer: geschlagen, trainerAlle: geschlagen, coaches: coaches.length, spiele: verg.filter(e => e.typ === 'spiel' && ja(e)).length, termine: verg.filter(ja).length,
     quote: tr4.length ? Math.round(100 * tr4.filter(ja).length / tr4.length) : 0, mvp: mvpZahl(mid, 'spiel', sz), mvpTraining: mvpZahl(mid, 'training', sz), aufgaben: Object.values(S.aufg).filter(a => a.mid === mid && a.erledigt && (!a.datum || a.datum >= sz)).length,
     bereitBis: (tage => { const b = alleTermine().filter(e => !e.abgesagt && e.datum >= heute && e.datum <= plusTage(tage) && fuer(e, mid)); return b.length > 0 && b.every(e => ant(e.id, mid)?.status); }) };
 }
@@ -812,6 +838,7 @@ function erfolge(mid) {
   const w = werte(mid);
   const abz = abzListe().filter(a => !a.aus && !istTeamAbz(a)).map(a => {
     const ist = a.art === 'bereit' ? null : a.art === 'manuell' ? manuell(a.id, mid) : w[a.art] ?? 0;
+    if (a.art === 'trainerAlle') return { ...a, text: abzText(a), wert: Math.max(1, w.coaches), ok: w.coaches > 0 && ist >= w.coaches, ist };
     return { ...a, text: abzText(a), ok: a.art === 'bereit' ? w.bereitBis(a.wert) : ist >= a.wert, ist };
   });
   return { serie: w.serieJetzt, best: w.serie, trJa: w.trainings, mvp: w.mvp, mvpTraining: w.mvpTraining, abz };
@@ -1129,11 +1156,14 @@ function dTermin(id) {
   const e = alleTermine().find(x => x.id === id); if (!e) return;
   S.offenId = id;
   const verg = e.datum < heute, std = stdTraining(S, id);
-  const grp = (s, t) => { const ms = teilnehmer(e).filter(m => (ant(id, m.id)?.status || 'o') === s); return ms.length ? `<div class="grp"><h3>${t} (${ms.length})</h3>${ms.map(m => {
-    const a = ant(id, m.id) || {}, roh = antRoh(S, id, m.id)?.status || '';
-    return `<div class="row"><span class="nm mit">${pb(m.id, m.name)}${esc(m.name)}${a.auto ? ' <span class="hint">· automatisch</span>' : ''}${a.grund ? ` <span class="hint">– ${esc(a.grund)}</span>` : ''}</span>
-      ${S.admin ? `<select data-set="${esc(m.id)}">${['', 'y', 'm', 'n'].map(v => `<option value="${v}"${roh === v ? ' selected' : ''}>${v ? ST[v] : std ? 'Standard (Zusage)' : 'keine Antwort'}</option>`).join('')}</select>` : ''}
-</div>`; }).join('')}</div>` : ''; };
+  const zeile = (m, mitStatus) => {
+    const a = ant(id, m.id) || {}, roh = antRoh(S, id, m.id)?.status || '', st = a.status || 'o';
+    return `<div class="row"><span class="nm mit">${pb(m.id, m.name)}${esc(m.name)}${mitStatus ? ` <span class="hint">· ${esc(m.rolle)}</span>` : ''}${a.auto ? ' <span class="hint">· automatisch</span>' : ''}${a.grund ? ` <span class="hint">– ${esc(a.grund)}</span>` : ''}</span>
+      ${mitStatus && !S.admin ? `<span class="cnt"><span class="${st}">${st === 'o' ? 'offen' : ST[st]}</span></span>` : ''}${S.admin ? `<select data-set="${esc(m.id)}">${['', 'y', 'm', 'n'].map(v => `<option value="${v}"${roh === v ? ' selected' : ''}>${v ? ST[v] : std ? 'Standard (Zusage)' : 'keine Antwort'}</option>`).join('')}</select>` : ''}
+</div>`; };
+  const spieler = teilnehmer(e).filter(m => !istStab(m)), stab = teilnehmer(e).filter(istStab);
+  const grp = (s, t) => { const ms = spieler.filter(m => (ant(id, m.id)?.status || 'o') === s); return ms.length ? `<div class="grp"><h3>${t} (${ms.length})</h3>${ms.map(m => zeile(m)).join('')}</div>` : ''; };
+  const stabGrp = stab.length ? `<div class="grp stab"><h3>Trainer und Betreuer (${stab.length})</h3>${stab.sort((a, b) => ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || a.name.localeCompare(b.name)).map(m => zeile(m, true)).join('')}</div>` : '';
   const my = S.me && fuer(e, S.me) ? ant(id, S.me) || {} : null;
   const zu = fristVorbei(e), vl = S.me && voll(S, e, S.me);
   const c = zaehle(e), mp = maps(e.ort, e.adresse);
@@ -1149,7 +1179,8 @@ function dTermin(id) {
     ...(e.max != null ? [['Plätze', `${zusagen(S, e)} von ${e.max} belegt${zusagen(S, e) >= e.max ? ' – <b>voll</b>' : ''}`]] : []),
     ...(fristEnde(e) ? [['Zusagefrist', `${fmtFrist(e)} Uhr${zu ? ' – <b>abgelaufen</b>' : ''}`]] : []),
     ...(e.typ === 'spiel' ? [['Spiel', `${e.heimspiel ? 'Heimspiel' : 'Auswärtsspiel'}${e.ergebnis ? ` · Ergebnis <b>${esc(e.ergebnis)}</b>` : ''}`], ['Liga', `${esc(e.liga ?? '')}${e.spieltag ? ` · ${esc(e.spieltag)}. Spieltag` : ''}${e.spielNr ? ` · Nr. ${esc(e.spielNr)}` : ''}`]] : []),
-    ['Status', e.abgesagt ? '<b>fällt aus</b>' : `<span class="cnt" style="display:inline-flex"><span class="y">${c.y} Zusagen</span><span class="m">${c.m} vielleicht</span><span class="n">${c.n} Absagen</span><span class="o">${c.o} offen</span></span>`],
+    [c.t.ges && !e.abgesagt ? 'Spieler' : 'Status', e.abgesagt ? '<b>fällt aus</b>' : `<span class="cnt" style="display:inline-flex"><span class="y">${c.y} Zusagen</span><span class="m">${c.m} vielleicht</span><span class="n">${c.n} Absagen</span><span class="o">${c.o} offen</span></span>`],
+    ...(c.t.ges && !e.abgesagt ? [['Trainer', `<span class="cnt" style="display:inline-flex"><span class="y">${c.t.y} Zusagen</span>${c.t.m ? `<span class="m">${c.t.m} vielleicht</span>` : ''}${c.t.n ? `<span class="n">${c.t.n} Absagen</span>` : ''}${c.t.o ? `<span class="o">${c.t.o} offen</span>` : ''}</span><br><span class="hint">Trainer und Betreuer, zählen oben nicht mit</span>`]] : []),
   ];
   zeige(e.typ === 'training' ? `Training ${e.ort || ''}` : e.titel, `${e.art === 'kg' ? '<div class="hint">Kampfgericht-Einteilung automatisch aus dem Spielplan-Portal.</div>' : ''}
     <table class="info">${info.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>
@@ -1163,7 +1194,7 @@ function dTermin(id) {
     ${S.admin && e.art === 'eigen' ? `<p><button class="btn alt small" data-act="extra-bearb" data-id="${esc(e.xid || e.id)}">${e.serie ? 'Reihe bearbeiten' : 'Bearbeiten'}</button> <button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Findet doch statt' : e.serie ? 'Dieser Termin fällt aus' : 'Fällt aus'}</button> <button class="btn alt small" data-act="extra-weg" data-id="${esc(e.xid || e.id)}">${e.serie ? 'Ganze Reihe löschen' : 'Löschen'}</button></p>` : ''}
     ${mvpBlock(e)}
     ${aufgabenBlock(e)}
-    ${grp('y', 'Zusagen')}${grp('m', 'Vielleicht')}${grp('n', 'Absagen')}${grp('o', 'Keine Antwort')}`);
+    ${grp('y', 'Zusagen')}${grp('m', 'Vielleicht')}${grp('n', 'Absagen')}${grp('o', 'Keine Antwort')}${stabGrp}`);
 }
 
 // Für einen Zeitraum zu- oder absagen (z. B. Urlaub): setzt die Antwort für alle Termine darin
@@ -1641,7 +1672,7 @@ document.addEventListener('submit', async ev => {
       await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM), { fristen: S.doc.fristen, aufgabenFrist: S.doc.aufgabenFrist, stdZusage: std, ...sPatch }); dlg.close(); return render();
     }
     if (ev.target.id === 'mvpf') {
-      S.doc.mvp = { spiel: !!f.spiel, training: !!f.training };
+      S.doc.mvp = { spiel: !!f.spiel, training: !!f.training, trainer: !!f.trainer };
       await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM), { mvp: S.doc.mvp }); dlg.close(); return render();
     }
     if (ev.target.id === 'prof') {
