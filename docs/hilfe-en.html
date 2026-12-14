@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f0f10">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="icon" href="icons/logo.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/ball-apple-180.png">
+<title>WieselPlus – Help &amp; guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css?v=1">
+<link rel="stylesheet" href="design.css?v=17">
+<style>
+  [hidden] { display:none !important; }
+  h2.kap, details.h { scroll-margin-top:70px; }
+  main { max-width:760px; line-height:1.5; font-size:16px; }
+  header h1 a { color:#fff; text-decoration:none; display:flex; align-items:center; }
+  .kn { display:flex; gap:6px; flex:none; }
+  header h1 { font-size:19px; min-width:0; }
+  .zur { color:#fff; background:rgba(255,255,255,.08); border-radius:999px; padding:8px 14px; text-decoration:none; font-weight:600; font-size:14px; white-space:nowrap; }
+  .intro { background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); padding:16px 18px; margin:6px 0 14px; }
+  .intro p { margin:6px 0; }
+  .suche { width:100%; font:inherit; font-size:16px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:#fff; margin:4px 0 6px; min-height:48px; }
+  .teil { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 4px; }
+  .teil a { flex:1 1 160px; text-align:center; background:var(--ink); color:#fff; text-decoration:none; border-radius:12px; padding:12px; font-weight:600; min-height:48px; }
+  .teil a.tr { background:var(--red); }
+  h2.kap { margin:26px 0 10px; font-size:22px; }
+  details.h { background:var(--card); border-radius:14px; box-shadow:var(--shadow); margin:0 0 10px; }
+  details.h > summary { list-style:none; cursor:pointer; padding:14px 44px 14px 16px; font-weight:600; font-size:17px; position:relative; min-height:48px; }
+  details.h > summary::-webkit-details-marker { display:none; }
+  details.h > summary::after { content:"▾"; position:absolute; right:16px; top:13px; color:var(--muted); transition:transform .15s; }
+  details.h[open] > summary::after { transform:rotate(180deg); }
+  details.h > div { padding:0 16px 14px; }
+  details.h ol, details.h ul { padding-left:22px; margin:6px 0; }
+  details.h li { margin:4px 0; }
+  details.h p { margin:8px 0; }
+  .tipp { background:#fff6f7; border-left:4px solid var(--red); border-radius:8px; padding:8px 12px; margin:10px 0 4px; font-size:15px; }
+  .k { display:inline-block; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:0 6px; font-weight:600; font-size:.95em; white-space:nowrap; }
+  .y { color:var(--green); font-weight:700; } .n { color:var(--red); font-weight:700; } .m { color:#b45309; font-weight:700; }
+  .nix { text-align:center; color:var(--muted); padding:20px; }
+  .fuss { color:var(--muted); font-size:14px; margin-top:28px; text-align:center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1><a href="./"><img src="icons/ball.svg" alt="" class="logo">Wiesel<span>+</span>&nbsp;Help</a></h1><span class="kn"><a class="zur" href="hilfe.html" lang="de" hreflang="de">DE</a><a class="zur" href="./">‹ App</a></span></div>
+</header>
+<main>
+  <div class="intro">
+    <p><b>WieselPlus</b> is the team app of the Weddinger Wiesel: events, replies, squad, team fund, tasks and stats – for every team in the club.</p>
+    <p>Tap a question to open the answer, or search for a keyword.</p>
+    <p>Prefer a quick walkthrough? In the app: menu (your name, top right) → <b>Help</b> → <b>App tour</b>.</p>
+    <input class="suche" id="suche" type="search" placeholder="Search, e.g. holiday, fund, iPhone …" aria-label="Search the help">
+    <div class="teil"><a href="#alle">For everyone</a><a href="#trainer" class="tr">For coaches</a></div>
+  </div>
+
+  <h2 class="kap day" id="alle">For everyone</h2>
+
+  <details class="h"><summary>How do I get into my team?</summary><div>
+    <p>There are two ways:</p>
+    <ol>
+      <li><b>With an invite link:</b> your coach sends you a link (e.g. via WhatsApp). Open it, sign in, enter your name (and your jersey number if you like) – done, you are in the squad.</li>
+      <li><b>Without a link:</b> your coach adds you to the squad with your e-mail address. You then get an <b>invitation e-mail</b> from noreply@wieselplus.de. Tap “Sign in now” there (or open <a href="./">app.wieselplus.de</a>) and sign in with <b>exactly this e-mail address</b>.</li>
+    </ol>
+    <p>You can sign in <b>with Google</b> or <b>with e-mail and password</b> (<span class="k">Create account</span>). With e-mail you get a confirmation link once – only then can you continue. Check your spam folder if needed.</p>
+    <p>Your account works on all your devices: phone, tablet and computer.</p>
+    <div class="tipp">Forgot your password? Tap <span class="k">Forgot password</span> on the sign-in page and you get an e-mail to reset it.</div>
+  </div></details>
+
+  <details class="h"><summary>Put WieselPlus on your phone as an app</summary><div>
+    <p>You don’t need the App Store. You simply add the page to your home screen, and from then on it starts like a normal app.</p>
+    <p><b>iPhone / iPad (Safari):</b></p>
+    <ol><li>Open the page in <b>Safari</b>.</li><li>Tap the <b>share icon</b> at the bottom (square with an arrow).</li><li>Choose <span class="k">Add to Home Screen</span> and confirm.</li></ol>
+    <p><b>Android (Chrome):</b></p>
+    <ol><li>Tap <b>⋮</b> at the top right.</li><li>Choose <span class="k">Install app</span> or <span class="k">Add to home screen</span>.</li></ol>
+    <p>The same instructions are in the app under <span class="k">Menu</span> → <span class="k">Install as app</span>.</p>
+    <div class="tipp">On iPhone you need the installed app to receive notifications.</div>
+  </div></details>
+
+  <details class="h"><summary>How is the app organised?</summary><div>
+    <ul>
+      <li><b>My teams</b> (start page): all your teams and one combined list of the events in the next three weeks. You can reply right there. If you are in just one team, you land in it directly.</li>
+      <li><b>Tab bar at the bottom:</b> <span class="k">Events</span>, <span class="k">Squad</span>, <span class="k">Club</span> (team fund, achievements, prizes, links) and <span class="k">Stats</span>.</li>
+      <li><b>Your name at the top right</b> opens the <b>menu</b>. Your name at the very top leads to <b>My profile</b>, below are My teams, Subscribe to calendar, Notifications, language (Deutsch/English), Install as app, and at the bottom <b>Help</b> (app tour and this guide) and Sign out.</li>
+      <li>The logo at the top left always takes you back to <b>My teams</b>.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Reply yes or no, add a comment</summary><div>
+    <ol>
+      <li>In the <span class="k">Events</span> tab every event has three buttons: <span class="y">✓ Yes</span>, <span class="m">? Maybe</span>, <span class="n">✗ No</span>. One tap is enough, it is saved right away.</li>
+      <li>With <span class="k">💬 Comment</span> you add a short note, e.g. “15 min late” or “sick”. Coaches and the team see the comment.</li>
+      <li>Tap the event itself to see all details: time, venue (with a map link) and who said yes, no or has not replied yet.</li>
+    </ol>
+    <p>The numbers on an event mean: <span class="y">✓</span> yes, <span class="m">?</span> maybe, <span class="n">✗</span> no, <b>–</b> no reply yet.</p>
+    <p>At the top you can filter: <span class="k">All</span>, <span class="k">Games</span>, <span class="k">Practice</span>, <span class="k">Extras</span> and <span class="k">Past</span>.</p>
+    <p><span class="k">List</span> / <span class="k">Calendar</span> switches to a month view. Colours show the type (red home game, grey away, green practice, purple extra), the symbol shows your reply (✓ yes, ? maybe, ✗ no, ! still open). Tap a day to see its events below and reply directly. The app remembers your choice of view.</p>
+    <div class="tipp">Please always reply, even with a no. Stats and attendance rates are based on your replies – coaches don’t tick off attendance.</div>
+  </div></details>
+
+  <details class="h"><summary>Why can’t I reply any more? (deadline, full spots)</summary><div>
+    <ul>
+      <li><b>Reply deadline passed:</b> coaches can set until when before an event you can reply yourself. After that the buttons are grey – tell your coach directly, they can still change your reply.</li>
+      <li><b>All spots taken:</b> some extras have a maximum number of participants. Once it is reached, <span class="y">✓ Yes</span> no longer works. If someone says no, a spot opens up again.</li>
+      <li><b>Event cancelled:</b> cancelled events are crossed out and need no reply.</li>
+      <li><b>No buttons at all?</b> Then your sign-in address is not linked to a player in the squad yet. Ask your coach to add your e-mail to your entry, or get an invite link.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>“Automatic yes” for practice</summary><div>
+    <p>If your coach has turned on the <b>default yes</b>, you start every practice on <span class="y">✓ Yes</span>, with “automatic yes” below it. You don’t need to do anything and you get no reminders for practices.</p>
+    <div class="tipp">If you can’t make it, <b>be sure to say no</b>. Otherwise the practice counts for your rate, streaks and badges as if you had been there.</div>
+  </div></details>
+
+  <details class="h"><summary>Vote for the MVP (player of the game / practice)</summary><div>
+    <p>If your team uses the MVP vote, you can vote for <b>24 hours</b> after a game (and, depending on the team, after a practice) on who was best. Everyone who said yes can vote.</p>
+    <ol><li>“Who was MVP …?” appears at the top of the events → <span class="k">Vote</span> (or tap the event).</li><li>Tap <span class="k">Pick</span> next to the person. You have one vote, and you can’t vote for yourself.</li></ol>
+    <p>Your vote is <b>secret</b>: nobody, not even a coach, can see in the app whom you voted for. After 24 hours the MVP is shown on the event, gets a badge (🏅 MVP or ⭐ Practice MVP) and counts as an MVP title in the stats. Coaches and staff can only be voted for if your team has set that up. With notifications on you get a message when the vote starts and when the MVP is decided.</p>
+  </div></details>
+
+  <details class="h"><summary>Say no for a whole period (e.g. holiday)</summary><div>
+    <ol>
+      <li>In the <span class="k">Events</span> tab tap <span class="k">Reply for a period</span>.</li>
+      <li>Pick <b>from</b> and <b>until</b>.</li>
+      <li>Under <b>Events</b> choose whether it applies to all events or only games, practices or extras.</li>
+      <li>Choose the <b>reply</b> (usually no) and optionally add a comment like “holiday”.</li>
+      <li><span class="k">Take it</span> – the app shows beforehand how many events are affected.</li>
+    </ol>
+    <p>This applies to all events already scheduled. You can change single events afterwards at any time.</p>
+  </div></details>
+
+  <details class="h"><summary>What kinds of events are there?</summary><div>
+    <ul>
+      <li><b>Games</b> (home/away) come automatically from basketball-bund.net and are updated daily, including venue and result.</li>
+      <li><b>Practices</b> come automatically from the club website. The coach adds extra practices and cancellations.</li>
+      <li><b>Extras</b> are the team’s own events, e.g. team night or tournament – sometimes as a series, with a reply deadline or limited spots. A 🔒 means: only for certain people.</li>
+      <li><b>Table official</b> duties of your team come automatically from the club’s schedule portal.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Tasks (e.g. washing the jerseys)</summary><div>
+    <ul>
+      <li>If you have a task, it is shown at the top of the <span class="k">Events</span> tab under <b>Your tasks</b> and on the event itself.</li>
+      <li>When it is done: tap <span class="k">✓ done</span> (or tick it in the event).</li>
+      <li>You can take open tasks on an event with <span class="k">Take it</span> and release them again with <span class="k">Give back</span>.</li>
+      <li>Tasks can also come from a fine (e.g. “pump up the balls” for being late).</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Team fund: what do I owe?</summary><div>
+    <ol>
+      <li>Open the <span class="k">Club</span> tab and tap <span class="k">Team fund</span> at the top. Your balance is shown there already.</li>
+      <li>At the top of the window is <b>your balance</b>: <span class="n">red = still open</span>, <span class="y">green = credit</span>.</li>
+      <li>Below: how to pay (if set), all your entries and the list of fines.</li>
+    </ol>
+    <p>Only you – and the coaches or treasurer – can see your account. The treasurer records payments once the money has arrived.</p>
+  </div></details>
+
+  <details class="h"><summary>Stats and attendance rate</summary><div>
+    <ul>
+      <li>In the <span class="k">Stats</span> tab you see how often who said yes. You can filter by period (e.g. last 4 weeks, whole season, custom), event type and person.</li>
+      <li>If your coach has set <b>rate rules</b> (e.g. “Eligible to play: at least 50 % of practices in the last 6 weeks”), you see your own rate at the top with ✓ or ✗.</li>
+      <li>What counts is saying yes. Maybe or no reply count as not there.</li>
+      <li>Coaches and staff are listed separately below the players in the table and don’t count towards “Ø yes”. They are listed separately in an event too.</li>
+      <li>If your team uses the MVP vote, you also see here who was <b>MVP</b> how often.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Squad: who is in the team, who practises how often?</summary><div>
+    <ul>
+      <li>The <span class="k">Squad</span> tab lists all members with number, role, position and birthday.</li>
+      <li>The <b>Practice</b> column shows the practice rate of the last 4 weeks. The arrow shows the trend compared with the 4 weeks before, the small bars the last 8 weeks.</li>
+      <li>You also see each player’s badges and, from 3 practices in a row, a 🔥 with a number.</li>
+      <li>E-mail addresses are not shown in the list.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Achievements, badges and prizes</summary><div>
+    <ul>
+      <li>In the <span class="k">Club</span> tab you find your badges (e.g. 🔥 5 practices in a row, 🏀 10 practices) and your current streak.</li>
+      <li>If a coach is in the squad, there is 🛋️ <b>Coach working from home</b>: you came to practice more often this season than a coach. With several coaches there is 📋 <b>Interim coach</b> if you came more often than all of them.</li>
+      <li>There you also find team achievements, the longest streaks in the team and <b>prizes</b> the coach has set. Once you reach a prize, the coach awards it – sometimes with a credit in the team fund.</li>
+      <li>From 3 practices in a row, a 🔥 with a number appears next to your name in the squad.</li>
+      <li>There are also links to the club schedule, the team page and the club website.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Turn on notifications (reminders)</summary><div>
+    <ol>
+      <li>Tap your name at the top right → <span class="k">Notifications</span>.</li>
+      <li>Choose what you want to get: a reminder if you haven’t replied before an event · event cancelled · a task was assigned to you · MVP vote starts and MVP decided. Below that you choose for which events: games, practice, table official (tasks always come).</li>
+      <li>Tap <span class="k">Turn on notifications</span> and confirm your phone’s prompt with <b>Allow</b>.</li>
+    </ol>
+    <p>This applies per device, but for all your teams. Turn it on once on every device where you want messages. Cancellations and new tasks arrive right away, reminders at the time your coach has set.</p>
+    <div class="tipp"><b>iPhone:</b> notifications only work in the <b>installed app</b> (see “Put WieselPlus on your phone as an app”) and from iOS 16.4. Install first, then turn them on from inside the app.</div>
+    <p>Nothing arrives? Check in your phone settings whether notifications are allowed for WieselPlus or the browser.</p>
+  </div></details>
+
+  <details class="h"><summary>Events in your own calendar (calendar subscription)</summary><div>
+    <ol>
+      <li>In the team, tap your name at the top right → <span class="k">Subscribe to calendar</span>.</li>
+      <li>Set the ticks, then tap <span class="k">Subscribe to calendar</span> (iPhone/Outlook) – or for Google Calendar tap <span class="k">Copy address</span> and paste it there under “Other calendars → From URL”.</li>
+    </ol>
+    <p>The ticks decide what is included: games, practice, table official, in any combination. For a different selection subscribe again and delete the old subscription. The calendar updates itself (usually every few hours). <b>Not</b> included are extras, replies and cancelled practices – you only see those in the app.</p>
+  </div></details>
+
+  <details class="h"><summary>My profile, language, delete account</summary><div>
+    <ul>
+      <li><span class="k">Menu</span> → <span class="k">My profile</span>: name, jersey number, position, birthday (day and month only – the team then sees 🎂) and profile picture. This applies in all your teams.</li>
+      <li>There you can also choose a <b>banner</b>, e.g. a progress bar for a badge you are chasing.</li>
+      <li><span class="k">Menu</span> → <span class="k">English</span> switches the app to English (and back with <span class="k">Deutsch</span>).</li>
+      <li><span class="k">Delete account</span> (at the bottom of the profile) removes you from all teams and deletes your login.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>I can’t see my team – what now?</summary><div>
+    <ul>
+      <li>Usually you signed in with a different e-mail address than the one in the squad (e.g. Google account instead of work address). Sign out and sign in with the right address – or ask the coach to change the address in the squad.</li>
+      <li>Easiest way: ask your coach for an <b>invite link</b>.</li>
+      <li>You only see teams whose squad you are in. That is on purpose and protects the others’ data.</li>
+    </ul>
+  </div></details>
+
+  <h2 class="kap day" id="trainer">For coaches</h2>
+  <p class="hint kap-info">Coaches have extra buttons in their team: the <b>+</b> at the bottom right of the events, <span class="k">Manage</span> and editing in the squad.</p>
+
+  <details class="h"><summary>Roles: admin, coach, treasurer, member</summary><div>
+    <ul>
+      <li><b>Member:</b> sees their team, replies for themselves, sees their own fund account.</li>
+      <li><b>Coach:</b> in the squad with e-mail and the tick <span class="k">may edit the team (coach rights)</span>. Can change everything in their own team and reply for everyone.</li>
+      <li><b>Treasurer:</b> tick <span class="k">manages the team fund</span> – sees and books all accounts without otherwise being a coach.</li>
+      <li><b>Admin:</b> sees and edits all teams of the club (menu → <span class="k">Manage admins</span>).</li>
+    </ul>
+    <p>Only coaches and admins see e-mail addresses, and only when editing a squad entry. If you are a coach but not in the squad yourself, tap <span class="k">Add me to the squad</span> on the events, otherwise you have no reply buttons of your own.</p>
+  </div></details>
+
+  <details class="h"><summary>Invite players (invite link and e-mail)</summary><div>
+    <ol>
+      <li><span class="k">Squad</span> tab → <span class="k">Invite link</span>.</li>
+      <li>Create a link that is <span class="k">valid 7 days</span> or <span class="k">valid 30 days</span>.</li>
+      <li><span class="k">Copy link</span> or <span class="k">Share via WhatsApp</span> – e.g. in the team group.</li>
+    </ol>
+    <p>Whoever opens the link signs in, enters their name and is in the squad as a player. The link <b>never</b> gives coach rights. A new link replaces the old one; anyone already in stays in.</p>
+    <p><b>Invite by e-mail:</b> when you add someone to the squad with an e-mail address, the tick <span class="k">Send an invitation e-mail to this address</span> is set. The e-mail goes out right away from noreply@wieselplus.de. In it, the person taps <span class="k">Set password</span>, sets a password and is in the team right away (or signs in with Google). Anyone who becomes coach, treasurer or admin also gets an e-mail and a push message. People who already have a WieselPlus account get none. On the member you can see whether it was sent and <span class="k">send again</span> after a day (at most 5 times). For everyone already in the squad with an e-mail there is the button <span class="k">Send invitations</span> in the squad.</p>
+    <p><b>Invite a co-coach:</b> in the same window, <span class="k">Create coach link</span>. It is valid for 48 hours and for <b>one</b> person only.</p>
+  </div></details>
+
+  <details class="h"><summary>Maintain the squad</summary><div>
+    <ol>
+      <li><span class="k">Squad</span> tab → <span class="k">+ Member</span>, or tap a name to edit.</li>
+      <li>Enter name, jersey number, role (player, coach, assistant coach, staff) and optionally the <b>login e-mail</b>.</li>
+      <li>Set the ticks for coach rights or treasurer if needed.</li>
+    </ol>
+    <ul>
+      <li><b>Without e-mail</b> (e.g. children): the person is in the squad and you reply for them.</li>
+      <li><b>Not invited by e-mail yet:</b> above the list you see who has an e-mail address but has not received an invitation e-mail. <span class="k">Send invitations</span> sends them to everyone at once. Anyone who has signed in before gets none.</li>
+      <li>Set <b>inactive</b> when someone takes a break: they no longer show in lists, the stats stay.</li>
+      <li><b>Remove from squad</b> takes away access immediately. Past replies stay saved.</li>
+      <li>You can also give a person a <b>personal banner</b> (text or progress bar) that only they see at the top of the events.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Reply for players</summary><div>
+    <ul>
+      <li>Tap an event → next to every name there is a selection (yes, maybe, no, no reply). This also works after the deadline.</li>
+      <li><span class="k">Reply for a period</span> has an extra field <b>For</b> for coaches: this way you enter a player’s holiday in one go.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Practices: times, extra practice, cancellation</summary><div>
+    <ul>
+      <li><b>Regular practice times</b> come automatically every day from the club website (maintained in the control panel). If something changes there, it is in the app the next day.</li>
+      <li><b>More weekly practices:</b> <span class="k">Manage</span> → <span class="k">Practice times</span> → weekday, venue, time and optionally “valid from/until”.</li>
+      <li><b>One-off extra practice:</b> <span class="k">+</span> → <span class="k">Extra practice</span>. Counts like a normal practice.</li>
+      <li><b>Practice cancelled:</b> tap the event → <span class="k">Cancel practice</span>, or <span class="k">+</span> → <span class="k">Cancel a practice</span> (list of the next 6 weeks). Everyone with notifications on gets a message. Undo with <span class="k">On after all</span>.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Create extra events (team night, tournament …)</summary><div>
+    <ol>
+      <li><span class="k">+</span> → <span class="k">Extra event</span> (or <span class="k">Manage</span> → <span class="k">Create extra event</span>).</li>
+      <li>Enter title, date, place and time.</li>
+      <li>Optional:
+        <ul>
+          <li><b>Repeat:</b> one-off, every week, every 2 weeks or every month – with “series ends on”.</li>
+          <li><b>Reply deadline:</b> until when players can reply themselves.</li>
+          <li><b>Max. participants:</b> after that the event is “full”.</li>
+          <li><b>Info:</b> free text, e.g. meeting point or what to bring.</li>
+          <li><b>Who is invited?</b> Everyone or only certain people. Only they see the event, can reply and count in the stats.</li>
+        </ul></li>
+      <li>Save.</li>
+    </ol>
+    <p>Later: tap the event → <span class="k">Edit</span> or <span class="k">Edit series</span> (applies to all dates of the series), <span class="k">Cancel this date</span> for a single day, or delete.</p>
+    <p>Deadline and maximum only apply to players – you can still enter anyone.</p>
+  </div></details>
+
+  <details class="h"><summary>Invitees for games, practices and table official duties</summary><div>
+    <p>You can also limit automatic events to certain people, e.g. the table official duty to three players or a game to the match-day squad.</p>
+    <ol><li>Tap the event → <span class="k">👥 Invitees</span>.</li><li>Select people and save.</li></ol>
+    <p>Only these people see the event, can reply, get reminders and count in the stats.</p>
+  </div></details>
+
+  <details class="h"><summary>Set the season start</summary><div>
+    <ol><li><span class="k">Manage</span> → <span class="k">Season start, replies &amp; deadlines</span>.</li><li>Pick the date under “Season start” and save.</li></ol>
+    <p>From this day on, attendance rate, stats “whole season”, badges, streaks, prizes and the trend in the squad are counted. Without your own setting, 18 August applies. For the next season you set the new date.</p>
+  </div></details>
+
+  <details class="h"><summary>Default yes and reply deadlines for the whole team</summary><div>
+    <p><b>Default yes:</b> <span class="k">Manage</span> → <span class="k">Season start, replies &amp; deadlines</span> → tick “Default yes for practice”. From today, practices without a reply count as yes; anyone who can’t come says no. There are then no reminders for practices.</p>
+    <div class="tipp">Rate, streaks, badges and prizes then count every practice without a no as “there”. So they are only accurate if people reliably say no. Past practices don’t change, even if you switch the option off again. In your event view these people show “automatic”.</div>
+    <p><b>Reply deadlines:</b></p>
+    <ol><li><span class="k">Manage</span> → <span class="k">Season start, replies &amp; deadlines</span>.</li><li>Choose separately for practices and games when replies close: a fixed time before (1 hour to 1 week), <b>on a weekday before</b> with a time (e.g. Tuesday 22:00: for a game on Saturday that is the Tuesday of the same week) or, for games, <b>until the start of the last, second-to-last or third-to-last practice before</b>.</li></ol>
+    <p>The practice rule uses your real practice times (from the club website plus extra practices); cancelled ones don’t count. If there aren’t enough practices in the 4 weeks before the event, there is no deadline.</p>
+    <p>After that only coaches can change replies. For extras you set the deadline on the extra itself.</p>
+  </div></details>
+
+  <details class="h"><summary>Turn on the MVP vote</summary><div>
+    <ol><li><span class="k">Manage</span> → <span class="k">MVP vote</span>.</li><li>Tick “vote after games” and/or “vote after practices”, save.</li><li>Optional: <span class="k">Coaches and staff can be voted for too</span>. Without the tick only players can become MVP.</li></ol>
+    <p>The vote starts at the end of the event (for games 2 hours after the start) and runs for 24 hours. Everyone who said yes has one secret vote. A tie gives several MVPs.</p>
+    <p>The winner is shown on the event, automatically gets the badge 🏅 MVP or ⭐ Practice MVP (changeable under <span class="k">Edit badges</span>, e.g. “3× MVP”) and is listed under <span class="k">Stats</span> → <b>MVP titles</b>. Under <span class="k">Prizes</span> you can pick “MVP titles in games/practices” as a condition. Push messages (start, result) only go to those who said yes and can be switched off under <span class="k">Team notifications</span>.</p>
+  </div></details>
+
+  <details class="h"><summary>Assign tasks and duties</summary><div>
+    <p><b>Recurring duties</b> (e.g. “wash jerseys” at every home game):</p>
+    <ol>
+      <li><span class="k">Manage</span> → <span class="k">Tasks &amp; duties</span>.</li>
+      <li>Enter the task, “for” (all games, home games, away games, practices, table official duties, extras, all events) and people per event → <span class="k">Add</span>.</li>
+      <li>Players sign up on the event themselves – or you tap <span class="k">Rotate</span>: the next 10 events are filled in turn, skipping anyone who said no.</li>
+    </ol>
+    <p><b>Table official:</b> every table official duty of your team (comes automatically from the schedule portal) automatically has the task “Table official” with 3 spots. Under <span class="k">Tasks &amp; duties</span> you can switch it off with ✕. Whoever is signed up sees the duty at the top under “Your tasks”.</p>
+    <p><b>Sign-up deadline:</b> under <span class="k">Manage</span> → <span class="k">Season start, replies &amp; deadlines</span> → “Sign up until” you set until when players can sign up for tasks or drop out themselves (same choices as for reply deadlines, e.g. 3 days before). After that only coaches assign. If spots are still open, all coaches of the team get a push message (can be switched off under <span class="k">Team notifications</span>).</p>
+    <p><b>Single task:</b> <span class="k">+</span> → <span class="k">Task</span>. Either for a specific event or without an event with a deadline, assigned directly to a person or open.</p>
+    <p>On the event itself you can assign tasks, tick them as done or add a task just for this event. The person gets a notification.</p>
+  </div></details>
+
+  <details class="h"><summary>Run the team fund</summary><div>
+    <p>Coaches and the treasurer open all accounts, the total paid in and what is still open under <span class="k">Club</span> → <span class="k">Team fund</span>.</p>
+    <ul>
+      <li><span class="k">＋ Add entry</span>: person, type, amount, date and text. Types: <b>fee</b>, <b>fine</b>, <b>other</b> (= the person owes something), <b>payment</b> and <b>credit</b> (= the person has paid or receives something).</li>
+      <li><span class="k">Fee for everyone</span>: book a fee (e.g. monthly) for all selected people at once.</li>
+      <li><span class="k">Fines</span>: create fines with an amount, optionally with a <b>follow-up task</b> (e.g. “pump up the balls” at the next practice). There you also set the standard fee and the <b>payment info</b> (PayPal, bank details) for everyone.</li>
+      <li>Tap a name to see their account with all entries. Delete wrong entries with ✕.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Set attendance rate rules</summary><div>
+    <ol>
+      <li><span class="k">Stats</span> tab → at “Attendance rate” tap <span class="k">Rules</span>.</li>
+      <li>Name (e.g. “Eligible to play”), whether only practices or all events count, and the <b>long-term</b> condition (e.g. at least 50 % of the last 6 weeks).</li>
+      <li>Optionally a <b>short-term</b> condition that must also be met (e.g. at least once in the last week).</li>
+    </ol>
+    <p>You then see a table of all players with ✓/✗; every player only sees their own rate. Anyone not meeting a rule gets a note on the events.</p>
+  </div></details>
+
+  <details class="h"><summary>Badges, team goals and prizes</summary><div>
+    <ul>
+      <li><span class="k">Club</span> tab → <span class="k">Edit badges</span>: change or switch off the standard badges or create your own (symbol, name, condition, target). There you also choose the <b>team banner</b> that everyone sees at the top of the events.</li>
+      <li><span class="k">+ Manual badge</span> (e.g. “MVP of the game”): you award it yourself with + and −.</li>
+      <li><span class="k">+ Team goal</span>: a goal for the whole team, e.g. practice rate or wins in a row.</li>
+      <li><b>Prizes</b> → <span class="k">Set</span>: e.g. “crate of water for 10 practices in a row”, optionally with a credit in the team fund. Whoever has reached it is listed below – <span class="k">Award</span> hands it out and books the credit.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Set up team notifications</summary><div>
+    <ol>
+      <li><span class="k">Manage</span> → <span class="k">Team notifications</span>.</li>
+      <li>When reminders go out: one or two reminders, e.g. 24 and 3 hours before – only to everyone who hasn’t replied yet.</li>
+      <li><b>Too few yeses:</b> a minimum for practice and game and when it is checked (e.g. 6 yeses, 24 hours before). If there are fewer, the coaches get a message. Coaches and staff don’t count, 0 = off.</li>
+      <li>Optional custom texts. Placeholders: {team} {termin} {wann} {aufgabe} {grund} {mvp}, for coach messages also {wer} {anzahl} {mindest}. A preview shows how it looks.</li>
+    </ol>
+    <p>Everyone decides which messages they get under <span class="k">Menu</span> → <span class="k">Notifications</span>. Cancellations, tasks and replies go out right away; reminders and checks run every 10 minutes.</p>
+  </div></details>
+
+  <details class="h"><summary>Notifications for coaches (no’s, too few yeses)</summary><div>
+    <p>As a coach you have your own section <b>As a coach</b> under <span class="k">Menu</span> → <span class="k">Notifications</span>. Each coach sets this for themselves:</p>
+    <ul>
+      <li><b>Last-minute “no”</b> – someone says no less than 24 hours before.</li>
+      <li><b>Extra event is full</b> – the limit is reached.</li>
+      <li><b>Too few yeses</b> before a game or practice (limit under “Team notifications”).</li>
+      <li><b>Every yes and no</b> – bundled hourly per event. Off by default.</li>
+      <li><b>Duties still open after the sign-up deadline</b>.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Moving data from SpielerPlus (import)</summary><div>
+    <p>SpielerPlus has no export of members, replies or team fund. You can bring over the squad and your own events:</p>
+    <ol>
+      <li><span class="k">Manage</span> → <span class="k">Import &amp; Export</span> → <span class="k">Import members</span>: choose an Excel file (.xlsx) or CSV, or paste a list (e.g. select and copy the names from the SpielerPlus member list). Columns like name, number, e-mail, role and birthday are recognised. Anyone already in the squad is unticked.</li>
+      <li>Anyone with an e-mail can sign in with it right away. Grant coach rights afterwards in the squad.</li>
+      <li><span class="k">Import events</span>: in SpielerPlus copy the link under Team → Settings → <b>Calendar sync</b>, open it in the browser (replace <code>webcal://</code> with <code>https://</code>) and choose the downloaded .ics file here. The events are created as extras. Games and practices are unticked because WieselPlus knows them automatically.</li>
+    </ol>
+    <p>Calendar files from Google or Apple Calendar work the same way.</p>
+  </div></details>
+
+  <details class="h"><summary>Export and back up data (Excel, CSV, backup)</summary><div>
+    <ul>
+      <li><span class="k">Manage</span> → <span class="k">Import &amp; Export</span> → <span class="k">Export data</span>: choose a period, then <b>everything as Excel</b> (sheets squad, events &amp; replies, stats, team fund, entries) or single tables as CSV.</li>
+      <li>“Events &amp; replies” has one column per person with yes, no or maybe plus comment.</li>
+      <li>Team fund and entries are only included for coaches and the treasurer.</li>
+      <li><span class="k">Full backup</span>: all team data as a JSON file (squad, access, replies, extras, team fund, tasks …). Good for your own archive at the end of the season.</li>
+    </ul>
+    <p>The files contain personal data. Please share them only within the team.</p>
+  </div></details>
+
+  <details class="h"><summary>Games, table officials and links for coaches</summary><div>
+    <ul>
+      <li>Games, venues, results and table official assignments come automatically – you don’t need to enter anything. For your own home games you see the table official crew including their coach in the event.</li>
+      <li>Home games have the <span class="k">SR-Quittung</span> (referee receipt) button in the event.</li>
+      <li>The <span class="k">Club</span> tab also has the links to SR-Quittung and Assistr.</li>
+    </ul>
+  </div></details>
+
+  <div class="nix" id="nix" hidden>Nothing found. Try another word.</div>
+  <p class="fuss">Question not answered? Ask your coach. · <a href="./">To the app</a></p>
+</main>
+<script>
+  // Keyword search: hides non-matching questions and opens matches
+  const feld = document.getElementById('suche'), alle = [...document.querySelectorAll('details.h')];
+  feld.addEventListener('input', () => {
+    const q = feld.value.trim().toLowerCase();
+    let n = 0;
+    for (const d of alle) { const ok = !q || d.textContent.toLowerCase().includes(q); d.hidden = !ok; d.open = !!q && ok; if (ok) n++; }
+    document.querySelectorAll('h2.kap, .kap-info').forEach(h => h.hidden = !!q);
+    document.getElementById('nix').hidden = n > 0;
+  });
+  // #anker öffnet die passende Frage
+  // Sprung zu einer Frage (#…) bzw. Sprachwechsel mit Anker
+  document.querySelector('a[hreflang]').addEventListener('click', e => { e.currentTarget.href += location.hash; });
+  if (location.hash) { const z = document.querySelector(location.hash); if (z?.tagName === 'DETAILS') z.open = true; }
+</script>
+</body>
+</html>

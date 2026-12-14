@@ -19,6 +19,8 @@
   h2.kap, details.h { scroll-margin-top:70px; }
   main { max-width:760px; line-height:1.5; font-size:16px; }
   header h1 a { color:#fff; text-decoration:none; display:flex; align-items:center; }
+  .kn { display:flex; gap:6px; flex:none; }
+  header h1 { font-size:19px; min-width:0; }
   .zur { color:#fff; background:rgba(255,255,255,.08); border-radius:999px; padding:8px 14px; text-decoration:none; font-weight:600; font-size:14px; white-space:nowrap; }
   .intro { background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); padding:16px 18px; margin:6px 0 14px; }
   .intro p { margin:6px 0; }
@@ -45,13 +47,13 @@
 </head>
 <body>
 <header>
-  <div class="top"><h1><a href="./"><img src="icons/ball.svg" alt="" class="logo">Wiesel<span>+</span>&nbsp;Hilfe</a></h1><a class="zur" href="./">‹ Zur App</a></div>
+  <div class="top"><h1><a href="./"><img src="icons/ball.svg" alt="" class="logo">Wiesel<span>+</span>&nbsp;Hilfe</a></h1><span class="kn"><a class="zur" href="hilfe-en.html" lang="en" hreflang="en">EN</a><a class="zur" href="./">‹ App</a></span></div>
 </header>
 <main>
   <div class="intro">
     <p><b>WieselPlus</b> ist die Team-App der Weddinger Wiesel: Termine, Zu- und Absagen, Kader, Mannschaftskasse, Aufgaben und Statistik – für jedes Team des Vereins.</p>
     <p>Tippe auf eine Frage, um die Antwort aufzuklappen. Oder such direkt nach einem Stichwort.</p>
-    <p>Lieber einmal kurz gezeigt bekommen? In der App: Menü (oben rechts dein Name) → <b>Hilfe &amp; Anleitung</b> → <b>Tour durch die App</b>.</p>
+    <p>Lieber einmal kurz gezeigt bekommen? In der App: Menü (oben rechts dein Name) → <b>Hilfe</b> → <b>Tour durch die App</b>.</p>
     <input class="suche" id="suche" type="search" placeholder="Suchen, z. B. Urlaub, Kasse, iPhone …" aria-label="Hilfe durchsuchen">
     <div class="teil"><a href="#alle">Für alle</a><a href="#trainer" class="tr">Für Trainer</a></div>
   </div>
@@ -83,7 +85,7 @@
     <ul>
       <li><b>Meine Teams</b> (Startseite): alle deine Teams und eine gemeinsame Liste der Termine der nächsten drei Wochen. Hier kannst du direkt zu- oder absagen. Bist du nur in einem Team, landest du gleich dort.</li>
       <li><b>Unten die Tab-Leiste:</b> <span class="k">Termine</span>, <span class="k">Kader</span>, <span class="k">Verein</span> (Mannschaftskasse, Erfolge, Preise, Links) und <span class="k">Statistik</span>.</li>
-      <li><b>Oben rechts dein Name</b> öffnet das <b>Menü</b>: Mein Profil, Meine Teams, Benachrichtigungen, Kalender abonnieren, Als App installieren, Sprache (Deutsch/English), Hilfe &amp; Anleitung (mit der Tour durch die App) und Abmelden.</li>
+      <li><b>Oben rechts dein Name</b> öffnet das <b>Menü</b>. Ganz oben dein Name führt zu <b>Mein Profil</b>, darunter Meine Teams, Kalender abonnieren, Benachrichtigungen, Sprache (Deutsch/English), Als App installieren und unten <b>Hilfe</b> (Tour durch die App und diese Anleitung) und Abmelden.</li>
       <li>Das Logo oben links bringt dich immer zurück zu <b>Meine Teams</b>.</li>
     </ul>
   </div></details>
@@ -163,6 +165,17 @@
       <li>Im Tab <span class="k">Statistik</span> siehst du, wie oft wer zugesagt hat. Filtern kannst du nach Zeitraum (z. B. letzte 4 Wochen, ganze Saison, frei wählen), Termin-Art und Person.</li>
       <li>Hat dein Trainer <b>Quoten-Regeln</b> festgelegt (z. B. „Spielberechtigung: mind. 50 % der Trainings der letzten 6 Wochen“), siehst du oben deine eigene Quote mit ✓ oder ✗.</li>
       <li>Gezählt wird, wer zugesagt hat. Vielleicht oder keine Antwort zählen als nicht da.</li>
+      <li>Trainer und Betreuer stehen in der Tabelle getrennt unter den Spielern und zählen bei „Ø Zusagen“ nicht mit. Auch im Termin werden sie extra aufgeführt.</li>
+      <li>Hat dein Team die MVP-Abstimmung, steht hier auch, wer wie oft <b>MVP</b> war.</li>
+    </ul>
+  </div></details>
+
+  <details class="h"><summary>Kader: Wer ist im Team, wer trainiert wie oft?</summary><div>
+    <ul>
+      <li>Im Tab <span class="k">Kader</span> stehen alle Mitglieder mit Nummer, Rolle, Position und Geburtstag.</li>
+      <li>Die Spalte <b>Training</b> zeigt die Trainingsquote der letzten 4 Wochen. Der Pfeil zeigt den Trend gegenüber den 4 Wochen davor, die kleinen Balken die letzten 8 Wochen.</li>
+      <li>Dazu siehst du die Abzeichen jedes Spielers und ab 3 Trainings in Folge eine 🔥 mit Zahl.</li>
+      <li>E-Mail-Adressen stehen nicht in der Liste.</li>
     </ul>
   </div></details>
 
@@ -179,10 +192,10 @@
   <details class="h"><summary>Benachrichtigungen (Erinnerungen) einschalten</summary><div>
     <ol>
       <li>Oben rechts auf deinen Namen → <span class="k">Benachrichtigungen</span>.</li>
-      <li>Auswählen, was du bekommen willst: Erinnerung, wenn du vor einem Termin noch nicht geantwortet hast · Termin fällt aus · dir wurde eine Aufgabe zugeteilt. Darunter wählst du, für welche Termine: Spiele, Training, Kampfgericht (Aufgaben kommen immer).</li>
+      <li>Auswählen, was du bekommen willst: Erinnerung, wenn du vor einem Termin noch nicht geantwortet hast · Termin fällt aus · dir wurde eine Aufgabe zugeteilt · MVP-Abstimmung startet und MVP steht fest. Darunter wählst du, für welche Termine: Spiele, Training, Kampfgericht (Aufgaben kommen immer).</li>
       <li><span class="k">Benachrichtigungen aktivieren</span> tippen und die Nachfrage des Handys mit <b>Erlauben</b> bestätigen.</li>
     </ol>
-    <p>Das gilt pro Gerät, aber für alle deine Teams. Auf jedem Gerät, auf dem du Nachrichten willst, einmal einschalten.</p>
+    <p>Das gilt pro Gerät, aber für alle deine Teams. Auf jedem Gerät, auf dem du Nachrichten willst, einmal einschalten. Ausfälle und neue Aufgaben kommen sofort, Erinnerungen zu dem Zeitpunkt, den dein Trainer eingestellt hat.</p>
     <div class="tipp"><b>iPhone:</b> Benachrichtigungen funktionieren nur in der <b>installierten App</b> (siehe „WieselPlus als App aufs Handy legen“) und ab iOS 16.4. Erst installieren, dann aus der App heraus einschalten.</div>
     <p>Kommt nichts an? Prüfe in den Handy-Einstellungen, ob Mitteilungen für WieselPlus bzw. den Browser erlaubt sind.</p>
   </div></details>
@@ -244,6 +257,7 @@
     </ol>
     <ul>
       <li><b>Ohne E-Mail</b> (z. B. Kinder): Die Person steht im Kader, du sagst für sie zu oder ab.</li>
+      <li><b>Noch nicht per Mail eingeladen:</b> Über der Liste steht, wer eine E-Mail-Adresse hat, aber noch keine Einladungsmail bekommen hat. Mit <span class="k">Einladungen schicken</span> gehen sie an alle auf einmal raus. Wer sich schon einmal angemeldet hat, bekommt keine.</li>
       <li><b>Inaktiv</b> setzen, wenn jemand pausiert: taucht nicht mehr in Listen auf, die Statistik bleibt.</li>
       <li><b>Aus dem Kader entfernen</b> nimmt sofort den Zugang. Bisherige Antworten bleiben gespeichert.</li>
       <li>Du kannst einer Person auch einen <b>persönlichen Banner</b> geben (Text oder Erfolgsbalken), den nur sie oben bei den Terminen sieht.</li>
@@ -305,7 +319,7 @@
   </div></details>
 
   <details class="h"><summary>MVP-Abstimmung einschalten</summary><div>
-    <ol><li><span class="k">Verwalten</span> → <span class="k">MVP-Abstimmung</span>.</li><li>„nach Spielen abstimmen“ und/oder „nach Trainings abstimmen“ anhaken, speichern.</li></ol>
+    <ol><li><span class="k">Verwalten</span> → <span class="k">MVP-Abstimmung</span>.</li><li>„nach Spielen abstimmen“ und/oder „nach Trainings abstimmen“ anhaken, speichern.</li><li>Optional: <span class="k">Trainer und Betreuer stehen mit zur Wahl</span>. Ohne den Haken können nur Spieler MVP werden.</li></ol>
     <p>Die Abstimmung startet am Ende des Termins (bei Spielen 2 Stunden nach Beginn) und läuft 24 Stunden. Alle, die zugesagt hatten, haben je eine geheime Stimme. Bei Gleichstand gibt es mehrere MVPs.</p>
     <p>Der Gewinner steht am Termin, bekommt automatisch das Abzeichen 🏅 MVP bzw. ⭐ Trainings-MVP (unter <span class="k">Abzeichen anpassen</span> änderbar, z. B. „3× MVP“) und steht unter <span class="k">Statistik</span> → <b>MVP-Titel</b>. Unter <span class="k">Preise</span> kannst du „MVP-Titel bei Spielen/Trainings“ als Bedingung wählen. Push-Nachrichten (Start, Ergebnis) gehen nur an die, die zugesagt hatten, und lassen sich unter <span class="k">Benachrichtigungen fürs Team</span> abschalten.</p>
   </div></details>
@@ -354,11 +368,22 @@
   <details class="h"><summary>Benachrichtigungen fürs Team einstellen</summary><div>
     <ol>
       <li><span class="k">Verwalten</span> → <span class="k">Benachrichtigungen fürs Team</span>.</li>
-      <li>Arten an- oder ausschalten (Erinnerung, Ausfall, Aufgabe).</li>
       <li>Wann erinnert wird: eine oder zwei Erinnerungen, z. B. 24 und 3 Stunden vorher – nur an alle, die noch nicht geantwortet haben.</li>
-      <li>Optional eigene Texte. Platzhalter: {team} {termin} {wann} {aufgabe} {grund}. Eine Vorschau zeigt, wie es aussieht.</li>
+      <li><b>Zu wenige Zusagen:</b> für Training und Spiel je eine Mindestzahl und wann geprüft wird (z. B. 6 Zusagen, 24 Std. vorher). Sind es weniger, bekommen die Trainer eine Nachricht. Trainer und Betreuer zählen nicht mit, 0 = aus.</li>
+      <li>Optional eigene Texte. Platzhalter: {team} {termin} {wann} {aufgabe} {grund} {mvp}, bei Trainer-Nachrichten auch {wer} {anzahl} {mindest}. Eine Vorschau zeigt, wie es aussieht.</li>
     </ol>
-    <p>Jede Person kann einzelne Arten zusätzlich für sich abschalten. Nachrichten gehen etwa stündlich zwischen 6 und 23 Uhr raus.</p>
+    <p>Welche Nachrichten jemand bekommt, entscheidet jede Person selbst unter <span class="k">Menü</span> → <span class="k">Benachrichtigungen</span>. Ausfälle, Aufgaben und Antworten gehen sofort raus, Erinnerungen und Prüfungen laufen alle 10 Minuten.</p>
+  </div></details>
+
+  <details class="h"><summary>Benachrichtigungen für Trainer (Absagen, zu wenige Zusagen)</summary><div>
+    <p>Als Trainer hast du unter <span class="k">Menü</span> → <span class="k">Benachrichtigungen</span> einen eigenen Bereich <b>Als Trainer</b>. Das stellt jeder Trainer für sich ein:</p>
+    <ul>
+      <li><b>Kurzfristige Absage</b> – jemand sagt weniger als 24 Stunden vorher ab.</li>
+      <li><b>Extra-Termin ist voll</b> – die Höchstzahl ist erreicht.</li>
+      <li><b>Zu wenige Zusagen</b> vor Spiel oder Training (Grenze unter „Benachrichtigungen fürs Team“).</li>
+      <li><b>Jede Zu- und Absage</b> – stündlich gebündelt je Termin. Ist von Anfang an aus.</li>
+      <li><b>Dienste nach der Eintragefrist noch frei</b>.</li>
+    </ul>
   </div></details>
 
   <details class="h"><summary>Daten aus SpielerPlus übernehmen (Import)</summary><div>
@@ -403,6 +428,8 @@
     document.getElementById('nix').hidden = n > 0;
   });
   // #anker öffnet die passende Frage
+  // Sprung zu einer Frage (#…) bzw. Sprachwechsel mit Anker
+  document.querySelector('a[hreflang]').addEventListener('click', e => { e.currentTarget.href += location.hash; });
   if (location.hash) { const z = document.querySelector(location.hash); if (z?.tagName === 'DETAILS') z.open = true; }
 </script>
 </body>
