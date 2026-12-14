@@ -97,7 +97,7 @@ function mvpFenster(e) {
 const teams = JSON.parse(readFileSync(new URL('./docs/data/teams.json', import.meta.url))).teams;
 const kgListe = JSON.parse(readFileSync(new URL('./docs/data/kg.json', import.meta.url))).kg || {};
 const alleSpiele = process.env.SPIELE_DATEI ? JSON.parse(readFileSync(process.env.SPIELE_DATEI)).spiele : (await (await fetch(SPIELE)).json()).spiele;
-let gesendet = 0, fehler = 0;
+let gesendet = 0, fehler = 0, abgemeldet = 0;
 const zugCache = {};
 const laufStart = new Date(); // echte Zeit (nicht JETZT): Grenze für „Jede Zu-/Absage“
 const ms = x => x?.toMillis?.() ?? (x instanceof Date ? x.getTime() : null);
@@ -277,6 +277,7 @@ for (const team of teams) {
       url: a.evId ? url(a.evId) : `${BASIS}?team=${encodeURIComponent(team.slug)}#termine`, tag: d.id, still: erstLauf });
   });
   const offen = neu.filter(n => !log[n.key]);
+  let ohneGeraet = 0; // Meldungen an Personen ohne Gerät mit Push für dieses Team
   const merken = { ...merkenExtra };
   // Empfänger: Geräte, die diese Person in diesem Team als Ziel haben (max. 30 Werte je Abfrage)
   const ziele = [...new Set(offen.filter(n => !n.still).map(n => `${tid}:${n.mid}`))];
@@ -288,13 +289,15 @@ for (const team of teams) {
   for (const n of offen) {
     if (!n.ohneLog) merken[n.key] = heute;
     if (n.still) continue;
+    // Diagnose fürs Actions-Protokoll, falls die Meldung bei keinem Gerät ankommt (nur Mitglieds-IDs, keine Adressen: Repo ist öffentlich)
+    const grund = [], vorher = gesendet;
     for (const g of Object.values(geraete)) {
       if (!(g.ziele || []).includes(`${tid}:${n.mid}`) || g.weg) continue;
       // „Jede Zu-/Absage“ nur, wenn am Gerät eingeschaltet; alle anderen Arten, solange nicht ausgeschaltet
-      if (n.art === 'antworten' ? g.antworten !== true : g[n.art] === false) continue;
+      if (n.art === 'antworten' ? g.antworten !== true : g[n.art] === false) { grund.push(`am Gerät „${n.art}“ aus`); continue; }
       // persönliche Wahl je Terminart (Spiele/Training/Kampfgericht); Aufgaben und Trainer-Nachrichten kommen immer
-      if (n.art !== 'aufgaben' && !n.trainer && g[terminArt(n.e)] === false) continue;
-      if (await zugMid(tid, g.email) !== n.mid) continue; // Ziel muss zum echten Zugang passen
+      if (n.art !== 'aufgaben' && !n.trainer && g[terminArt(n.e)] === false) { grund.push(`am Gerät „${terminArt(n.e)}“ aus`); continue; }
+      if (await zugMid(tid, g.email) !== n.mid) { grund.push('Gerät passt nicht zum Kader-Zugang'); continue; } // Ziel muss zum echten Zugang passen
       const lang = g.sprache === 'en' ? 'en' : 'de';
       const vl = Object.fromEntries(Object.entries(n.v).map(([k, x]) => [k, x && typeof x === 'object' && !Array.isArray(x) ? x[lang] : x]));
       const txt = nachricht(n.vorlage || n.art, { ...vl, termin: terminName(n.e, lang), wann: n.v.wann ? (n.art === 'aufgaben' && !n.e ? (lang === 'de' ? 'bis ' : 'due ') : '') + wann(n.v.wann[0], n.v.wann[1], lang) : '' }, lang, pe.texte || {});
@@ -305,19 +308,24 @@ for (const team of teams) {
         gesendet++;
       } catch (err) {
         const c = err.code || err.errorInfo?.code || '';
-        if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(c)) { g.weg = true; await g.ref.delete().catch(() => {}); }
+        if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(c)) { g.weg = true; abgemeldet++; grund.push(`Gerät abgemeldet (${c})`); await g.ref.delete().catch(() => {}); }
         else { fehler++; console.warn(tid, n.key, c || err.message); }
       }
     }
+    if (gesendet === vorher) { if (grund.length) console.log(`${team.name}: ${n.key} nicht gesendet – ${[...new Set(grund)].join('; ')}`); else ohneGeraet++; }
   }
+  // Termin findet doch statt: Ausfall-Merker vergessen, damit eine erneute Absage wieder eine Push auslöst
+  const findetStatt = new Set(ts.filter(e => !e.abgesagt).map(e => e.id));
+  const wieder = Object.keys(log).filter(k => k.startsWith('a:') && findetStatt.has(k.slice(2, k.lastIndexOf(':'))));
+  for (const k of wieder) delete log[k];
   // Protokoll: neue Schlüssel dazu, alte (> 14 Tage) raus
   const grenze = plus(-14), alt = Object.entries(log).filter(([, d]) => d < grenze).map(([k]) => k);
-  if ((Object.keys(merken).length || alt.length || erstLauf || mitAntworten) && !TROCKEN) {
+  if ((Object.keys(merken).length || alt.length || wieder.length || erstLauf || mitAntworten) && !TROCKEN) {
     const upd = { k: { ...Object.fromEntries(Object.entries(log).filter(([, d]) => d >= grenze)), ...merken }, stand: FieldValue.serverTimestamp() };
     if (mitAntworten) upd.antwortenBis = Timestamp.fromDate(laufStart);
     await db.doc(`intern/pushlog-${tid}`).set(upd);
   }
-  if (offen.length) console.log(`${team.name}: ${offen.length} neue Meldungen${erstLauf ? ' (erster Lauf: Ausfälle/Aufgaben nur vorgemerkt)' : ''}`);
+  if (offen.length) console.log(`${team.name}: ${offen.length} neue Meldungen, davon ${ohneGeraet} an Personen ohne Push-Gerät${erstLauf ? ' (erster Lauf: Ausfälle/Aufgaben nur vorgemerkt)' : ''}`);
 }
 // Testlauf (Actions → „Run workflow“ mit test = true): Test-Nachricht an alle Geräte der Admins. Keine Adressen im Log (Repo ist öffentlich).
 if (process.env.TEST === 'true') {
@@ -330,5 +338,5 @@ if (process.env.TEST === 'true') {
   console.log(`Test: ${n} Admin-Geräte angeschrieben.`);
 }
 const anzahl = (await db.collection('push').count().get()).data().count;
-console.log(`Push fertig: ${gesendet} gesendet, ${fehler} Fehler, ${anzahl} Geräte angemeldet.`);
+console.log(`Push fertig: ${gesendet} gesendet, ${fehler} Fehler, ${abgemeldet} ungültige Geräte entfernt, ${anzahl} Geräte angemeldet.`);
 process.exit(0);
