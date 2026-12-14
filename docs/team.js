@@ -1392,7 +1392,7 @@ document.addEventListener('click', async ev => {
     if (a === 'pb-google') return bildSpeichern({ url: fb.authObj.currentUser.photoURL });
     if (a === 'pb-weg') return bildSpeichern(null);
     if (a === 'verwalten') return dVerwalten();
-    if (a === 'daten') return (await import('./daten.js?v=1')).dDaten(datenApi());
+    if (a === 'daten') return (await import('./daten.js?v=2')).dDaten(datenApi());
     if (a === 'abmelden') { dlg.close(); return fb.auth.signOut(fb.authObj); }
     if (a === 'konto-weg') return kontoLoeschen();
     if (a === 'quoten') return dQuoten();
