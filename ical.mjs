@@ -1,5 +1,7 @@
 // Erzeugt docs/kalender/<kürzel>.ics: abonnierbarer Kalender je Team mit Spielen (DBB),
 // Trainingszeiten (Vereinsseite) und Kampfgericht-Diensten (Spielplan-Portal).
+// Dazu je Team eine Datei für jede andere Auswahl: <kürzel>-spiele.ics, -training, -kg, -spiele-training,
+// -spiele-kg, -training-kg. <kürzel>.ics bleibt „alles“, damit bestehende Abos weiterlaufen.
 // Enthält nur Daten, die ohnehin öffentlich sind – keine Zusagen, keine Extras, keine Namen.
 // Läuft nach sync.mjs und kg.mjs in der GitHub Action.
 import { readFile, writeFile, mkdir, readdir, unlink } from 'node:fs/promises';
@@ -43,9 +45,13 @@ await mkdir(DIR, { recursive: true });
 const heute = new Date().toISOString().slice(0, 10);
 const jahrAlt = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
 const geschrieben = new Set();
+const ARTEN = ['spiele', 'training', 'kg'];
+const NAMEN = { spiele: 'Spiele', training: 'Training', kg: 'Kampfgericht' };
+// alle nicht leeren Teilmengen in fester Reihenfolge, z. B. ['spiele','kg']
+const AUSWAHL = [1, 2, 3, 4, 5, 6, 7].map(m => ARTEN.filter((_, i) => m & (1 << i)));
 for (const t of teams) {
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Weddinger Wiesel//WieselPlus//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    `X-WR-CALNAME:${esc('Wiesel ' + t.name)}`, 'X-WR-TIMEZONE:Europe/Berlin', 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H', ...VTZ];
+  const E = { spiele: [], training: [], kg: [] };
+  let L = E.spiele;
   for (const s of spiele) {
     if (String(s.teamId) !== String(t.teamId) || s.datum < jahrAlt) continue;
     const erg = s.ergebnis && s.ergebnis !== '0:0' ? ` (${s.ergebnis})` : '';
@@ -53,23 +59,31 @@ for (const t of teams) {
       ort: [s.halle, s.adresse].filter(Boolean).join(', '), info: [s.liga, s.spieltag ? `${s.spieltag}. Spieltag` : '', s.heimspiel ? 'Heimspiel' : 'Auswärtsspiel'].filter(Boolean).join(' · '),
       abgesagt: s.abgesagt || s.verzicht }));
   }
+  L = E.kg;
   for (const s of spiele) {
     if (!s.heimspiel || !kg[s.id] || normName(kg[s.id]) !== normName(t.name) || s.datum < jahrAlt) continue;
     L.push(...ev({ uid: 'k' + s.id, datum: s.datum, von: s.zeit, dauer: 120, titel: `Kampfgericht: ${s.heim} – ${s.gast}`,
       ort: [s.halle, s.adresse].filter(Boolean).join(', '), info: `Kampfgericht-Dienst beim Heimspiel (${s.liga ?? ''})`, abgesagt: s.abgesagt || s.verzicht }));
   }
+  L = E.training;
   for (const tr of t.trainings || []) {
     // erster passender Wochentag ab heute (vergangene Trainings braucht im Kalender niemand)
     const d = new Date(heute + 'T12:00:00Z'); while (d.getUTCDay() !== Number(tr.tag)) d.setUTCDate(d.getUTCDate() + 1);
     L.push(...ev({ uid: `o${t.slug}-${tr.tag}-${tr.von}-${tr.halle}`.replace(/[^a-zA-Z0-9-]/g, ''), datum: d.toISOString().slice(0, 10), von: tr.von, dauer: min(tr.von, tr.bis),
       titel: `Training ${t.name}`, ort: tr.halle, info: 'Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur in WieselPlus.', rrule: `RRULE:FREQ=WEEKLY;BYDAY=${TAG[tr.tag]}` }));
   }
-  L.push('END:VCALENDAR');
-  // nur schreiben, wenn sich mehr als der Zeitstempel geändert hat (sonst gäbe es bei jedem Lauf einen Commit)
-  const neu = L.map(fold).join('\r\n') + '\r\n', ohne = x => x.replace(/^DTSTAMP:.*$/gm, '');
-  const alt = await readFile(`${DIR}/${t.slug}.ics`, 'utf8').catch(() => '');
-  if (ohne(alt) !== ohne(neu)) await writeFile(`${DIR}/${t.slug}.ics`, neu);
-  geschrieben.add(`${t.slug}.ics`);
+  for (const arten of AUSWAHL) {
+    const alles = arten.length === ARTEN.length, datei = alles ? `${t.slug}.ics` : `${t.slug}-${arten.join('-')}.ics`;
+    const name = 'Wiesel ' + t.name + (alles ? '' : ' – ' + arten.map(a => NAMEN[a]).join(', '));
+    const K = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Weddinger Wiesel//WieselPlus//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      `X-WR-CALNAME:${esc(name)}`, 'X-WR-TIMEZONE:Europe/Berlin', 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H', ...VTZ,
+      ...['spiele', 'kg', 'training'].filter(a => arten.includes(a)).flatMap(a => E[a]), 'END:VCALENDAR'];
+    // nur schreiben, wenn sich mehr als der Zeitstempel geändert hat (sonst gäbe es bei jedem Lauf einen Commit)
+    const neu = K.map(fold).join('\r\n') + '\r\n', ohne = x => x.replace(/^DTSTAMP:.*$/gm, '');
+    const alt = await readFile(`${DIR}/${datei}`, 'utf8').catch(() => '');
+    if (ohne(alt) !== ohne(neu)) await writeFile(`${DIR}/${datei}`, neu);
+    geschrieben.add(datei);
+  }
 }
 for (const f of await readdir(DIR)) if (f.endsWith('.ics') && !geschrieben.has(f)) await unlink(`${DIR}/${f}`);
 console.log(`${geschrieben.size} Kalender geschrieben.`);

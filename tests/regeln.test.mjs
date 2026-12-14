@@ -218,6 +218,8 @@ await T('Kassenwart legt keine normale Aufgabe an', setDoc(doc(kim, 'teams/1/auf
 await T('Mitglied teilt keine Straf-Aufgabe zu', setDoc(doc(max, 'teams/1/aufgaben/fs3'), { evId: '', typ: 'strafe', titel: 'X', datum: '2026-12-11', mid: 'b', erledigt: false }), false);
 // Push-Geräte
 await T('Person speichert eigenes Push-Gerät', setDoc(doc(max, 'push/g1'), { email: 'max@x.de', token: 'abc', ziele: ['1:a'], erinnerung: true }), true);
+await T('Push-Gerät mit Terminarten-Auswahl', setDoc(doc(max, 'push/g1'), { email: 'max@x.de', token: 'abc', ziele: ['1:a'], erinnerung: true, spiele: true, training: false, kg: true }), true);
+await T('Terminart muss ja/nein sein', setDoc(doc(max, 'push/g4'), { email: 'max@x.de', token: 'abc', ziele: [], training: 'nein' }), false);
 await T('Person liest eigenes Push-Gerät', getDoc(doc(max, 'push/g1')), true);
 await T('Fremdes Push-Gerät nicht lesbar', getDoc(doc(tom, 'push/g1')), false);
 await T('Push-Geräte nicht auflistbar', getDocs(collection(max, 'push')), false);

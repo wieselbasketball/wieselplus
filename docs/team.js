@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=27';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=28';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -1156,15 +1156,30 @@ async function speichereZeitraum(f) {
 // Ob wirklich abonniert wurde, weiß die App nicht; nach Tipp auf Abonnieren/Kopieren merkt sie es sich pro Gerät und Team
 const kalKey = () => 'wp-kal-' + (S.team?.slug || '');
 document.addEventListener('click', e => { if (S.team && e.target.closest?.('[data-kal-abo]')) localStorage.setItem(kalKey(), '1'); }, true);
+// Auswahl Spiele/Training/Kampfgericht: ical.mjs legt für jede Kombination eine Datei an (<kürzel>-spiele-kg.ics …),
+// alle drei = <kürzel>.ics (alte Abo-Adresse). Standard: Spiele + Kampfgericht; die Wahl merkt sich das Gerät.
+const KAL_ARTEN = [['spiele', 'Spiele'], ['training', 'Training'], ['kg', 'Kampfgericht']];
+const kalDatei = arten => `kalender/${S.team.slug}${arten.length === KAL_ARTEN.length ? '' : '-' + arten.join('-')}.ics`;
 function dKalender() {
-  const https = new URL(`kalender/${S.team.slug}.ics`, location.href.split('#')[0].split('?')[0]).href, webcal = https.replace(/^https?:/, 'webcal:');
-  zeige('Kalender abonnieren', `<p>Spiele, Trainingszeiten und Kampfgericht-Dienste von <b>${esc(S.team.name)}</b> automatisch im Handy- oder Computer-Kalender.</p>
-    <p><a class="btn" href="${esc(webcal)}" data-kal-abo>Kalender abonnieren</a></p>
+  const gemerkt = (localStorage.getItem('wp-kal-arten') || 'spiele,kg').split(',');
+  zeige('Kalender abonnieren', `<p>Termine von <b>${esc(S.team.name)}</b> automatisch im Handy- oder Computer-Kalender. Was soll drinstehen?</p>
+    <div class="f">${KAL_ARTEN.map(([k, t]) => `<label class="chk w"><input type="checkbox" data-kal-art="${k}"${gemerkt.includes(k) ? ' checked' : ''}> ${t}</label>`).join('')}</div>
+    <div id="kal-link"></div>
+    <p class="hint">Enthält nur die öffentlichen Termine des Teams, keine Zu-/Absagen und keine Extras. Ausgefallene Trainings siehst du nur hier in der App. Kalender-Apps holen Änderungen meist alle paar Stunden. Für eine andere Auswahl abonnierst du den Kalender neu und löschst das alte Abo.</p>`);
+  kalLink();
+}
+function kalLink() {
+  const box = $('#kal-link'); if (!box) return;
+  const arten = KAL_ARTEN.map(([k]) => k).filter(k => dlg.querySelector(`[data-kal-art="${k}"]`)?.checked);
+  if (!arten.length) { box.innerHTML = '<p class="note">Wähle mindestens eins aus.</p>'; return; }
+  localStorage.setItem('wp-kal-arten', arten.join(','));
+  const https = new URL(kalDatei(arten), location.href.split('#')[0].split('?')[0]).href, webcal = https.replace(/^https?:/, 'webcal:');
+  box.innerHTML = `<p><a class="btn" href="${esc(webcal)}" data-kal-abo>Kalender abonnieren</a></p>
     <ul class="schritte"><li><b>iPhone/Mac:</b> Knopf oben antippen und „Abonnieren“ bestätigen.</li>
     <li><b>Google Kalender:</b> am Computer unter „Weitere Kalender → Per URL“ diese Adresse einfügen:</li></ul>
-    <input class="linkfeld" readonly value="${esc(https)}" onclick="this.select()"><p><button class="btn alt small" data-act="link-kopieren" data-url="${esc(https)}" data-kal-abo>Adresse kopieren</button></p>
-    <p class="hint">Enthält nur die öffentlichen Termine des Teams, keine Zu-/Absagen und keine Extras. Ausgefallene Trainings siehst du nur hier in der App. Kalender-Apps holen Änderungen meist alle paar Stunden.</p>`);
+    <input class="linkfeld" readonly value="${esc(https)}" onclick="this.select()"><p><button class="btn alt small" data-act="link-kopieren" data-url="${esc(https)}" data-kal-abo>Adresse kopieren</button></p>`;
 }
+document.addEventListener('change', e => { if (e.target.matches?.('[data-kal-art]')) kalLink(); });
 
 function dExtra(id) {
   const alt = (S.doc.extras || []).find(y => y.id === id);
@@ -2129,6 +2144,9 @@ async function start() {
 // Erinnerung ~24 h vor Terminen ohne Antwort, Ausfall-Meldungen und neu zugeteilte Aufgaben.
 const VAPID = 'BJWLOVrwe4xmbTrobKfTqQ3vm_eScS2Q50tzVGctZlQujpjDQ-Awp_JNEfBc_s72CNRryHciDG3xQuY4tfhAP8c';
 const PUSH_ARTEN = { erinnerung: 'Erinnerung, wenn du vor einem Termin noch nicht geantwortet hast', ausfall: 'Termin fällt aus', aufgaben: 'Dir wurde eine Aufgabe zugeteilt', mvp: 'MVP-Abstimmung startet und MVP steht fest (wenn du zugesagt hattest)' };
+// Für welche Terminarten Erinnerungen, Ausfälle und MVP-Meldungen kommen (Aufgaben kommen immer)
+const PUSH_TERMINE = { spiele: 'Spiele', training: 'Training', kg: 'Kampfgericht' };
+const pushWahl = g => Object.fromEntries([...Object.keys(PUSH_ARTEN), ...Object.keys(PUSH_TERMINE)].map(k => [k, g[k] !== false]));
 const pushId = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
 const istIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 async function pushGeraet() {
@@ -2144,12 +2162,14 @@ async function dPush() {
   zeige('Benachrichtigungen', `${Notification.permission === 'denied' ? '<div class="note">Benachrichtigungen sind für WieselPlus im Browser blockiert. Bitte in den Browser- bzw. Handy-Einstellungen erlauben.</div>' : ''}
     <p class="hint">${g ? 'Auf diesem Gerät aktiv.' : 'Auf diesem Gerät noch aus.'} Gilt für alle deine Teams.</p>
     <form id="pushf" class="f">${Object.entries(PUSH_ARTEN).map(([k, t]) => `<label class="chk w"><input type="checkbox" name="${k}"${!g || g[k] !== false ? ' checked' : ''}> ${t}</label>`).join('')}
+      <p class="w"><b>Für diese Termine</b> <span class="hint">(Erinnerung, Ausfall, MVP; Aufgaben kommen immer)</span></p>
+      ${Object.entries(PUSH_TERMINE).map(([k, t]) => `<label class="chk w"><input type="checkbox" name="${k}"${!g || g[k] !== false ? ' checked' : ''}> ${t}</label>`).join('')}
       <div class="w"><button class="btn" data-act="push-an" type="button">${g ? 'Speichern' : 'Benachrichtigungen aktivieren'}</button>${g ? ' <button class="btn alt" data-act="push-aus" type="button">Auf diesem Gerät ausschalten</button>' : ''}</div></form>
     ${istIOS && !istApp ? '<p class="hint">iPhone: nur in der installierten App (Teilen → Zum Home-Bildschirm).</p>' : ''}`);
 }
 async function pushAn() {
   try {
-    const wahl = Object.fromEntries(Object.keys(PUSH_ARTEN).map(k => [k, !!$(`#pushf [name=${k}]`)?.checked]));
+    const wahl = Object.fromEntries([...Object.keys(PUSH_ARTEN), ...Object.keys(PUSH_TERMINE)].map(k => [k, !!$(`#pushf [name=${k}]`)?.checked]));
     const knopf = $('[data-act=push-an]'); if (knopf) { knopf.disabled = true; knopf.textContent = 'Wird gespeichert …'; }
     if (await Notification.requestPermission() !== 'granted') return dPush();
     const m = await import(FB + 'firebase-messaging.js');
@@ -2250,7 +2270,7 @@ async function pushAuffrischen() {
     const ziele = []; ts.forEach(d => { if (d.data().mitglied) ziele.push(`${d.id}:${d.data().mitglied}`); });
     const id = await pushId(token);
     if (id !== g.id || token !== g.token || ziele.join() !== (g.ziele || []).join() || g.sprache !== SPRACHE()) {
-      await fb.fs.setDoc(fb.fs.doc(fb.db, 'push', id), { email: S.email, token, ziele: ziele.slice(0, 30), sprache: SPRACHE(), erinnerung: g.erinnerung !== false, ausfall: g.ausfall !== false, aufgaben: g.aufgaben !== false, geraet: g.geraet || '', geaendert: fb.fs.serverTimestamp() });
+      await fb.fs.setDoc(fb.fs.doc(fb.db, 'push', id), { email: S.email, token, ziele: ziele.slice(0, 30), sprache: SPRACHE(), ...pushWahl(g), geraet: g.geraet || '', geaendert: fb.fs.serverTimestamp() });
       if (id !== g.id) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'push', g.id)).catch(() => {});
       localStorage.setItem('wp-push-id', id);
     }

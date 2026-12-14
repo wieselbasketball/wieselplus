@@ -77,6 +77,8 @@ const aufgTypen = doc => [...(doc.aufgabenTypen || []), ...(doc.kgAuto === false
 const fuer = (e, mid) => !e.personen || e.alle !== false || e.personen.includes(mid);
 // wie in der App (team.js: stdGilt, mvpFenster)
 const stdGilt = (doc, e) => e.typ === 'training' && (doc.stdZusage || []).some(z => e.datum >= z.ab && (!z.bis || e.datum <= z.bis));
+// Terminart für die persönliche Push-Auswahl am Gerät (push/{id}.spiele/.training/.kg); eigene Extras: null = immer
+const terminArt = e => !e ? null : e.typ === 'spiel' ? 'spiele' : e.typ === 'training' ? 'training' : e.art === 'kg' ? 'kg' : null;
 const status = (doc, ant, e, mid) => ant[e.id]?.[mid]?.status || (stdGilt(doc, e) ? 'y' : undefined);
 function mvpFenster(e) {
   const beginn = new Date(`${e.datum}T${e.von || '18:00'}:00`);
@@ -209,6 +211,8 @@ for (const team of teams) {
     if (n.still) continue;
     for (const g of Object.values(geraete)) {
       if (!(g.ziele || []).includes(`${tid}:${n.mid}`) || g[n.art] === false || g.weg) continue;
+      // persönliche Wahl je Terminart (Spiele/Training/Kampfgericht); Aufgaben kommen immer
+      if (n.art !== 'aufgaben' && g[terminArt(n.e)] === false) continue;
       if (await zugMid(tid, g.email) !== n.mid) continue; // Ziel muss zum echten Zugang passen
       const lang = g.sprache === 'en' ? 'en' : 'de';
       const txt = nachricht(n.vorlage || n.art, { ...n.v, termin: terminName(n.e, lang), wann: n.v.wann ? (n.art === 'aufgaben' && !n.e ? (lang === 'de' ? 'bis ' : 'due ') : '') + wann(n.v.wann[0], n.v.wann[1], lang) : '' }, lang, pe.texte || {});
