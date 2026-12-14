@@ -372,7 +372,8 @@ function rTermine() {
     if (meine.length || frei.length) h += `<div class="note"><b>Deine Aufgaben:</b> ${[...frei.map(a => `<span class="frei${a.frist && a.frist < heute ? ' minus' : ''}">${esc(a.titel)}${a.frist ? ` (bis ${fmtDay(a.frist)})` : ''}${a.typ === 'strafe' && a.grund ? ` <span class="hint">· Strafe: ${esc(a.grund)}</span>` : ''} <button class="btn alt small" data-aufg-fertig="${esc(a.id)}">✓ erledigt</button></span>`),
       ...meine.map(({ a, e }) => `<a href="#" data-ev="${esc(e.id)}" class="row-link">${fmtDay(e.datum)}: ${esc(a.titel)}${a.typ === 'strafe' ? ' (Strafe)' : ''}</a>`)].join(' · ')}</div>`;
   }
-  if (S.me && (!S.vergangen || kal)) {
+  // Hinweis zur Anwesenheitsregel nur für Spieler, nicht für Trainer/Betreuer oder wer Trainer-Rechte hat
+  if (S.me && !S.admin && ich?.rolle === 'Spieler' && (!S.vergangen || kal)) {
     const unter = (S.doc.quotenRegeln || []).map(r => ({ r, q: quote(r, S.me) })).filter(x => x.q.ok === false);
     if (unter.length) h += `<div class="note">Deine Anwesenheit erfüllt die Regel ${unter.map(({ r }) => `<b>${esc(r.name)}</b>`).join(', ')} gerade nicht. <a href="#statistik">Details</a></div>`;
   }
