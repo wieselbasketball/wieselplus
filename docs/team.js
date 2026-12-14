@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=23';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=24';
 import { starteTour } from './tour.js?v=1';
 starteSprache();
 
@@ -1634,6 +1634,7 @@ const authFehler = c => /invalid-credential|wrong-password|user-not-found|invali
   : /invalid-email/.test(c) ? 'Ungültige E-Mail-Adresse.'
   : /too-many/.test(c) ? 'Zu viele Versuche – bitte kurz warten.'
   : /unauthorized-domain/.test(c) ? 'Diese Adresse ist in Firebase noch nicht freigegeben (Authentication → Einstellungen → Autorisierte Domains).'
+  : /account-exists-with-different-credential/.test(c) ? 'Für diese Adresse gibt es schon ein WieselPlus-Konto. Nimm den Knopf „Passwort festlegen“ aus der Einladungsmail oder „Passwort vergessen“.'
   : /popup-blocked/.test(c) ? 'Der Browser hat das Google-Fenster blockiert – bitte Pop-ups für diese Seite erlauben.'
   : /operation-not-allowed/.test(c) ? 'Diese Anmeldeart ist in Firebase noch nicht aktiviert.'
   : /popup-closed|cancelled-popup/.test(c) ? '' : `Fehler (${c}).`;
