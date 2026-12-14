@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=37';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=38';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -124,7 +124,10 @@ const WIEDERHOLUNG = { keine: 'einmalig', w1: 'jede Woche', w2: 'alle 2 Wochen',
 const fuer = (e, mid) => !e.personen || e.alle !== false || e.personen.includes(mid);
 // Frist-Regeln (Stunden vorher, Wochentag + Uhrzeit, letztes Training davor) rechnet docs/frist.js; alleTermine() setzt fristBis/aufgBis
 const fristEnde = e => e.fristBis !== undefined ? (e.fristBis == null ? null : new Date(e.fristBis)) : fristZeit(e.frist, beginnVon(e));
-const fristVorbei = e => { const f = fristEnde(e); return !!f && Date.now() > f; };
+// Ab Beginn des Termins sind Zu-/Absagen immer gesperrt, auch ohne Frist (Termine ohne Uhrzeit: ab dem Folgetag).
+// Trainer tragen danach im Termin über die Auswahlliste je Person nach.
+const begonnen = e => e.von ? Date.now() >= beginnVon(e) : e.datum < heute;
+const fristVorbei = e => { const f = fristEnde(e); return begonnen(e) || (!!f && Date.now() > f); };
 const fmtFristZeit = f => `${TAGE[f.getDay()]} ${f.toLocaleDateString(LOCALE(), { day: '2-digit', month: '2-digit' })} ${f.toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' })}`;
 const fmtFrist = e => fmtFristZeit(fristEnde(e));
 // Eintragefrist für Aufgaben/Dienste (teams/{t}.aufgabenFrist): danach tragen nur noch Trainer ein oder aus
@@ -1179,7 +1182,7 @@ function dTermin(id) {
     ...(e.serie ? [['Reihe', esc(WIEDERHOLUNG[S.extras[e.xid]?.wiederholung] || '') + (S.extras[e.xid]?.serieBis ? ` bis ${fmtDay(S.extras[e.xid].serieBis)}` : '')]] : []),
     ...(e.alle === false ? [['Für', `${esc(teilnehmer(e).map(m => m.name).join(', ')) || '–'}<br><span class="hint">Nur diese Personen (und Trainer) sehen den Termin.</span>`]] : []),
     ...(e.max != null ? [['Plätze', `${zusagen(S, e)} von ${e.max} belegt${zusagen(S, e) >= e.max ? ' – <b>voll</b>' : ''}`]] : []),
-    ...(fristEnde(e) ? [['Zusagefrist', `${fmtFrist(e)} Uhr${zu ? ' – <b>abgelaufen</b>' : ''}`]] : []),
+    ...(fristEnde(e) ? [['Zusagefrist', `${fmtFrist(e)} Uhr${zu ? ' – <b>abgelaufen</b>' : ''}`]] : !e.abgesagt && begonnen(e) && e.datum >= heute ? [['Zusagefrist', 'bis Beginn – <b>abgelaufen</b>']] : []),
     ...(e.typ === 'spiel' ? [['Spiel', `${e.heimspiel ? 'Heimspiel' : 'Auswärtsspiel'}${e.ergebnis ? ` · Ergebnis <b>${esc(e.ergebnis)}</b>` : ''}`], ['Liga', `${esc(e.liga ?? '')}${e.spieltag ? ` · ${esc(e.spieltag)}. Spieltag` : ''}${e.spielNr ? ` · Nr. ${esc(e.spielNr)}` : ''}`]] : []),
     [c.t.ges && !e.abgesagt ? 'Spieler' : 'Status', e.abgesagt ? '<b>fällt aus</b>' : `<span class="cnt" style="display:inline-flex"><span class="y">${c.y} ${c.y === 1 ? 'Zusage' : 'Zusagen'}</span><span class="m">${c.m} vielleicht</span><span class="n">${c.n} ${c.n === 1 ? 'Absage' : 'Absagen'}</span><span class="o">${c.o} offen</span></span>`],
     ...(c.t.ges && !e.abgesagt ? [['Trainer', `<span class="cnt" style="display:inline-flex"><span class="y">${c.t.y} ${c.t.y === 1 ? 'Zusage' : 'Zusagen'}</span>${c.t.m ? `<span class="m">${c.t.m} vielleicht</span>` : ''}${c.t.n ? `<span class="n">${c.t.n} ${c.t.n === 1 ? 'Absage' : 'Absagen'}</span>` : ''}${c.t.o ? `<span class="o">${c.t.o} offen</span>` : ''}</span><br><span class="hint">Trainer und Betreuer, zählen oben nicht mit</span>`]] : []),
@@ -2282,7 +2285,7 @@ async function start() {
 // gespeichert wird (nur die Person selbst darf es lesen/schreiben). Die GitHub Action push.mjs verschickt stündlich:
 // Erinnerung ~24 h vor Terminen ohne Antwort, Ausfall-Meldungen und neu zugeteilte Aufgaben.
 const VAPID = 'BJWLOVrwe4xmbTrobKfTqQ3vm_eScS2Q50tzVGctZlQujpjDQ-Awp_JNEfBc_s72CNRryHciDG3xQuY4tfhAP8c';
-const PUSH_ARTEN = { erinnerung: 'Erinnerung, wenn du vor einem Termin noch nicht geantwortet hast', ausfall: 'Termin fällt aus', aufgaben: 'Dir wurde eine Aufgabe zugeteilt', mvp: 'MVP-Abstimmung startet und MVP steht fest (wenn du zugesagt hattest)', abzeichen: 'Neues Abzeichen oder Preis erreicht (einmal am Tag, abends)' };
+const PUSH_ARTEN = { erinnerung: 'Erinnerung, wenn du vor einem Termin noch nicht geantwortet oder „Vielleicht“ gesagt hast', ausfall: 'Termin fällt aus', aufgaben: 'Dir wurde eine Aufgabe zugeteilt', mvp: 'MVP-Abstimmung startet und MVP steht fest (wenn du zugesagt hattest)', abzeichen: 'Neues Abzeichen oder Preis erreicht (einmal am Tag, abends)' };
 // Für welche Terminarten Erinnerungen, Ausfälle und MVP-Meldungen kommen (Aufgaben kommen immer)
 const PUSH_TERMINE = { spiele: 'Spiele', training: 'Training', kg: 'Kampfgericht' };
 // Nur für Trainer: Nachrichten über die Antworten im eigenen Team. „Jede Zu-/Absage“ ist standardmäßig aus, die anderen an.
@@ -2394,7 +2397,7 @@ function dFristen() {
 }
 // Trainer: Push-Einstellungen fürs Team (teams/{t}.push = {vorlauf:[h,h], mindest, texte:{art:{title,body}}}).
 // Ein- und Ausschalten der Arten nur noch je Person am Gerät (push/{id}), nicht mehr für das ganze Team.
-const PUSH_TEAM_ARTEN = { erinnerung: 'Erinnerung an offene Antworten', ausfall: 'Termin fällt aus', aufgaben: 'Aufgabe zugeteilt', strafe: 'Aufgabe aus Strafe (Text)', mvp: 'MVP-Abstimmung startet', mvpErgebnis: 'MVP steht fest', aufgabenFrei: 'Dienste nach der Eintragefrist noch frei (an Trainer)',
+const PUSH_TEAM_ARTEN = { erinnerung: 'Erinnerung an offene Antworten und „Vielleicht“', ausfall: 'Termin fällt aus', aufgaben: 'Aufgabe zugeteilt', strafe: 'Aufgabe aus Strafe (Text)', mvp: 'MVP-Abstimmung startet', mvpErgebnis: 'MVP steht fest', aufgabenFrei: 'Dienste nach der Eintragefrist noch frei (an Trainer)',
   kurzAbsage: 'Kurzfristige Absage (an Trainer)', voll: 'Extra-Termin ist voll (an Trainer)', wenige: 'Zu wenige Zusagen (an Trainer)', antworten: 'Jede Zu-/Absage, gebündelt (an Trainer, die es einschalten)', abzeichen: 'Neues Abzeichen oder Preis (täglich ab 18 Uhr)' };
 // teams/{t}.push.mindest {spiel|training: {n, h}}: Trainer bekommen h Std. vorher eine Nachricht, wenn weniger als n Spieler zugesagt haben
 const MINDEST_H = [2, 3, 6, 12, 24, 48];

@@ -1,7 +1,7 @@
 // Push-Benachrichtigungen für WieselPlus (läuft stündlich als GitHub Action, Zeitzone Europe/Berlin).
 // Liest mit dem Dienstkonto (Secret FIREBASE_SERVICE_ACCOUNT) die Team-Daten aus Firestore und verschickt über
 // Firebase Cloud Messaging:
-//   - Erinnerung: Termin beginnt in den nächsten 24 Std. und die Person hat noch nicht geantwortet
+//   - Erinnerung: Termin beginnt in den nächsten 24 Std. und die Person hat noch nicht geantwortet oder „Vielleicht“ gesagt
 //   - Ausfall: Termin in den nächsten 7 Tagen fällt aus (an alle, die nicht abgesagt haben)
 //   - Aufgabe: dir wurde eine Aufgabe (nächste 14 Tage oder ohne Termin, auch aus Strafen) zugeteilt
 //   - MVP: Abstimmung nach Spiel/Training startet bzw. MVP steht fest (nur an die, die zugesagt hatten)
@@ -160,8 +160,8 @@ for (const team of teams) {
     for (const m of mitglieder) {
       if (!fuer(e, m.id)) continue;
       const a = status(doc, ant, e, m.id);
-      // Erinnerung: je Vorlauf einmal; fallen mehrere zusammen (Termin kurzfristig angelegt), nur eine Nachricht
-      const faellig = an('erinnerung') && !e.abgesagt && bis > 0 && !a ? vorlauf.filter(h => bis <= h * 36e5) : [];
+      // Erinnerung (ohne Antwort oder mit „Vielleicht“): je Vorlauf einmal; fallen mehrere zusammen (Termin kurzfristig angelegt), nur eine Nachricht
+      const faellig = an('erinnerung') && !e.abgesagt && bis > 0 && (!a || a === 'm') ? vorlauf.filter(h => bis <= h * 36e5) : [];
       faellig.forEach((h, i) => neu.push({ key: `r${h === 24 ? '' : h}:${e.id}:${m.id}`, art: 'erinnerung', mid: m.id, e, v, url: url(e.id), tag: e.id, still: i > 0 }));
       if (an('ausfall') && e.abgesagt && a !== 'n')
         neu.push({ key: `a:${e.id}:${m.id}`, art: 'ausfall', mid: m.id, e, v, url: url(e.id), tag: e.id, still: erstLauf });
