@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=27';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=28';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -343,7 +343,9 @@ function rTermine() {
   const liste = alleTermine().filter(e => (S.vergangen ? e.datum < heute : e.datum >= heute) && passtArt(e, S.art));
   if (S.vergangen) liste.reverse();
   const arten = { alle: 'Alle', spiel: 'Spiele', training: 'Training', extra: 'Extras' };
-  let h = `<div class="chips">${Object.entries(arten).map(([k, t]) => `<button class="chip${(S.art || 'alle') === k ? ' on' : ''}" data-art="${k}">${t}</button>`).join('')}<label class="chip${S.vergangen ? ' on' : ''}"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''} hidden>${ICON.uhr} Vergangene</label></div>
+  const kal = S.ansicht === 'kalender';
+  let h = `<div class="ansicht" role="group" aria-label="Ansicht"><button class="${kal ? '' : 'on'}" data-ansicht="liste" aria-pressed="${!kal}">${ICON.liste} Liste</button><button class="${kal ? 'on' : ''}" data-ansicht="kalender" aria-pressed="${kal}">${ICON.kal} Kalender</button></div>
+  <div class="chips">${Object.entries(arten).map(([k, t]) => `<button class="chip${(S.art || 'alle') === k ? ' on' : ''}" data-art="${k}">${t}</button>`).join('')}${kal ? '' : `<label class="chip${S.vergangen ? ' on' : ''}"><input type="checkbox" id="f-verg"${S.vergangen ? ' checked' : ''} hidden>${ICON.uhr} Vergangene</label>`}</div>
   <div class="aktionen">${S.me || S.admin ? `<button class="btn alt" data-act="zeitraum">${ICON.kal} Zeitraum zu-/absagen</button>` : ''}${S.admin ? `<button class="btn alt" data-act="verwalten">${ICON.zahnrad} Verwalten</button>` : ''}</div>
   ${S.admin ? `<button class="fab" data-act="plus" title="Neu …" aria-label="Neu anlegen">+</button>` : ''}`;
   if (!S.me && !S.admin) h += `<div class="note">Deine E-Mail-Adresse ist noch keinem Spieler zugeordnet. Bitte den Trainer, sie bei dir im Kader einzutragen.</div>`;
@@ -357,22 +359,32 @@ function rTermine() {
   const gebHeute = aktive().filter(m => m.geb && m.geb === heute.slice(5));
   if (gebHeute.length) h = `<div class="note ok">🎂 Heute hat ${gebHeute.map(m => esc(m.name)).join(' und ')} Geburtstag!</div>` + h;
   h = `<a class="zurueck" href="./?wahl">‹ Meine Teams</a>` + h;
-  if (S.me && !S.vergangen) {
+  if (S.me && (!S.vergangen || kal)) {
     const meine = alleTermine().filter(e => e.datum >= heute).flatMap(e => aufgabenVon(e).filter(a => a.mid === S.me && !a.erledigt).map(a => ({ a, e }))).slice(0, 5);
     const frei = freieAufgaben().filter(a => a.mid === S.me && !a.erledigt);
     if (meine.length || frei.length) h += `<div class="note"><b>Deine Aufgaben:</b> ${[...frei.map(a => `<span class="frei${a.frist && a.frist < heute ? ' minus' : ''}">${esc(a.titel)}${a.frist ? ` (bis ${fmtDay(a.frist)})` : ''}${a.typ === 'strafe' && a.grund ? ` <span class="hint">· Strafe: ${esc(a.grund)}</span>` : ''} <button class="btn alt small" data-aufg-fertig="${esc(a.id)}">✓ erledigt</button></span>`),
       ...meine.map(({ a, e }) => `<a href="#" data-ev="${esc(e.id)}" class="row-link">${fmtDay(e.datum)}: ${esc(a.titel)}${a.typ === 'strafe' ? ' (Strafe)' : ''}</a>`)].join(' · ')}</div>`;
   }
-  if (S.me && !S.vergangen) {
+  if (S.me && (!S.vergangen || kal)) {
     const unter = (S.doc.quotenRegeln || []).map(r => ({ r, q: quote(r, S.me) })).filter(x => x.q.ok === false);
     if (unter.length) h += `<div class="note">Deine Anwesenheit erfüllt die Regel ${unter.map(({ r }) => `<b>${esc(r.name)}</b>`).join(', ')} gerade nicht. <a href="#statistik">Details</a></div>`;
   }
-  if (!S.vergangen) h += mvpHinweise();
+  if (!S.vergangen || kal) h += mvpHinweise();
   if (!aktive().length) h += `<div class="note">Noch kein Kader angelegt. ${S.admin ? 'Unter „Kader“ Spieler hinzufügen.' : 'Das macht der Trainer.'}</div>`;
   if (!S.offiziell.length && !(S.doc.trainings || []).length) h += `<div class="note">Noch keine Trainingszeiten hinterlegt${S.admin ? ' – oben auf „Trainingszeiten“.' : '.'}</div>`;
+  if (kal) return h + kalender();
   let tag = '';
   for (const e of liste.slice(0, 80)) {
     if (e.datum !== tag) { h += `<h2 class="day${e.datum === heute ? ' today' : ''}">${fmtDay(e.datum)}${e.datum === heute ? ' · heute' : ''}</h2>`; tag = e.datum; }
+    h += evKarte(e);
+  }
+  if (!liste.length) h += `<div class="empty">Keine Termine.</div>`;
+  return h;
+}
+// Eine Terminkarte (Liste und Tagesansicht im Kalender)
+function evKarte(e) {
+  let h = '';
+  {
     const c = zaehle(e), myA = S.me ? ant(e.id, S.me) || {} : {}, my = myA.status;
     const darf = S.me && fuer(e, S.me), zu = fristVorbei(e), vl = S.me && voll(S, e, S.me);
     const kl = e.typ === 'training' ? 'tr' : e.typ === 'extra' ? 'ex' : e.heimspiel ? '' : 'aus';
@@ -390,8 +402,35 @@ function rTermine() {
       ${mv && darfMvp(e, mv) ? `<div class="mine"><button class="mvpk" data-mvp="${e.id}">🏅 MVP wählen</button></div>` : ''}
     </div>`;
   }
-  if (!liste.length) h += `<div class="empty">Keine Termine.</div>`;
   return h;
+}
+// Monatskalender: nutzt dieselben Termine wie die Liste (im Team schon vollständig geladen, keine zusätzlichen Lesezugriffe).
+// Tipp auf einen Tag zeigt darunter dessen Termine als Karten, Tipp auf eine Karte öffnet den Termin wie in der Liste.
+S.ansicht = localStorage.getItem('wp-ansicht') === 'kalender' ? 'kalender' : 'liste';
+S.kalTag = heute;
+const KAL_GL = { y: '✓', m: '?', n: '✗', o: '!' };
+function kalender() {
+  const sel = S.kalTag, monat = sel.slice(0, 7), erster = pd(monat + '-01'), proTag = {};
+  for (const e of alleTermine()) if (passtArt(e, S.art)) (proTag[e.datum] ||= []).push(e);
+  const start = new Date(erster); start.setDate(1 - ((erster.getDay() + 6) % 7)); // Montag vor dem Monatsersten
+  const mname = erster.toLocaleDateString(LOCALE(), { month: 'long', year: 'numeric' });
+  const kl = e => e.typ === 'training' ? 'tr' : e.typ === 'extra' ? 'ex' : e.heimspiel ? 'sp' : 'aus';
+  // eigener Stand: ✓ ? ✗, „!“ = noch offen (nur künftige, nicht ausgefallene Termine, bei denen ich dabei sein soll)
+  const stat = e => { if (!S.me || !fuer(e, S.me)) return ''; const st = ant(e.id, S.me)?.status; return st || (e.abgesagt || e.datum < heute ? '' : 'o'); };
+  const kurz = e => e.typ === 'training' ? 'Training' : e.art === 'kg' ? 'Kampfgericht' : e.typ === 'spiel' ? (e.heimspiel ? e.gast : '@ ' + e.heim) : e.titel;
+  let h = `<div class="kal"><div class="kal-kopf"><button class="kal-nav" data-kalmon="-1" aria-label="Voriger Monat">‹</button><b>${esc(mname)}</b><button class="kal-nav" data-kalmon="1" aria-label="Nächster Monat">›</button>${sel !== heute ? `<button class="btn alt small kal-heute" data-kalmon="0">Heute</button>` : ''}</div>
+    <div class="kal-gitter">${[1, 2, 3, 4, 5, 6, 0].map(i => `<div class="kal-wt">${TAGE[i]}</div>`).join('')}`;
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i); const k = ds(d);
+    if (i === 35 && k.slice(0, 7) !== monat) break; // 6. Reihe nur, wenn der Monat hineinreicht
+    const evs = proTag[k] || [];
+    const marken = evs.slice(0, 3).map(e => { const st = stat(e); return `<span class="km ${kl(e)}${e.abgesagt ? ' ab' : ''}${st ? ' s-' + st : ''}"><i>${KAL_GL[st] || ''}</i><span class="kt">${e.von ? esc(e.von) + ' ' : ''}${esc(kurz(e))}</span></span>`; }).join('');
+    h += `<button class="kal-tag${k.slice(0, 7) !== monat ? ' fremd' : ''}${k === heute ? ' heute' : ''}${k === sel ? ' gew' : ''}${k < heute ? ' verg' : ''}" data-kaltag="${k}" aria-label="${fmtDay(k)}: ${evs.length}"><span class="kn">${d.getDate()}</span>${marken}${evs.length > 3 ? `<span class="kmehr">+${evs.length - 3}</span>` : ''}</button>`;
+  }
+  h += `</div><div class="kal-legende"><span><i class="lg sp"></i>Heimspiel</span><span><i class="lg aus"></i>Auswärts</span><span><i class="lg tr"></i>Training</span><span><i class="lg ex"></i>Extra</span>${S.me ? `<span><b class="kz s-y">✓</b>zugesagt</span><span><b class="kz s-m">?</b>vielleicht</span><span><b class="kz s-n">✗</b>abgesagt</span><span><b class="kz s-o">!</b>offen</span>` : ''}</div></div>`;
+  const tag = proTag[sel] || [];
+  h += `<h2 class="day${sel === heute ? ' today' : ''}">${fmtDay(sel)}${sel === heute ? ' · heute' : ''}</h2>`;
+  return h + (tag.length ? tag.map(evKarte).join('') : `<div class="empty">Keine Termine an diesem Tag.</div>`);
 }
 
 // Kurzinfos zu Extras: Reihe, Personenkreis, Plätze, Frist
@@ -889,6 +928,7 @@ function rErfolge() {
 // ---------- Menüs ----------
 const ICON = {
   uhr: '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  liste: '<svg viewBox="0 0 24 24" class="ic"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
   kal: '<svg viewBox="0 0 24 24" class="ic"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   zahnrad: '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
   teams: '<svg viewBox="0 0 24 24" class="ic"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -1443,6 +1483,9 @@ document.addEventListener('click', async ev => {
       await loescheExtra(t.dataset.id); dlg.close(); return render();
     }
     if (t.dataset.art) { S.art = t.dataset.art; return render(); }
+    if (t.dataset.ansicht) { S.ansicht = t.dataset.ansicht; localStorage.setItem('wp-ansicht', S.ansicht); return render(); }
+    if (t.dataset.kaltag) { S.kalTag = t.dataset.kaltag; return render(); }
+    if (t.dataset.kalmon) { const n = Number(t.dataset.kalmon); if (!n) S.kalTag = heute; else { const d = pd(S.kalTag.slice(0, 7) + '-01'); d.setMonth(d.getMonth() + n); const k = ds(d).slice(0, 7); S.kalTag = k === heute.slice(0, 7) ? heute : k + '-01'; } return render(); }
     if (a === 'link-neu') return neueEinladung(Number(t.dataset.tage), t.dataset.rolle || 'mitglied');
     if (a === 'm-weg') return mitgliedEntfernen(t.dataset.id);
     if (a === 'admins') return dAdmins();
