@@ -2080,8 +2080,11 @@ async function start() {
     if (!user) { $('#stand').textContent = ''; return showLogin(); }
     localStorage.setItem('wp-angemeldet', '1');
     // Link evtl. auf einem anderen Tab/Gerät bestätigt: einmal frisch nachfragen, bevor der Bestätigen-Hinweis kommt
-    if (!user.emailVerified) { try { await user.reload(); if (user.emailVerified) await user.getIdToken(true); } catch { /* offline */ } }
+    if (!user.emailVerified) { try { await user.reload(); } catch { /* offline */ } }
     if (!user.emailVerified) return showVerify(user);
+    // Firebase lädt beim Start das Konto neu (emailVerified = true), das gespeicherte Anmelde-Token sagt aber evtl. noch
+    // „nicht bestätigt“ (bis zu 1 Std.). Die Firestore-Regeln prüfen das Token, also dann einmal frisch holen.
+    try { if ((await user.getIdTokenResult()).claims.email_verified !== true) await user.getIdToken(true); } catch { /* offline */ }
     angemeldet(user);
   });
 }
