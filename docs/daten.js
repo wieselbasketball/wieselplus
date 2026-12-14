@@ -261,11 +261,13 @@ export function dDaten(api) {
   <p class="hint">Umzug von SpielerPlus: SpielerPlus bietet keinen Export von Mitgliedern, Zusagen oder Kasse. Termine holst du dir über den Kalender-Sync (Team → Einstellungen → Kalender-Sync), Mitglieder per Liste. Anleitung unter Hilfe → „Daten aus SpielerPlus übernehmen“.</p>`);
   binden();
 }
+// Merker als Variable, nicht als data-dx am Dialog: sonst passt closest('[data-dx]') auf den Dialog selbst und schluckt jeden Klick (auch ✕).
+let gebunden = false;
 function binden() {
   const dlg = $('#dlg');
-  if (dlg.dataset.dx) return; dlg.dataset.dx = '1';
+  if (gebunden) return; gebunden = true;
   dlg.addEventListener('click', async ev => {
-    const t = ev.target.closest('[data-dx]'); if (!t || !A) return;
+    const t = ev.target.closest('button[data-dx]'); if (!t || !A) return;
     ev.preventDefault(); ev.stopPropagation();
     try { await aktion(t.dataset.dx, t); } catch (e) { console.error(e); alert('Fehler: ' + (e.message || e.code || e)); }
   }, true);
@@ -430,12 +432,12 @@ const euroZahl = c => Math.round(c) / 100;
 function tabellen() {
   const { S } = A, von = $('#dx-von').value, bis = $('#dx-bis').value, inaktiv = $('#dx-inaktiv').checked;
   S.exp = { von, bis };
-  const ms = (inaktiv ? A.alleMitglieder() : A.aktive()).sort((a, b) => a.name.localeCompare(b.name));
+  const ms = (inaktiv ? A.alleMitglieder() : A.aktive()).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   const ev = A.alleTermine().filter(e => e.datum >= von && e.datum <= bis);
   const T2 = {};
   const pos = { PG: 'Point Guard', SG: 'Shooting Guard', SF: 'Small Forward', PF: 'Power Forward', C: 'Center' };
   T2.kader = { name: 'Kader', zeilen: [['Nr', 'Name', 'Rolle', 'E-Mail', 'Zugang', 'Kassenwart', 'Position', 'Geburtstag', 'Status'],
-    ...A.alleMitglieder().filter(m => inaktiv || !m.inaktiv).sort((a, b) => a.name.localeCompare(b.name)).map(m => { const z = A.zugVon(m.id);
+    ...A.alleMitglieder().filter(m => inaktiv || !m.inaktiv).sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(m => { const z = A.zugVon(m.id);
       return [/^\d+$/.test(m.nr || '') ? Number(m.nr) : m.nr || '', m.name, m.rolle, z?.email || '', z ? (z.rolle === 'trainer' ? 'Trainer' : 'Mitglied') : m.perLink ? 'per Link' : '', z?.kasse ? 'ja' : '',
         pos[m.pos] || m.pos || '', m.geb ? `${m.geb.slice(3)}.${m.geb.slice(0, 2)}.` : '', m.inaktiv ? 'inaktiv' : 'aktiv']; })] };
   const titel = e => e.typ === 'training' ? `Training${e.ort ? ' ' + e.ort : ''}` : e.titel;
@@ -458,7 +460,7 @@ function tabellen() {
     const KARTEN = { beitrag: 'Beitrag', strafe: 'Strafe', sonstiges: 'Sonstiges', zahlung: 'Zahlung', gutschrift: 'Gutschrift' };
     const namen = Object.fromEntries(A.alleMitglieder().map(m => [m.id, m.name]));
     T2.kasse = { name: 'Kasse', zeilen: [['Name', 'Forderungen €', 'Zahlungen/Gutschriften €', 'offen €'],
-      ...A.alleMitglieder().filter(m => inaktiv || !m.inaktiv || A.buchungen(m.id).length).sort((a, b) => a.name.localeCompare(b.name)).map(m => {
+      ...A.alleMitglieder().filter(m => inaktiv || !m.inaktiv || A.buchungen(m.id).length).sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(m => {
         const bs = A.buchungen(m.id), f = bs.filter(x => x.betrag > 0).reduce((s, x) => s + x.betrag, 0), z = -bs.filter(x => x.betrag < 0).reduce((s, x) => s + x.betrag, 0);
         return [m.name, euroZahl(f), euroZahl(z), euroZahl(f - z)]; })] };
     T2.buchungen = { name: 'Buchungen', zeilen: [['Datum', 'Name', 'Art', 'Text', 'Forderung €', 'Zahlung/Gutschrift €'],
