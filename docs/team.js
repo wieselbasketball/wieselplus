@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=30';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=31';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -254,7 +254,7 @@ function dMvp(id) {
   if (!darfMvp(e)) return dTermin(id);
   const ks = mvpKandidaten(e).filter(m => m.id !== S.me);
   zeige(`MVP ${e.typ === 'spiel' ? 'des Spiels' : 'des Trainings'}`, `<p class="hint">${esc(mvpWas(e).replace(/^beim /, ''))}. Wähle, wer heute am besten war. Deine Stimme ist geheim: niemand sieht, wen du gewählt hast. Du hast eine Stimme und kannst sie nicht ändern.</p>
-    ${ks.map(m => `<div class="row"><span class="nm mit">${pb(m.id, m.name)}${esc(m.name)}${m.nr ? ` <span class="hint">#${esc(m.nr)}</span>` : ''}</span><button class="btn small" data-mvp-wahl="${esc(m.id)}" data-ev="${esc(id)}">Wählen</button></div>`).join('') || '<div class="hint">Außer dir hat niemand zugesagt.</div>'}`);
+    ${ks.map(m => `<div class="row"><span class="nm mit">${pb(m.id, m.name)}${esc(m.name)}${m.nr ? ` <span class="hint">#${esc(m.nr)}</span>` : ''}</span><button class="btn small" data-mvp-wahl="${esc(m.id)}" data-ev="${esc(id)}">Wählen</button></div>`).join('') || '<div class="hint">Außer dir hat kein Spieler zugesagt. Trainer und Betreuer stehen nicht zur Wahl.</div>'}`);
 }
 async function mvpWaehlen(id, mid) {
   const e = alleTermine().find(x => x.id === id), m = alleMitglieder().find(x => x.id === mid);
@@ -564,7 +564,7 @@ function rStatistik() {
     return r;
   });
   const pct = (a, b) => b ? Math.round(100 * a / b) : null;
-  const bar = v => v == null ? '<span class="hint">–</span>' : `<div style="display:flex;gap:6px;align-items:center"><div class="meter" style="flex:1"><i style="width:${v}%"></i></div>${v} %</div>`;
+  const bar = v => v == null ? '<span class="hint">–</span>' : `<div style="display:flex;gap:6px;align-items:center"><div class="meter" style="flex:1"><i style="width:${v}%"></i></div><span class="pz">${v}&nbsp;%</span></div>`;
   const sum = k => rows.reduce((s, r) => s + r[k], 0), gesamt = sum('total');
   const zukunft = ev.filter(e => e.datum >= heute).length;
   rows.sort((a, b) => b.y - a.y || a.n - b.n || a.m.name.localeCompare(b.m.name));
@@ -582,7 +582,7 @@ function rStatistik() {
     <div class="kpi"><b>${pct(gesamt - sum('o'), gesamt) ?? '–'}${gesamt ? ' %' : ''}</b><span>beantwortet</span></div>
     <div class="kpi"><b>${sum('n')}</b><span>Absagen</span></div>
   </div>
-  <table><tr><th>Name</th><th>Zusagen</th><th class="r">✓</th><th class="r hide-s">?</th><th class="r">✗</th><th class="r">offen</th></tr>
+  <table class="stat"><tr><th>Name</th><th>Zusagen</th><th class="r">✓</th><th class="r hide-s">?</th><th class="r">✗</th><th class="r">offen</th></tr>
   ${rows.map(r => `<tr${r.m.id === S.me ? ' class="ich"' : ''}><td class="mit">${pb(r.m.id, r.m.name)}${esc(r.m.name)}${r.m.id === S.me ? ' <span class="du">du</span>' : ''}</td><td>${bar(pct(r.y, r.total))}</td><td class="r">${r.y}</td><td class="r hide-s">${r.m_}</td><td class="r">${r.n}</td><td class="r">${r.o ? `<b style="color:var(--red)">${r.o}</b>` : '0'}</td></tr>`).join('')}</table>`;
   if (stdAn() || (S.doc.stdZusage || []).some(z => z.ab <= bis && (!z.bis || z.bis >= von))) h += '<p class="hint">Standardzusage: Trainings ohne Antwort zählen als Zusage.</p>';
   h += mvpStatistik(personen, von, bis);
