@@ -106,7 +106,8 @@ Login und installierte App gelten je Adresse: nach dem Umzug meldet sich jeder e
 
 - In der App: Menü → **Benachrichtigungen** → aktivieren (iPhone: nur in der installierten App, iOS 16.4+).
 - Verschickt werden (stündlich ca. 6–23 Uhr, `.github/workflows/push.yml` → `push.mjs`): Erinnerung ~24 Std. vor einem Termin ohne Antwort, „fällt aus“-Meldungen, neu zugeteilte Aufgaben, MVP-Abstimmung startet / MVP steht fest (nur an die, die zugesagt hatten). Trainings mit Standardzusage bekommen keine Erinnerung.
-- **Nur für Trainer** (am Gerät unter „Benachrichtigungen → Als Trainer“ einzeln abschaltbar, Team-weit unter Verwalten → Benachrichtigungen fürs Team):
+- Welche Arten jemand bekommt, stellt **jede Person selbst** am Gerät ein. Verwalten → Benachrichtigungen fürs Team legt nur Zeitpunkte der Erinnerung, die Mindestzahl Zusagen und eigene Texte fest (das frühere `push.aus` wird ignoriert).
+- **Nur für Trainer** (am Gerät unter „Benachrichtigungen → Als Trainer“ einzeln abschaltbar):
   kurzfristige Absage (weniger als 24 Std. vorher, mehrere gebündelt), Extra-Termin voll, zu wenige Zusagen (Grenze pro Team: `teams/{t}.push.mindest {spiel|training: {n, h}}`, Trainer/Betreuer zählen nicht) –
   je Termin nur einmal. Dazu **„Jede Zu-/Absage“** (am Gerät standardmäßig aus): alle Antworten seit dem letzten Lauf, eine Nachricht je Termin (z. B. „+3 zu, −1 ab“).
   Dafür schreibt die App beim Antworten `t` (Serverzeit) ins Termin-/Tage-Dokument; push.mjs liest nur Dokumente mit `t` nach dem letzten Lauf und nur in Teams, in denen ein Gerät die Option an hat.

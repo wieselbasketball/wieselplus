@@ -280,7 +280,7 @@ await T('MVP Training: Datum muss zum Training passen', stimme(max, 't1_' + alt,
 await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'teams/1'), { stdZusage: [] }, { merge: true }); });
 await T('MVP Training: ohne Standardzusage nur mit Zusage', stimme(max, 't1_' + tag, 'l', 'a'), false);
 await T('Mitglied antwortet weiter normal (mit Stimmen im Dokument)', setDoc(doc(lea, 'teams/1/termine/g9'), { a: { l: { status: 'y', grund: 'war super' } } }, { merge: true }), true);
-await T('Push-Gerät mit Trainer-Schaltern', setDoc(doc(tom, 'push/t1'), { email: 'tom@x.de', token: 'abc', ziele: ['1:c'], kurzAbsage: true, voll: false, wenige: true, antworten: true }), true);
+await T('Push-Gerät mit Trainer-Schaltern', setDoc(doc(tom, 'push/t1'), { email: 'tom@x.de', token: 'abc', ziele: ['1:c'], kurzAbsage: true, voll: false, wenige: true, antworten: true, aufgabenFrei: false }), true);
 await T('Trainer-Schalter müssen ja/nein sein', setDoc(doc(tom, 'push/t2'), { email: 'tom@x.de', token: 'abc', ziele: ['1:c'], antworten: 'ja' }), false);
 await T('Trainer-Schalter nicht am fremden Gerät', setDoc(doc(max, 'push/t1'), { email: 'tom@x.de', token: 'abc', ziele: ['1:c'], antworten: false }), false);
 await T('Push-Gerät mit MVP-Schalter', setDoc(doc(max, 'push/g4'), { email: 'max@x.de', token: 'abc', ziele: ['1:a'], mvp: false }), true);

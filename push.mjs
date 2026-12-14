@@ -136,7 +136,8 @@ for (const team of teams) {
     const t = await db.doc(`teams/${tid}/extras/${e.xid}/tage/${e.datum}`).get();
     ant[e.id] = t.data()?.a || {};
   }
-  const pe = doc.push || {}, an = art => pe.aus?.[art] !== true;
+  // Welche Arten jemand bekommt, entscheidet jede Person am Gerät (push/{id}); das alte Team-Feld push.aus gilt nicht mehr
+  const pe = doc.push || {}, an = () => true;
   const vorlauf = [...new Set((pe.vorlauf?.length ? pe.vorlauf : [24]).map(Number).filter(h => h > 0 && h <= 48))].sort((a, b) => a - b);
   const url = id => `${BASIS}?team=${encodeURIComponent(team.slug)}#termin=${encodeURIComponent(id)}`;
   // Trainer des Teams (Mitglieds-IDs), erst lesen, wenn eine Trainer-Nachricht fällig ist
@@ -204,7 +205,7 @@ for (const team of teams) {
         const frei = ty.map(t => [t.titel, Array.from({ length: t.anzahl || 1 }, (_, n) => `${e.id}__${t.id}__${n}`).filter(id => !belegt[id]).length]).filter(([, n]) => n > 0);
         if (!frei.length) continue;
         const v = { team: team.name, wann: [e.datum, e.von], aufgabe: frei.map(([t, n]) => `${n}× ${t}`).join(', ') };
-        for (const mid of trainer) neu.push({ key: `o:${e.id}:${mid}`, art: 'aufgaben', vorlage: 'aufgabenFrei', mid, e, v, url: url(e.id), tag: 'frei-' + e.id, still: erstLauf });
+        for (const mid of trainer) neu.push({ key: `o:${e.id}:${mid}`, art: 'aufgabenFrei', mid, e, v, url: url(e.id), tag: 'frei-' + e.id, still: erstLauf, trainer: true });
       }
     }
   }

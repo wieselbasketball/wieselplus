@@ -117,14 +117,14 @@ service cloud.firestore {
         && request.resource.data.mitglied == getAfter(zugNachher(t)).data.mitglied;
     }
     // Push-Geräte: push/{id} {email, token, ziele, erinnerung, ausfall, aufgaben, mvp, spiele, training, kg,
-    //   kurzAbsage, voll, wenige, antworten (Trainer-Nachrichten), geraet, geaendert}. Nur die Person selbst;
+    //   kurzAbsage, voll, wenige, antworten, aufgabenFrei (Trainer-Nachrichten), geraet, geaendert}. Nur die Person selbst;
     // die GitHub Action (push.mjs) liest sie mit dem Dienstkonto, das an den Regeln vorbeigeht.
     function pushOk() {
       let d = request.resource.data;
       return d.keys().hasOnly(['email', 'token', 'ziele', 'erinnerung', 'ausfall', 'aufgaben', 'mvp', 'spiele', 'training', 'kg', 'geraet', 'geaendert', 'sprache',
-          'kurzAbsage', 'voll', 'wenige', 'antworten'])
+          'kurzAbsage', 'voll', 'wenige', 'antworten', 'aufgabenFrei'])
         && d.get('spiele', true) is bool && d.get('training', true) is bool && d.get('kg', true) is bool
-        && d.get('kurzAbsage', true) is bool && d.get('voll', true) is bool && d.get('wenige', true) is bool && d.get('antworten', false) is bool
+        && d.get('kurzAbsage', true) is bool && d.get('voll', true) is bool && d.get('wenige', true) is bool && d.get('antworten', false) is bool && d.get('aufgabenFrei', true) is bool
         && d.email == email() && d.token is string && d.token.size() < 500 && d.ziele is list && d.ziele.size() <= 30;
     }
     match /push/{g} {

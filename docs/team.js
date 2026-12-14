@@ -1658,13 +1658,13 @@ document.addEventListener('submit', async ev => {
       await fb.fs.setDoc(fb.fs.doc(fb.db, 'admins', em), { name: f.name.trim(), von: S.email }); return dAdmins();
     }
     if (ev.target.id === 'ptf') {
-      const fd = new FormData(ev.target), aus = {}, texte = {};
-      for (const k of Object.keys(PUSH_TEAM_ARTEN).filter(k => k !== 'strafe')) if (!fd.get('an-' + k)) aus[k] = true;
+      const fd = new FormData(ev.target), texte = {};
       for (const k of Object.keys(PUSH_TEAM_ARTEN)) { const t = (fd.get('t-' + k) || '').trim(), b = (fd.get('b-' + k) || '').trim(); if (t || b) texte[k] = { ...(t ? { title: t } : {}), ...(b ? { body: b } : {}) }; }
       const vorlauf = [...new Set([Number(f.v1), Number(f.v2)].filter(h => h > 0))].sort((a, b) => a - b);
       const mindest = {};
       for (const k of ['training', 'spiel']) { const n = Math.round(Number(f['mn-' + k])), h = Number(f['mh-' + k]); if (n > 0 && n <= 60 && MINDEST_H.includes(h)) mindest[k] = { n, h }; }
-      S.doc.push = { aus, vorlauf: vorlauf.length ? vorlauf : [24], texte, mindest };
+      // push.aus (früher: Arten fürs ganze Team abschalten) entfällt: das entscheidet jede Person selbst am Gerät
+      S.doc.push = { vorlauf: vorlauf.length ? vorlauf : [24], texte, mindest };
       await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM), { push: S.doc.push }); return dPushTeam();
     }
     if (ev.target.id === 'af1' && !f.ev) {
@@ -2201,7 +2201,7 @@ const PUSH_ARTEN = { erinnerung: 'Erinnerung, wenn du vor einem Termin noch nich
 const PUSH_TERMINE = { spiele: 'Spiele', training: 'Training', kg: 'Kampfgericht' };
 // Nur für Trainer: Nachrichten über die Antworten im eigenen Team. „Jede Zu-/Absage“ ist standardmäßig aus, die anderen an.
 const PUSH_TRAINER = { kurzAbsage: 'Kurzfristige Absage (weniger als 24 Std. vorher)', voll: 'Extra-Termin ist voll (Höchstzahl erreicht)',
-  wenige: 'Zu wenige Zusagen vor Spiel oder Training', antworten: 'Jede Zu- und Absage (stündlich gebündelt je Termin)' };
+  wenige: 'Zu wenige Zusagen vor Spiel oder Training', antworten: 'Jede Zu- und Absage (stündlich gebündelt je Termin)', aufgabenFrei: 'Dienste nach der Eintragefrist noch frei' };
 const pushStd = k => k !== 'antworten';
 const pushArtAn = (g, k) => pushStd(k) ? g?.[k] !== false : g?.[k] === true;
 const pushWahl = g => Object.fromEntries([...Object.keys(PUSH_ARTEN), ...Object.keys(PUSH_TERMINE), ...Object.keys(PUSH_TRAINER)].map(k => [k, pushArtAn(g, k)]));
@@ -2304,7 +2304,8 @@ function dFristen() {
       <label class="w">Eintragen bis${fristFeld('aufg', S.doc.aufgabenFrist ?? null)}</label>
       <div class="w"><button class="btn">Speichern</button></div></form>`);
 }
-// Trainer: Push-Einstellungen fürs Team (teams/{t}.push = {aus:{art:true}, vorlauf:[h,h], texte:{art:{title,body}}})
+// Trainer: Push-Einstellungen fürs Team (teams/{t}.push = {vorlauf:[h,h], mindest, texte:{art:{title,body}}}).
+// Ein- und Ausschalten der Arten nur noch je Person am Gerät (push/{id}), nicht mehr für das ganze Team.
 const PUSH_TEAM_ARTEN = { erinnerung: 'Erinnerung an offene Antworten', ausfall: 'Termin fällt aus', aufgaben: 'Aufgabe zugeteilt', strafe: 'Aufgabe aus Strafe (Text)', mvp: 'MVP-Abstimmung startet', mvpErgebnis: 'MVP steht fest', aufgabenFrei: 'Dienste nach der Eintragefrist noch frei (an Trainer)',
   kurzAbsage: 'Kurzfristige Absage (an Trainer)', voll: 'Extra-Termin ist voll (an Trainer)', wenige: 'Zu wenige Zusagen (an Trainer)', antworten: 'Jede Zu-/Absage, gebündelt (an Trainer, die es einschalten)' };
 // teams/{t}.push.mindest {spiel|training: {n, h}}: Trainer bekommen h Std. vorher eine Nachricht, wenn weniger als n Spieler zugesagt haben
@@ -2318,9 +2319,8 @@ async function dPushTeam() {
     ? { kurzAbsage: { wer: 'Jonas Becker (sick)' }, voll: { anzahl: '12' }, wenige: { anzahl: '4', mindest: '6' }, antworten: { anzahl: '+2 yes, −1 no', wer: 'Yes: Jonas Becker, Ali Kaya · No: Tim Wolf (work)' } }
     : { kurzAbsage: { wer: 'Jonas Becker (krank)' }, voll: { anzahl: '12' }, wenige: { anzahl: '4', mindest: '6' }, antworten: { anzahl: '+2 zu, −1 ab', wer: 'Zu: Jonas Becker, Ali Kaya · Ab: Tim Wolf (Arbeit)' } };
   const opt = (h, sel) => [0, 1, 2, 3, 6, 12, 24, 48].map(x => `<option value="${x}"${x === sel ? ' selected' : ''}>${x ? x + ' Std. vorher' : 'keine'}</option>`).join('');
-  zeige('Benachrichtigungen fürs Team', `<p class="hint">Gilt für alle in ${esc(S.team.name)}. Jede Person kann einzelne Arten zusätzlich für sich abschalten.</p>
+  zeige('Benachrichtigungen fürs Team', `<p class="hint">Welche Nachrichten jemand bekommt, entscheidet jede Person selbst unter „Benachrichtigungen“ im Profil-Menü. Hier legst du für ${esc(S.team.name)} nur Zeitpunkte, die Grenze für zu wenige Zusagen und eigene Texte fest.</p>
     <form id="ptf" class="f">
-      ${Object.entries(PUSH_TEAM_ARTEN).filter(([k]) => k !== 'strafe').map(([k, t]) => `<label class="chk w"><input type="checkbox" name="an-${k}"${pe.aus?.[k] ? '' : ' checked'}> ${t}</label>`).join('')}
       <label>Erinnerung<select name="v1">${opt(0, Number(vl[vl.length - 1]))}</select></label>
       <label>zweite Erinnerung<select name="v2">${opt(0, vl.length > 1 ? Number(vl[0]) : 0)}</select></label>
       <p class="w hint" style="margin-top:8px"><b>Zu wenige Zusagen:</b> Die Trainer bekommen eine Nachricht, wenn zum gewählten Zeitpunkt weniger Spieler zugesagt haben. Trainer und Betreuer im Kader zählen nicht mit. 0 = aus.</p>
