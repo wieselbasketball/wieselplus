@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=33';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=34';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -303,6 +303,8 @@ function klappbar(h, plan) {
 document.addEventListener('toggle', e => { const d = e.target; if (d.classList?.contains('klapp')) localStorage.setItem('wp-k-' + d.dataset.k, d.open ? '1' : '0'); }, true);
 document.addEventListener('click', e => { if (e.target.closest('summary button')) e.preventDefault(); }, true);
 // ---------- Geführte Tour ----------
+// Anleitung in der App-Sprache (hilfe.html bzw. hilfe-en.html), Trainer landen beim Trainer-Teil
+const hilfeSeite = (trainer = false) => (SPRACHE() === 'en' ? 'hilfe-en.html' : 'hilfe.html') + (trainer ? '#trainer' : '');
 let tourGeplant = false;
 function tour() {
   const nav = v => `#nav a[data-v=${v}]`;
@@ -326,7 +328,7 @@ function tour() {
       : 'Tipp: Schalte im Menü die Benachrichtigungen ein, dann erinnert dich WieselPlus, wenn du noch nicht geantwortet hast.' },
   ];
   window.scrollTo(0, 0);
-  starteTour(schritte, { abschluss: `<p><a class="tour-link" href="hilfe.html${S.admin ? '#trainer' : ''}">📖 Zur ausführlichen Anleitung</a></p>`,
+  starteTour(schritte, { abschluss: `<p><a class="tour-link" href="${hilfeSeite(S.admin)}">📖 Zur ausführlichen Anleitung</a></p>`,
     ende: () => { localStorage.setItem('wp-tour', '1'); window.scrollTo(0, 0); } });
 }
 function render() {
@@ -1002,7 +1004,7 @@ function dMenu() {
       ${S.team && kalAbo ? menuPunkt('kalender', 'kal', 'Kalender-Abo ✓') : ''}
     </div>
     <div class="menu-fuss">
-      ${S.team ? menuPunkt('hilfe', 'hilfe', 'Hilfe') : `<a class="mp" href="hilfe.html${trainer ? '#trainer' : ''}">${ICON.hilfe}<span>Hilfe</span></a>`}
+      ${S.team ? menuPunkt('hilfe', 'hilfe', 'Hilfe') : `<a class="mp" href="${hilfeSeite(trainer)}">${ICON.hilfe}<span>Hilfe</span></a>`}
       ${menuPunkt('abmelden', 'raus', 'Abmelden')}
     </div>`);
 }
@@ -1463,7 +1465,7 @@ document.addEventListener('click', async ev => {
     }
     if (a === 'hilfe') return zeige('Hilfe & Anleitung', `<div class="menu links">
       ${menuPunkt('tour', 'hilfe', 'Tour durch die App<small>zeigt dir in einer Minute die wichtigsten Stellen</small>')}
-      <a class="mp" href="hilfe.html${S.admin ? '#trainer' : ''}">${ICON.liste}<span>Anleitung lesen<small>alle Funktionen Schritt für Schritt, mit Suche</small></span></a></div>`);
+      <a class="mp" href="${hilfeSeite(S.admin)}">${ICON.liste}<span>Anleitung lesen<small>alle Funktionen Schritt für Schritt, mit Suche</small></span></a></div>`);
     if (a === 'tour') { dlg.close(); location.hash = '#termine'; return setTimeout(tour, 300); }
     if (a === 'zeitraum') return dZeitraum();
     if (a === 'kalender') return dKalender();
@@ -1794,7 +1796,7 @@ function showLogin(msg = '', ok = '') {
     <p class="links"><a href="#" data-login="neu">Konto erstellen</a> · <a href="#" data-login="reset">Passwort vergessen</a></p>
     ${einl ? '' : '<p class="hint">Nimm die E-Mail-Adresse, die dein Trainer im Kader eingetragen hat.</p>'}
     ${UMZUG_HINWEIS ? '<p class="note">WieselPlus hat eine neue Adresse: <b>app.wieselplus.de</b>. Bitte melde dich hier einmal neu an. Hast du WieselPlus auf dem Startbildschirm? Dann lösch das alte Symbol und leg die App von app.wieselplus.de neu an. Kalender-Abos laufen einfach weiter.</p>' : ''}
-    <p class="links"><a href="hilfe.html">Hilfe &amp; Anleitung</a></p>`;
+    <p class="links"><a href="${hilfeSeite()}">Hilfe &amp; Anleitung</a></p>`;
   $('#lf').addEventListener('submit', async e => {
     e.preventDefault(); e.stopPropagation();
     try { await fb.auth.signInWithEmailAndPassword(fb.authObj, $('#em').value.trim(), $('#pw').value); }
@@ -2348,7 +2350,7 @@ const MINDEST_H = [2, 3, 6, 12, 24, 48];
 const mindestFeld = (k, t, r) => `<label>${t}: mindestens … Zusagen<input name="mn-${k}" type="number" min="0" max="60" value="${r?.n || 0}"></label>
   <label>${t}: prüfen<select name="mh-${k}">${MINDEST_H.map(h => `<option value="${h}"${(r?.h || 24) === h ? ' selected' : ''}>${h} Std. vorher</option>`).join('')}</select></label>`;
 async function dPushTeam() {
-  const P = await import('./pushtexte.js?v=4'), pe = S.doc.push || {}, vl = pe.vorlauf?.length ? pe.vorlauf : [24];
+  const P = await import('./pushtexte.js?v=5'), pe = S.doc.push || {}, vl = pe.vorlauf?.length ? pe.vorlauf : [24];
   const lang = SPRACHE(), bsp = { team: S.team.name, termin: lang === 'en' ? 'Game: Wiesel – Dragons' : 'Spiel: Wiesel – Dragons', wann: P.wann(plusTage(1), '18:00', lang), aufgabe: lang === 'en' ? 'Wash jerseys' : 'Trikots waschen', grund: lang === 'en' ? 'late' : 'zu spät', mvp: 'Jonas Becker' };
   const bspArt = lang === 'en'
     ? { kurzAbsage: { wer: 'Jonas Becker (sick)' }, voll: { anzahl: '12' }, wenige: { anzahl: '4', mindest: '6' }, antworten: { anzahl: '+2 yes, −1 no', wer: 'Yes: Jonas Becker, Ali Kaya · No: Tim Wolf (work)' } }

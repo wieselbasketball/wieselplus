@@ -19,6 +19,8 @@
   h2.kap, details.h { scroll-margin-top:70px; }
   main { max-width:760px; line-height:1.5; font-size:16px; }
   header h1 a { color:#fff; text-decoration:none; display:flex; align-items:center; }
+  .kn { display:flex; gap:6px; flex:none; }
+  header h1 { font-size:19px; min-width:0; }
   .zur { color:#fff; background:rgba(255,255,255,.08); border-radius:999px; padding:8px 14px; text-decoration:none; font-weight:600; font-size:14px; white-space:nowrap; }
   .intro { background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); padding:16px 18px; margin:6px 0 14px; }
   .intro p { margin:6px 0; }
@@ -45,7 +47,7 @@
 </head>
 <body>
 <header>
-  <div class="top"><h1><a href="./"><img src="icons/ball.svg" alt="" class="logo">Wiesel<span>+</span>&nbsp;Hilfe</a></h1><a class="zur" href="./">‹ Zur App</a></div>
+  <div class="top"><h1><a href="./"><img src="icons/ball.svg" alt="" class="logo">Wiesel<span>+</span>&nbsp;Hilfe</a></h1><span class="kn"><a class="zur" href="hilfe-en.html" lang="en" hreflang="en">EN</a><a class="zur" href="./">‹ App</a></span></div>
 </header>
 <main>
   <div class="intro">
@@ -426,6 +428,8 @@
     document.getElementById('nix').hidden = n > 0;
   });
   // #anker öffnet die passende Frage
+  // Sprung zu einer Frage (#…) bzw. Sprachwechsel mit Anker
+  document.querySelector('a[hreflang]').addEventListener('click', e => { e.currentTarget.href += location.hash; });
   if (location.hash) { const z = document.querySelector(location.hash); if (z?.tagName === 'DETAILS') z.open = true; }
 </script>
 </body>
