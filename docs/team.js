@@ -178,7 +178,8 @@ const datumVon = (c, evId) => /_(\d{4}-\d{2}-\d{2})$/.exec(evId)?.[1] || alleTer
 function antSchreiben(c, team, evId, mid, patch, batch = null) {
   const { doc, setDoc } = fb.fs, x = XRE.exec(evId);
   const ref = x ? doc(fb.db, 'teams', team, 'extras', x[1], 'tage', x[2]) : doc(fb.db, 'teams', team, 'termine', evId);
-  const daten = x ? { a: { [mid]: patch } } : { d: datumVon(c, evId), a: { [mid]: patch } };
+  // t = Zeitpunkt der letzten Antwort: push.mjs liest damit nur geänderte Termine (Trainer-Option „Jede Zu-/Absage“)
+  const daten = x ? { a: { [mid]: patch }, t: fb.fs.serverTimestamp() } : { d: datumVon(c, evId), a: { [mid]: patch }, t: fb.fs.serverTimestamp() };
   return batch ? batch.set(ref, daten, { merge: true }) : setDoc(ref, daten, { merge: true });
 }
 function antMerken(c, evId, mid, patch) {
@@ -1661,7 +1662,9 @@ document.addEventListener('submit', async ev => {
       for (const k of Object.keys(PUSH_TEAM_ARTEN).filter(k => k !== 'strafe')) if (!fd.get('an-' + k)) aus[k] = true;
       for (const k of Object.keys(PUSH_TEAM_ARTEN)) { const t = (fd.get('t-' + k) || '').trim(), b = (fd.get('b-' + k) || '').trim(); if (t || b) texte[k] = { ...(t ? { title: t } : {}), ...(b ? { body: b } : {}) }; }
       const vorlauf = [...new Set([Number(f.v1), Number(f.v2)].filter(h => h > 0))].sort((a, b) => a - b);
-      S.doc.push = { aus, vorlauf: vorlauf.length ? vorlauf : [24], texte };
+      const mindest = {};
+      for (const k of ['training', 'spiel']) { const n = Math.round(Number(f['mn-' + k])), h = Number(f['mh-' + k]); if (n > 0 && n <= 60 && MINDEST_H.includes(h)) mindest[k] = { n, h }; }
+      S.doc.push = { aus, vorlauf: vorlauf.length ? vorlauf : [24], texte, mindest };
       await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM), { push: S.doc.push }); return dPushTeam();
     }
     if (ev.target.id === 'af1' && !f.ev) {
@@ -2196,7 +2199,13 @@ const VAPID = 'BJWLOVrwe4xmbTrobKfTqQ3vm_eScS2Q50tzVGctZlQujpjDQ-Awp_JNEfBc_s72C
 const PUSH_ARTEN = { erinnerung: 'Erinnerung, wenn du vor einem Termin noch nicht geantwortet hast', ausfall: 'Termin fällt aus', aufgaben: 'Dir wurde eine Aufgabe zugeteilt', mvp: 'MVP-Abstimmung startet und MVP steht fest (wenn du zugesagt hattest)' };
 // Für welche Terminarten Erinnerungen, Ausfälle und MVP-Meldungen kommen (Aufgaben kommen immer)
 const PUSH_TERMINE = { spiele: 'Spiele', training: 'Training', kg: 'Kampfgericht' };
-const pushWahl = g => Object.fromEntries([...Object.keys(PUSH_ARTEN), ...Object.keys(PUSH_TERMINE)].map(k => [k, g[k] !== false]));
+// Nur für Trainer: Nachrichten über die Antworten im eigenen Team. „Jede Zu-/Absage“ ist standardmäßig aus, die anderen an.
+const PUSH_TRAINER = { kurzAbsage: 'Kurzfristige Absage (weniger als 24 Std. vorher)', voll: 'Extra-Termin ist voll (Höchstzahl erreicht)',
+  wenige: 'Zu wenige Zusagen vor Spiel oder Training', antworten: 'Jede Zu- und Absage (stündlich gebündelt je Termin)' };
+const pushStd = k => k !== 'antworten';
+const pushArtAn = (g, k) => pushStd(k) ? g?.[k] !== false : g?.[k] === true;
+const pushWahl = g => Object.fromEntries([...Object.keys(PUSH_ARTEN), ...Object.keys(PUSH_TERMINE), ...Object.keys(PUSH_TRAINER)].map(k => [k, pushArtAn(g, k)]));
+const binTrainer = () => S.istAdmin || S.admin || Object.values(S.meine || {}).some(t => t.rolle === 'trainer');
 const pushId = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
 const istIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 async function pushGeraet() {
@@ -2214,14 +2223,19 @@ async function dPush() {
     <form id="pushf" class="f">${Object.entries(PUSH_ARTEN).map(([k, t]) => `<label class="chk w"><input type="checkbox" name="${k}"${!g || g[k] !== false ? ' checked' : ''}> ${t}</label>`).join('')}
       <p class="w"><b>Für diese Termine</b> <span class="hint">(Erinnerung, Ausfall, MVP; Aufgaben kommen immer)</span></p>
       ${Object.entries(PUSH_TERMINE).map(([k, t]) => `<label class="chk w"><input type="checkbox" name="${k}"${!g || g[k] !== false ? ' checked' : ''}> ${t}</label>`).join('')}
+      ${binTrainer() ? `<p class="w"><b>Als Trainer</b> <span class="hint">(Antworten in deinen Teams)</span></p>
+      ${Object.entries(PUSH_TRAINER).map(([k, t]) => `<label class="chk w"><input type="checkbox" name="${k}"${pushArtAn(g, k) ? ' checked' : ''}> ${t}</label>`).join('')}` : ''}
       <div class="w"><button class="btn" data-act="push-an" type="button">${g ? 'Speichern' : 'Benachrichtigungen aktivieren'}</button>${g ? ' <button class="btn alt" data-act="push-aus" type="button">Auf diesem Gerät ausschalten</button>' : ''}</div></form>
     ${istIOS && !istApp ? '<p class="hint">iPhone: nur in der installierten App (Teilen → Zum Home-Bildschirm).</p>' : ''}`);
 }
 async function pushAn() {
   try {
-    const wahl = Object.fromEntries([...Object.keys(PUSH_ARTEN), ...Object.keys(PUSH_TERMINE)].map(k => [k, !!$(`#pushf [name=${k}]`)?.checked]));
+    const gewaehlt = Object.fromEntries([...Object.keys(PUSH_ARTEN), ...Object.keys(PUSH_TERMINE), ...Object.keys(PUSH_TRAINER)].map(k => [k, $(`#pushf [name=${k}]`)?.checked]));
     const knopf = $('[data-act=push-an]'); if (knopf) { knopf.disabled = true; knopf.textContent = 'Wird gespeichert …'; }
     if (await Notification.requestPermission() !== 'granted') return dPush();
+    // Trainer-Schalter, die nicht angezeigt werden, behalten ihren Wert
+    const vorher = await pushGeraet();
+    const wahl = Object.fromEntries(Object.entries(gewaehlt).map(([k, v]) => [k, v ?? pushArtAn(vorher, k)]));
     const m = await import(FB + 'firebase-messaging.js');
     const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
     const token = await m.getToken(m.getMessaging(fb.app), { vapidKey: VAPID, serviceWorkerRegistration: reg });
@@ -2291,18 +2305,28 @@ function dFristen() {
       <div class="w"><button class="btn">Speichern</button></div></form>`);
 }
 // Trainer: Push-Einstellungen fürs Team (teams/{t}.push = {aus:{art:true}, vorlauf:[h,h], texte:{art:{title,body}}})
-const PUSH_TEAM_ARTEN = { erinnerung: 'Erinnerung an offene Antworten', ausfall: 'Termin fällt aus', aufgaben: 'Aufgabe zugeteilt', strafe: 'Aufgabe aus Strafe (Text)', mvp: 'MVP-Abstimmung startet', mvpErgebnis: 'MVP steht fest', aufgabenFrei: 'Dienste nach der Eintragefrist noch frei (an Trainer)' };
+const PUSH_TEAM_ARTEN = { erinnerung: 'Erinnerung an offene Antworten', ausfall: 'Termin fällt aus', aufgaben: 'Aufgabe zugeteilt', strafe: 'Aufgabe aus Strafe (Text)', mvp: 'MVP-Abstimmung startet', mvpErgebnis: 'MVP steht fest', aufgabenFrei: 'Dienste nach der Eintragefrist noch frei (an Trainer)',
+  kurzAbsage: 'Kurzfristige Absage (an Trainer)', voll: 'Extra-Termin ist voll (an Trainer)', wenige: 'Zu wenige Zusagen (an Trainer)', antworten: 'Jede Zu-/Absage, gebündelt (an Trainer, die es einschalten)' };
+// teams/{t}.push.mindest {spiel|training: {n, h}}: Trainer bekommen h Std. vorher eine Nachricht, wenn weniger als n Spieler zugesagt haben
+const MINDEST_H = [2, 3, 6, 12, 24, 48];
+const mindestFeld = (k, t, r) => `<label>${t}: mindestens … Zusagen<input name="mn-${k}" type="number" min="0" max="60" value="${r?.n || 0}"></label>
+  <label>${t}: prüfen<select name="mh-${k}">${MINDEST_H.map(h => `<option value="${h}"${(r?.h || 24) === h ? ' selected' : ''}>${h} Std. vorher</option>`).join('')}</select></label>`;
 async function dPushTeam() {
-  const P = await import('./pushtexte.js?v=3'), pe = S.doc.push || {}, vl = pe.vorlauf?.length ? pe.vorlauf : [24];
+  const P = await import('./pushtexte.js?v=4'), pe = S.doc.push || {}, vl = pe.vorlauf?.length ? pe.vorlauf : [24];
   const lang = SPRACHE(), bsp = { team: S.team.name, termin: lang === 'en' ? 'Game: Wiesel – Dragons' : 'Spiel: Wiesel – Dragons', wann: P.wann(plusTage(1), '18:00', lang), aufgabe: lang === 'en' ? 'Wash jerseys' : 'Trikots waschen', grund: lang === 'en' ? 'late' : 'zu spät', mvp: 'Jonas Becker' };
+  const bspArt = lang === 'en'
+    ? { kurzAbsage: { wer: 'Jonas Becker (sick)' }, voll: { anzahl: '12' }, wenige: { anzahl: '4', mindest: '6' }, antworten: { anzahl: '+2 yes, −1 no', wer: 'Yes: Jonas Becker, Ali Kaya · No: Tim Wolf (work)' } }
+    : { kurzAbsage: { wer: 'Jonas Becker (krank)' }, voll: { anzahl: '12' }, wenige: { anzahl: '4', mindest: '6' }, antworten: { anzahl: '+2 zu, −1 ab', wer: 'Zu: Jonas Becker, Ali Kaya · Ab: Tim Wolf (Arbeit)' } };
   const opt = (h, sel) => [0, 1, 2, 3, 6, 12, 24, 48].map(x => `<option value="${x}"${x === sel ? ' selected' : ''}>${x ? x + ' Std. vorher' : 'keine'}</option>`).join('');
   zeige('Benachrichtigungen fürs Team', `<p class="hint">Gilt für alle in ${esc(S.team.name)}. Jede Person kann einzelne Arten zusätzlich für sich abschalten.</p>
     <form id="ptf" class="f">
       ${Object.entries(PUSH_TEAM_ARTEN).filter(([k]) => k !== 'strafe').map(([k, t]) => `<label class="chk w"><input type="checkbox" name="an-${k}"${pe.aus?.[k] ? '' : ' checked'}> ${t}</label>`).join('')}
       <label>Erinnerung<select name="v1">${opt(0, Number(vl[vl.length - 1]))}</select></label>
       <label>zweite Erinnerung<select name="v2">${opt(0, vl.length > 1 ? Number(vl[0]) : 0)}</select></label>
-      <p class="w hint">Eigene Texte (leer = Standard). Platzhalter: {team} {termin} {wann} {aufgabe} {grund} {mvp}. MVP-Nachrichten gehen nur an die, die zugesagt hatten.</p>
-      ${Object.entries(PUSH_TEAM_ARTEN).map(([k, t]) => { const std = P.VORLAGEN[lang][k], e = pe.texte?.[k] || {}, n = P.nachricht(k, bsp, lang, pe.texte || {});
+      <p class="w hint" style="margin-top:8px"><b>Zu wenige Zusagen:</b> Die Trainer bekommen eine Nachricht, wenn zum gewählten Zeitpunkt weniger Spieler zugesagt haben. Trainer und Betreuer im Kader zählen nicht mit. 0 = aus.</p>
+      ${mindestFeld('training', 'Training', pe.mindest?.training)}${mindestFeld('spiel', 'Spiel', pe.mindest?.spiel)}
+      <p class="w hint">Eigene Texte (leer = Standard). Platzhalter: {team} {termin} {wann} {aufgabe} {grund} {mvp}, bei Trainer-Nachrichten auch {wer} {anzahl} {mindest}. MVP-Nachrichten gehen nur an die, die zugesagt hatten.</p>
+      ${Object.entries(PUSH_TEAM_ARTEN).map(([k, t]) => { const std = P.VORLAGEN[lang][k], e = pe.texte?.[k] || {}, n = P.nachricht(k, { ...bsp, ...bspArt[k] }, lang, pe.texte || {});
         return `<fieldset class="w kreis"><legend>${t}</legend>
           <label class="w">Titel<input name="t-${k}" maxlength="80" value="${esc(e.title || '')}" placeholder="${esc(std.title)}"></label>
           <label class="w">Text<input name="b-${k}" maxlength="160" value="${esc(e.body || '')}" placeholder="${esc(std.body)}"></label>

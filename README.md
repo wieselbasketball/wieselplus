@@ -106,6 +106,10 @@ Login und installierte App gelten je Adresse: nach dem Umzug meldet sich jeder e
 
 - In der App: Menü → **Benachrichtigungen** → aktivieren (iPhone: nur in der installierten App, iOS 16.4+).
 - Verschickt werden (stündlich ca. 6–23 Uhr, `.github/workflows/push.yml` → `push.mjs`): Erinnerung ~24 Std. vor einem Termin ohne Antwort, „fällt aus“-Meldungen, neu zugeteilte Aufgaben, MVP-Abstimmung startet / MVP steht fest (nur an die, die zugesagt hatten). Trainings mit Standardzusage bekommen keine Erinnerung.
+- **Nur für Trainer** (am Gerät unter „Benachrichtigungen → Als Trainer“ einzeln abschaltbar, Team-weit unter Verwalten → Benachrichtigungen fürs Team):
+  kurzfristige Absage (weniger als 24 Std. vorher, mehrere gebündelt), Extra-Termin voll, zu wenige Zusagen (Grenze pro Team: `teams/{t}.push.mindest {spiel|training: {n, h}}`, Trainer/Betreuer zählen nicht) –
+  je Termin nur einmal. Dazu **„Jede Zu-/Absage“** (am Gerät standardmäßig aus): alle Antworten seit dem letzten Lauf, eine Nachricht je Termin (z. B. „+3 zu, −1 ab“).
+  Dafür schreibt die App beim Antworten `t` (Serverzeit) ins Termin-/Tage-Dokument; push.mjs liest nur Dokumente mit `t` nach dem letzten Lauf und nur in Teams, in denen ein Gerät die Option an hat.
 - Einrichtung (einmalig): Firebase-Konsole → Projekteinstellungen → **Dienstkonten** → „Neuen privaten Schlüssel generieren“. Den kompletten Inhalt der JSON-Datei im Repo unter Settings → Secrets and variables → Actions als Secret **`FIREBASE_SERVICE_ACCOUNT`** speichern. Die Datei danach löschen und nirgends sonst teilen.
 - Der öffentliche Web-Push-Schlüssel (VAPID) steht in `docs/team.js` (`VAPID`).
 - Geräte liegen in Firestore unter `push/{id}` (nur die Person selbst), das Versandprotokoll unter `intern/pushlog-{team}` (für die App gesperrt).

@@ -6,6 +6,13 @@
 //   - Aufgabe: dir wurde eine Aufgabe (nächste 14 Tage oder ohne Termin, auch aus Strafen) zugeteilt
 //   - MVP: Abstimmung nach Spiel/Training startet bzw. MVP steht fest (nur an die, die zugesagt hatten)
 //   - Dienste frei: Eintragefrist für Aufgaben (teams/{t}.aufgabenFrist) ist vorbei und es sind noch Plätze frei → an die Trainer
+// Nur an Trainer (zugang rolle trainer), jede Art schaltet jeder Trainer am Gerät ab (push/{id}.kurzAbsage/.voll/.wenige/.antworten):
+//   - Kurzfristige Absage: Absage weniger als 24 Std. vor Beginn (je Person und Termin einmal, mehrere in einer Nachricht)
+//   - Voll: Extra mit Höchstzahl (max) ist voll (je Termin einmal, nächste 7 Tage)
+//   - Zu wenige: X Std. vor Spiel/Training weniger als N Spieler zugesagt (teams/{t}.push.mindest {spiel|training: {n, h}}, je Termin einmal)
+//   - Jede Zu-/Absage (am Gerät standardmäßig aus): alle Antworten seit dem letzten Lauf, gebündelt je Termin.
+//     Dafür schreibt die App beim Antworten t = Zeitpunkt ins Termin-/Tage-Dokument; gelesen wird nur, was sich seit dem
+//     letzten Lauf geändert hat, und nur in Teams, in denen ein Gerät diese Option an hat.
 // Standardzusage (teams/{t}.stdZusage): Trainings ohne Antwort gelten als Zusage, also keine Erinnerung.
 // Was verschickt wurde, steht in intern/pushlog-{team} (für die App nicht lesbar), damit nichts doppelt kommt.
 // Ohne Secret beendet sich das Skript ohne Fehler. TROCKEN=1: nichts senden/schreiben, nur ausgeben.
@@ -18,7 +25,7 @@ const TROCKEN = !!process.env.TROCKEN;
 if (!SA && !process.env.FIRESTORE_EMULATOR_HOST) { console.log('Kein FIREBASE_SERVICE_ACCOUNT – Push übersprungen.'); process.exit(0); }
 
 const { initializeApp, cert } = await import('firebase-admin/app');
-const { getFirestore, FieldValue } = await import('firebase-admin/firestore');
+const { getFirestore, FieldValue, Timestamp } = await import('firebase-admin/firestore');
 const { getMessaging } = await import('firebase-admin/messaging');
 const app = initializeApp(SA ? { credential: cert(JSON.parse(SA)) } : { projectId: process.env.PROJEKT || 'demo-wp' });
 const db = getFirestore(app), fcm = getMessaging(app);
@@ -92,6 +99,13 @@ const kgListe = JSON.parse(readFileSync(new URL('./docs/data/kg.json', import.me
 const alleSpiele = process.env.SPIELE_DATEI ? JSON.parse(readFileSync(process.env.SPIELE_DATEI)).spiele : (await (await fetch(SPIELE)).json()).spiele;
 let gesendet = 0, fehler = 0;
 const zugCache = {};
+const laufStart = new Date(); // echte Zeit (nicht JETZT): Grenze für „Jede Zu-/Absage“
+const ms = x => x?.toMillis?.() ?? (x instanceof Date ? x.getTime() : null);
+// Teams, in denen ein Gerät „Jede Zu-/Absage“ an hat (eine Abfrage für alle Teams)
+const antwortTeams = new Set();
+(await db.collection('push').where('antworten', '==', true).get()).forEach(d => (d.data().ziele || []).forEach(z => antwortTeams.add(String(z).split(':')[0])));
+const ST = { de: { y: 'Zu', n: 'Ab', m: 'Vielleicht' }, en: { y: 'Yes', n: 'No', m: 'Maybe' } };
+const liste = xs => xs.map(x => x.name + (x.grund ? ` (${x.grund})` : '')).join(', ');
 const zugMid = async (team, email) => {
   const k = `${team}|${email}`;
   if (!(k in zugCache)) zugCache[k] = (await db.doc(`teams/${team}/zugang/${email}`).get()).data()?.mitglied ?? null;
@@ -125,6 +139,10 @@ for (const team of teams) {
   const pe = doc.push || {}, an = art => pe.aus?.[art] !== true;
   const vorlauf = [...new Set((pe.vorlauf?.length ? pe.vorlauf : [24]).map(Number).filter(h => h > 0 && h <= 48))].sort((a, b) => a - b);
   const url = id => `${BASIS}?team=${encodeURIComponent(team.slug)}#termin=${encodeURIComponent(id)}`;
+  // Trainer des Teams (Mitglieds-IDs), erst lesen, wenn eine Trainer-Nachricht fällig ist
+  let trainerListe = null;
+  const trainerVon = async () => trainerListe ??= [...new Set((await db.collection(`teams/${tid}/zugang`).where('rolle', '==', 'trainer').get()).docs.map(d => d.data().mitglied).filter(Boolean))];
+  const nameVonM = Object.fromEntries(mitglieder.map(m => [m.id, m.name]));
   const neu = []; // {key, art, mid, title, body, url, tag}
   for (const e of ts) {
     const bis = start(e) - jetzt, v = { team: team.name, wann: [e.datum, e.von] };
@@ -176,17 +194,77 @@ for (const team of teams) {
       if (ty.length) faellig.push({ e, ty });
     }
     if (faellig.length) {
-      const [zs, as] = await Promise.all([
-        db.collection(`teams/${tid}/zugang`).where('rolle', '==', 'trainer').get(),
+      const [trainer, as] = await Promise.all([
+        trainerVon(),
         db.collection(`teams/${tid}/aufgaben`).where('datum', '>=', heute).where('datum', '<=', plus(31)).get(),
       ]);
-      const trainer = [...new Set(zs.docs.map(d => d.data().mitglied).filter(Boolean))], belegt = {};
+      const belegt = {};
       as.forEach(d => { if (d.data().mid) belegt[d.id] = true; });
       for (const { e, ty } of faellig) {
         const frei = ty.map(t => [t.titel, Array.from({ length: t.anzahl || 1 }, (_, n) => `${e.id}__${t.id}__${n}`).filter(id => !belegt[id]).length]).filter(([, n]) => n > 0);
         if (!frei.length) continue;
         const v = { team: team.name, wann: [e.datum, e.von], aufgabe: frei.map(([t, n]) => `${n}× ${t}`).join(', ') };
         for (const mid of trainer) neu.push({ key: `o:${e.id}:${mid}`, art: 'aufgaben', vorlage: 'aufgabenFrei', mid, e, v, url: url(e.id), tag: 'frei-' + e.id, still: erstLauf });
+      }
+    }
+  }
+  // --- Nachrichten an Trainer ---
+  const merkenExtra = {};
+  // Kurzfristige Absage: Absage, die weniger als 24 Std. vor Beginn kam (Antworten der nächsten Tage sind schon geladen)
+  if (an('kurzAbsage')) for (const e of ts) {
+    const b = start(e).getTime();
+    if (e.abgesagt || b < jetzt.getTime() - 6 * 36e5 || b - jetzt.getTime() > 24 * 36e5) continue;
+    const wer = mitglieder.filter(m => { const a = ant[e.id]?.[m.id], g = ms(a?.geaendert);
+      return fuer(e, m.id) && a?.status === 'n' && g != null && g < b && b - g <= 24 * 36e5 && !log[`ka:${e.id}:${m.id}`]; });
+    if (!wer.length) continue;
+    wer.forEach(m => { merkenExtra[`ka:${e.id}:${m.id}`] = heute; });
+    for (const mid of await trainerVon()) {
+      const andere = wer.filter(m => m.id !== mid); if (!andere.length) continue;
+      neu.push({ key: `kb:${e.id}:${mid}:${andere.map(m => m.id).join(',')}`, art: 'kurzAbsage', mid, e, url: url(e.id), tag: 'kurz-' + e.id, still: erstLauf, trainer: true,
+        v: { team: team.name, wann: [e.datum, e.von], wer: liste(andere.map(m => ({ name: m.name, grund: ant[e.id][m.id].grund || '' }))) } });
+    }
+  }
+  // Extra ist voll (nächste 7 Tage)
+  if (an('voll')) for (const e of ts) {
+    const x = e.xid && extras[e.xid];
+    if (!x || x.max == null || e.abgesagt || start(e) <= jetzt || log[`f:${e.id}`]) continue;
+    if (!ant[e.id]) ant[e.id] = (await db.doc(`teams/${tid}/extras/${e.xid}/tage/${e.datum}`).get()).data()?.a || {};
+    const n = Object.values(ant[e.id]).filter(a => a?.status === 'y').length;
+    if (n < Number(x.max)) continue;
+    merkenExtra[`f:${e.id}`] = heute;
+    for (const mid of await trainerVon()) neu.push({ key: `f:${e.id}:${mid}`, art: 'voll', mid, e, url: url(e.id), tag: 'voll-' + e.id, still: erstLauf, trainer: true, v: { team: team.name, wann: [e.datum, e.von], anzahl: String(x.max) } });
+  }
+  // Zu wenige Zusagen: h Std. vor Spiel/Training weniger als n Spieler (ohne Trainer/Betreuer im Kader)
+  if (an('wenige')) for (const e of ts) {
+    const r = pe.mindest?.[e.typ === 'spiel' ? 'spiel' : e.typ === 'training' ? 'training' : ''], n = Number(r?.n), h = Number(r?.h);
+    if (!(n > 0 && h > 0 && h <= 48) || e.abgesagt || log[`z:${e.id}`]) continue;
+    const bis = start(e) - jetzt; if (bis <= 0 || bis > h * 36e5) continue;
+    const zu = mitglieder.filter(m => (!m.rolle || m.rolle === 'Spieler') && fuer(e, m.id) && status(doc, ant, e, m.id) === 'y').length;
+    if (zu >= n) continue;
+    merkenExtra[`z:${e.id}`] = heute;
+    for (const mid of await trainerVon()) neu.push({ key: `z:${e.id}:${mid}`, art: 'wenige', mid, e, url: url(e.id), tag: 'wenige-' + e.id, still: erstLauf, trainer: true, v: { team: team.name, wann: [e.datum, e.von], anzahl: String(zu), mindest: String(n) } });
+  }
+  // Jede Zu-/Absage: nur Dokumente, die seit dem letzten Lauf geändert wurden (Feld t), gebündelt je Termin
+  const mitAntworten = antwortTeams.has(tid) && an('antworten');
+  if (mitAntworten) {
+    const seit = logDoc.data()?.antwortenBis?.toDate?.() || new Date(laufStart.getTime() - 36e5), T = Timestamp.fromDate(seit);
+    const docs = (await db.collection(`teams/${tid}/termine`).where('t', '>', T).get()).docs.map(d => [d.id, d.data().a || {}]);
+    for (const xid of Object.keys(extras)) (await db.collection(`teams/${tid}/extras/${xid}/tage`).where('t', '>', T).get()).forEach(d => docs.push([`x${xid}_${d.id}`, d.data().a || {}]));
+    if (docs.length) {
+      const kgSpiele = alleSpiele.filter(s => s.heimspiel && kgListe[s.id] && normName(kgListe[s.id]) === normName(team.name));
+      const zukunft = termine(team, doc, alleSpiele.filter(s => String(s.teamId) === tid), extras, plus(200), heute, kgSpiele);
+      for (const [evId, a] of docs) {
+        const e = zukunft.find(x => x.id === evId); if (!e || e.abgesagt || start(e) <= jetzt) continue;
+        const neuA = Object.entries(a).filter(([mid, x]) => ['y', 'n', 'm'].includes(x?.status) && ms(x.geaendert) > seit.getTime() && ms(x.geaendert) <= laufStart.getTime() && nameVonM[mid])
+          .map(([mid, x]) => ({ mid, name: nameVonM[mid], status: x.status, grund: x.grund || '' }));
+        for (const tmid of neuA.length ? await trainerVon() : []) {
+          const xs = neuA.filter(x => x.mid !== tmid); if (!xs.length) continue;
+          const zahl = lang => { const z = k => xs.filter(x => x.status === k).length, w = lang === 'en' ? ['yes', 'no', 'maybe'] : ['zu', 'ab', 'vielleicht'];
+            return [z('y') && `+${z('y')} ${w[0]}`, z('n') && `−${z('n')} ${w[1]}`, z('m') && `${z('m')} ${w[2]}`].filter(Boolean).join(', '); };
+          const wer = lang => ['y', 'n', 'm'].map(k => { const l = xs.filter(x => x.status === k); return l.length ? `${ST[lang][k]}: ${liste(l)}` : ''; }).filter(Boolean).join(' · ');
+          neu.push({ key: `j:${evId}:${tmid}:${laufStart.getTime()}`, art: 'antworten', mid: tmid, e, url: url(e.id), tag: 'antw-' + e.id, still: erstLauf, trainer: true, ohneLog: true,
+            v: { team: team.name, wann: [e.datum, e.von], anzahl: { de: zahl('de'), en: zahl('en') }, wer: { de: wer('de'), en: wer('en') } } });
+        }
       }
     }
   }
@@ -198,7 +276,7 @@ for (const team of teams) {
       url: a.evId ? url(a.evId) : `${BASIS}?team=${encodeURIComponent(team.slug)}#termine`, tag: d.id, still: erstLauf });
   });
   const offen = neu.filter(n => !log[n.key]);
-  const merken = {};
+  const merken = { ...merkenExtra };
   // Empfänger: Geräte, die diese Person in diesem Team als Ziel haben (max. 30 Werte je Abfrage)
   const ziele = [...new Set(offen.filter(n => !n.still).map(n => `${tid}:${n.mid}`))];
   const geraete = {};
@@ -207,15 +285,18 @@ for (const team of teams) {
     q.forEach(d => { geraete[d.id] = { ref: d.ref, ...d.data() }; });
   }
   for (const n of offen) {
-    merken[n.key] = heute;
+    if (!n.ohneLog) merken[n.key] = heute;
     if (n.still) continue;
     for (const g of Object.values(geraete)) {
-      if (!(g.ziele || []).includes(`${tid}:${n.mid}`) || g[n.art] === false || g.weg) continue;
-      // persönliche Wahl je Terminart (Spiele/Training/Kampfgericht); Aufgaben kommen immer
-      if (n.art !== 'aufgaben' && g[terminArt(n.e)] === false) continue;
+      if (!(g.ziele || []).includes(`${tid}:${n.mid}`) || g.weg) continue;
+      // „Jede Zu-/Absage“ nur, wenn am Gerät eingeschaltet; alle anderen Arten, solange nicht ausgeschaltet
+      if (n.art === 'antworten' ? g.antworten !== true : g[n.art] === false) continue;
+      // persönliche Wahl je Terminart (Spiele/Training/Kampfgericht); Aufgaben und Trainer-Nachrichten kommen immer
+      if (n.art !== 'aufgaben' && !n.trainer && g[terminArt(n.e)] === false) continue;
       if (await zugMid(tid, g.email) !== n.mid) continue; // Ziel muss zum echten Zugang passen
       const lang = g.sprache === 'en' ? 'en' : 'de';
-      const txt = nachricht(n.vorlage || n.art, { ...n.v, termin: terminName(n.e, lang), wann: n.v.wann ? (n.art === 'aufgaben' && !n.e ? (lang === 'de' ? 'bis ' : 'due ') : '') + wann(n.v.wann[0], n.v.wann[1], lang) : '' }, lang, pe.texte || {});
+      const vl = Object.fromEntries(Object.entries(n.v).map(([k, x]) => [k, x && typeof x === 'object' && !Array.isArray(x) ? x[lang] : x]));
+      const txt = nachricht(n.vorlage || n.art, { ...vl, termin: terminName(n.e, lang), wann: n.v.wann ? (n.art === 'aufgaben' && !n.e ? (lang === 'de' ? 'bis ' : 'due ') : '') + wann(n.v.wann[0], n.v.wann[1], lang) : '' }, lang, pe.texte || {});
       Object.assign(n, txt);
       if (TROCKEN) { console.log('[trocken]', g.email, '|', n.title, '|', n.body); gesendet++; continue; }
       try {
@@ -230,8 +311,9 @@ for (const team of teams) {
   }
   // Protokoll: neue Schlüssel dazu, alte (> 14 Tage) raus
   const grenze = plus(-14), alt = Object.entries(log).filter(([, d]) => d < grenze).map(([k]) => k);
-  if ((Object.keys(merken).length || alt.length || erstLauf) && !TROCKEN) {
+  if ((Object.keys(merken).length || alt.length || erstLauf || mitAntworten) && !TROCKEN) {
     const upd = { k: { ...Object.fromEntries(Object.entries(log).filter(([, d]) => d >= grenze)), ...merken }, stand: FieldValue.serverTimestamp() };
+    if (mitAntworten) upd.antwortenBis = Timestamp.fromDate(laufStart);
     await db.doc(`intern/pushlog-${tid}`).set(upd);
   }
   if (offen.length) console.log(`${team.name}: ${offen.length} neue Meldungen${erstLauf ? ' (erster Lauf: Ausfälle/Aufgaben nur vorgemerkt)' : ''}`);

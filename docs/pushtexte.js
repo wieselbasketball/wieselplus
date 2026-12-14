@@ -1,5 +1,5 @@
 // Texte der Push-Benachrichtigungen (gemeinsam für App-Vorschau und push.mjs).
-// Platzhalter: {team} {termin} {wann} {aufgabe} {grund} {mvp}. Trainer können pro Team eigene Texte setzen (teams/{t}.push.texte).
+// Platzhalter: {team} {termin} {wann} {aufgabe} {grund} {mvp}; Trainer-Nachrichten zusätzlich {wer} {anzahl} {mindest}. Trainer können pro Team eigene Texte setzen (teams/{t}.push.texte).
 export const VORLAGEN = {
   de: {
     erinnerung: { title: '{team}: Kommst du?', body: '{termin} · {wann}. Bitte zu- oder absagen.' },
@@ -9,6 +9,10 @@ export const VORLAGEN = {
     mvp: { title: '{team}: Wer war MVP?', body: '{termin} · {wann}. Stimm jetzt ab, 24 Stunden lang.' },
     mvpErgebnis: { title: '{team}: MVP steht fest 🏅', body: '{mvp} ist MVP · {termin} am {wann}' },
     aufgabenFrei: { title: '{team}: Dienste noch frei', body: '{termin} · {wann}. Eintragefrist vorbei, noch frei: {aufgabe}. Bitte einteilen.' },
+    kurzAbsage: { title: '{team}: kurzfristige Absage', body: '{wer} · {termin} · {wann}' },
+    voll: { title: '{team}: Termin ist voll', body: '{termin} · {wann}. Alle {anzahl} Plätze sind vergeben.' },
+    wenige: { title: '{team}: zu wenige Zusagen', body: '{termin} · {wann}. Erst {anzahl} zugesagt, gewünscht sind mindestens {mindest}.' },
+    antworten: { title: '{team}: {anzahl}', body: '{termin} · {wann} · {wer}' },
   },
   en: {
     erinnerung: { title: '{team}: Are you in?', body: '{termin} · {wann}. Please reply yes or no.' },
@@ -18,9 +22,13 @@ export const VORLAGEN = {
     mvp: { title: '{team}: Who was MVP?', body: '{termin} · {wann}. Vote now, open for 24 hours.' },
     mvpErgebnis: { title: '{team}: MVP is in 🏅', body: '{mvp} is MVP · {termin} on {wann}' },
     aufgabenFrei: { title: '{team}: Duties still open', body: '{termin} · {wann}. Sign-up deadline passed, still open: {aufgabe}. Please assign.' },
+    kurzAbsage: { title: '{team}: late cancellation', body: '{wer} · {termin} · {wann}' },
+    voll: { title: '{team}: event is full', body: '{termin} · {wann}. All {anzahl} places are taken.' },
+    wenige: { title: '{team}: not enough players', body: '{termin} · {wann}. Only {anzahl} said yes, you wanted at least {mindest}.' },
+    antworten: { title: '{team}: {anzahl}', body: '{termin} · {wann} · {wer}' },
   },
 };
-export const ARTEN = ['erinnerung', 'ausfall', 'aufgaben', 'strafe', 'mvp', 'mvpErgebnis', 'aufgabenFrei'];
+export const ARTEN = ['erinnerung', 'ausfall', 'aufgaben', 'strafe', 'mvp', 'mvpErgebnis', 'aufgabenFrei', 'kurzAbsage', 'voll', 'wenige', 'antworten'];
 const TAGE = { de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
 export const wann = (datum, von, lang = 'de') => {
   if (!datum) return '';
