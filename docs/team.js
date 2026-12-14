@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=25';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=26';
 import { starteTour } from './tour.js?v=1';
 starteSprache();
 
@@ -401,7 +401,7 @@ function rKader() {
   const ms = alleMitglieder().sort((a, b) => !!a.inaktiv - !!b.inaktiv || ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || a.name.localeCompare(b.name));
   return `<div class="bar"><b>${aktive().length} aktiv</b><span class="sp"></span>${S.admin ? '<button class="btn alt" data-act="einladen">Einladungslink</button> <button class="btn" data-act="neu">+ Mitglied</button>' : ''}</div>
   ${S.admin ? '<div class="note">Wer eine E-Mail-Adresse eingetragen hat, kann sich mit genau dieser Adresse anmelden (Google oder Passwort) und sieht dann dieses Team. Ohne E-Mail (z. B. Kinder) sagst du als Trainer für die Person zu oder ab.</div>' : ''}
-  ${S.admin && ohneEinladung().length ? `<div class="note einl-alle">${ohneEinladung().length === 1 ? '1 Person mit E-Mail hat' : ohneEinladung().length + ' Personen mit E-Mail haben'} noch keine Einladungsmail bekommen. <button class="btn small" data-act="alle-einladen">Einladungen schicken</button></div>` : ''}
+  ${S.admin && ohneEinladung().length ? (() => { const l = ohneEinladung(), nm = l.map(z => alleMitglieder().find(m => m.id === z.mitglied)?.name || z.email); return `<div class="note einl-alle"><b>Noch nicht per Mail eingeladen:</b> ${esc(nm.join(', '))}<br><span class="hint">Sie bekommen eine Mail mit Knopf zum Anmelden. Wer sich schon einmal bei WieselPlus angemeldet hat, bekommt keine.</span><br><button class="btn small" data-act="alle-einladen" style="margin-top:8px">${l.length === 1 ? 'Einladung schicken' : `${l.length} Einladungen schicken`}</button></div>`; })() : ''}
   ${ms.length ? `<table><tr><th>#</th><th>Name</th><th class="hide-s">Rolle</th><th class="tqh" title="Trainingsquote der letzten 4 Wochen, Pfeil = Trend gegen die 4 Wochen davor, Balken = letzte 8 Wochen">Training</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id), sp = m.rolle === 'Spieler' && !m.inaktiv, er = sp ? erfolge(m.id) : null; return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td class="mit">${pb(m.id, m.name)}${esc(m.name)}${er && er.serie >= 3 ? ` <span class="flamme" title="${er.serie} Trainings in Folge">🔥${er.serie}</span>` : ''}${m.rolle !== 'Spieler' ? ` <span class="hint nur-s">· ${esc(m.rolle)}</span>` : ''}${m.inaktiv ? ' (inaktiv)' : ''}${m.perLink && S.admin ? ' <span class="hint">· per Link</span>' : ''}${m.pos || m.geb ? `<br><span class="hint">${[m.pos ? POSITIONEN[m.pos] || esc(m.pos) : '', m.geb ? '🎂 ' + gebText(m.geb) : ''].filter(Boolean).join(' · ')}</span>` : ''}${er ? kaderAbz(er) : ''}</td><td class="hide-s">${esc(m.rolle)}</td><td class="tqz">${sp ? trendZelle(trainingsTrend(m.id)) : ''}</td>${S.admin ? `<td class="hint">${z ? esc(z.email) + einlKurz(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
 }
 
@@ -1260,7 +1260,7 @@ function einlStatus(email) {
     : x.status === 'konto' ? '✓ Hat schon ein Konto, darum keine Einladungsmail nötig.'
     : x.status === 'fehler' ? '⚠️ Einladungsmail konnte nicht verschickt werden. Bitte die Adresse prüfen.' : '';
 }
-const einlKurz = email => { const s = S.mails[email]?.status; return s === 'gesendet' || s === 'offen' || s === 'versand' ? ' <span title="Einladungsmail geschickt">✉️</span>' : s === 'konto' ? ' <span title="hat ein Konto">✓</span>' : s === 'fehler' ? ' <span title="Einladungsmail fehlgeschlagen">⚠️</span>' : ''; };
+const einlKurz = email => { const s = S.mails[email]?.status; if (!s && S.zug[email] && !S.zug[email].einladung && email !== S.email) return ' <span class="einl-offen">· noch nicht eingeladen</span>'; return s === 'gesendet' || s === 'offen' || s === 'versand' ? ' <span title="Einladungsmail geschickt">✉️</span>' : s === 'konto' ? ' <span title="hat ein Konto">✓</span>' : s === 'fehler' ? ' <span title="Einladungsmail fehlgeschlagen">⚠️</span>' : ''; };
 const einlDoc = (email, mid) => [fb.fs.doc(fb.db, 'teams', TEAM, 'einlademails', email), { status: 'offen', angefordert: fb.fs.serverTimestamp(), von: S.email, mitglied: mid }, { merge: true }];
 async function einladungSenden(emails) {
   const b = fb.fs.writeBatch(fb.db);
@@ -1337,7 +1337,7 @@ document.addEventListener('click', async ev => {
     if (a === 'einl-neu') { await einladungSenden([t.dataset.email]); const mid = S.zug[t.dataset.email]?.mitglied; return dMitglied(mid); }
     if (a === 'alle-einladen') {
       const l = ohneEinladung(); if (!l.length) return;
-      if (!confirm(`${l.length} Einladungsmails verschicken? Wer schon ein WieselPlus-Konto hat, bekommt keine.`)) return;
+      
       await einladungSenden(l.map(z => z.email)); return render();
     }
     if (a === 'hilfe') return zeige('Hilfe & Anleitung', `<div class="menu links">
