@@ -252,3 +252,45 @@ dialog .kpi { background:#f6f6f8; }
 @media (max-width:560px) { .tq .spark { display:none; } }
 .nur-s { display:none; }
 @media (max-width:520px) { .nur-s { display:inline; } }
+/* Termine: Umschalter Liste/Kalender und Monatskalender */
+.ansicht { display:inline-flex; background:#e6e6ea; border-radius:12px; padding:3px; margin-bottom:10px; }
+.ansicht button { display:inline-flex; align-items:center; gap:6px; border:0; background:none; font:inherit; font-size:14px; font-weight:600; color:var(--muted); padding:8px 14px; border-radius:9px; cursor:pointer; min-height:40px; }
+.ansicht button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+.ansicht .ic { width:16px; height:16px; }
+.kal { background:#fff; border-radius:var(--r); box-shadow:var(--shadow); padding:12px; margin-top:4px; }
+.kal-kopf { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+.kal-kopf b { font-size:18px; min-width:0; flex:1; text-align:center; text-transform:capitalize; }
+.kal-nav { width:44px; height:44px; border:0; border-radius:12px; background:var(--bg); font-size:24px; line-height:1; cursor:pointer; color:var(--ink); }
+.kal-kopf b + .kal-nav { order:3; }
+.kal-heute { order:4; min-height:44px; }
+.kal-gitter { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:3px; }
+.kal-wt { text-align:center; font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; padding:2px 0 4px; }
+.kal-tag { display:flex; flex-direction:column; align-items:stretch; gap:2px; min-height:92px; padding:4px; border:1px solid var(--line); border-radius:10px; background:#fff; font:inherit; text-align:left; cursor:pointer; overflow:hidden; color:var(--ink); }
+.kal-tag:hover { border-color:#c9c9cf; }
+.kal-tag.verg { background:#fafafb; }
+.kal-tag.fremd { opacity:.4; }
+.kal-tag.gew { border:2px solid var(--ink); padding:3px; }
+.kal-tag .kn { font-size:13px; font-weight:700; width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; align-self:flex-start; }
+.kal-tag.heute .kn { background:var(--red); color:#fff; }
+.km { display:flex; align-items:center; gap:4px; border-left:3px solid var(--red); background:rgba(208,16,43,.10); border-radius:4px; padding:1px 4px 1px 3px; font-size:11.5px; line-height:16px; min-height:18px; white-space:nowrap; overflow:hidden; }
+.km.aus { border-color:#9a9aa2; background:#ededf0; } .km.tr { border-color:var(--green); background:rgba(21,128,61,.12); } .km.ex { border-color:#7c3aed; background:rgba(124,58,237,.12); }
+.km.ab { opacity:.45; text-decoration:line-through; }
+.km i { font-style:normal; font-weight:800; font-size:10px; flex:none; display:none; width:14px; height:14px; border-radius:50%; align-items:center; justify-content:center; line-height:1; }
+.km[class*=" s-"] i { display:inline-flex; }
+.kt { overflow:hidden; text-overflow:ellipsis; }
+.s-y i, .kz.s-y { background:var(--green); color:#fff; } .s-m i, .kz.s-m { background:#f59e0b; color:#fff; } .s-n i, .kz.s-n { background:var(--red); color:#fff; } .s-o i, .kz.s-o { background:#fff; color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--ink); }
+.kmehr { font-size:11px; color:var(--muted); font-weight:600; padding-left:2px; }
+.kal-legende { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:12.5px; color:var(--muted); }
+.kal-legende span { display:inline-flex; align-items:center; gap:5px; }
+.lg { width:12px; height:12px; border-radius:3px; background:var(--red); } .lg.aus { background:#9a9aa2; } .lg.tr { background:var(--green); } .lg.ex { background:#7c3aed; }
+.kz { width:16px; height:16px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; }
+@media (max-width:640px) {
+  .kal { padding:8px 6px; margin-left:-6px; margin-right:-6px; }
+  .kal-gitter { gap:2px; }
+  .kal-tag { min-height:58px; padding:3px 2px; border-radius:8px; }
+  .kal-tag.gew { padding:2px 1px; }
+  .kal-tag .kn { font-size:12.5px; width:22px; height:22px; }
+  .km { justify-content:center; padding:1px; border-left-width:0; border-top:3px solid var(--red); border-radius:3px; min-height:14px; }
+  .km.aus { border-color:#9a9aa2; } .km.tr { border-color:var(--green); } .km.ex { border-color:#7c3aed; }
+  .km .kt { display:none; }
+}

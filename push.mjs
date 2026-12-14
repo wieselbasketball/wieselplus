@@ -5,11 +5,13 @@
 //   - Ausfall: Termin in den nächsten 7 Tagen fällt aus (an alle, die nicht abgesagt haben)
 //   - Aufgabe: dir wurde eine Aufgabe (nächste 14 Tage oder ohne Termin, auch aus Strafen) zugeteilt
 //   - MVP: Abstimmung nach Spiel/Training startet bzw. MVP steht fest (nur an die, die zugesagt hatten)
+//   - Dienste frei: Eintragefrist für Aufgaben (teams/{t}.aufgabenFrist) ist vorbei und es sind noch Plätze frei → an die Trainer
 // Standardzusage (teams/{t}.stdZusage): Trainings ohne Antwort gelten als Zusage, also keine Erinnerung.
 // Was verschickt wurde, steht in intern/pushlog-{team} (für die App nicht lesbar), damit nichts doppelt kommt.
 // Ohne Secret beendet sich das Skript ohne Fehler. TROCKEN=1: nichts senden/schreiben, nur ausgeben.
 import { readFileSync } from 'fs';
 import { nachricht, wann, terminName } from './docs/pushtexte.js';
+import { fristZeit, beginnVon } from './docs/frist.js';
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
 const TROCKEN = !!process.env.TROCKEN;
@@ -45,9 +47,12 @@ function serienDaten(x) {
   }
   return out;
 }
-function termine(team, doc, spiele, extras, bis, ab = heute) {
+const normName = n => String(n).toLowerCase().replace(/[\s\-]/g, '');
+function termine(team, doc, spiele, extras, bis, ab = heute, kgSpiele = []) {
   const out = [];
-  for (const s of spiele) out.push({ id: 'g' + s.id, typ: 'spiel', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit, titel: `${s.heim} – ${s.gast}`, abgesagt: !!(s.abgesagt || s.verzicht) });
+  for (const s of spiele) out.push({ id: 'g' + s.id, typ: 'spiel', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit, titel: `${s.heim} – ${s.gast}`, heimspiel: !!s.heimspiel, abgesagt: !!(s.abgesagt || s.verzicht) });
+  // Kampfgericht-Dienste des Teams (wie team.js: extraTermine)
+  for (const s of kgSpiele) out.push({ id: 'k' + s.id, typ: 'extra', art: 'kg', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit, titel: `Kampfgericht: ${s.heim} – ${s.gast}`, abgesagt: !!(s.abgesagt || s.verzicht) });
   for (const t of [...offizielle(team), ...(doc.trainings || [])]) {
     for (let d = pd(ab); ds(d) <= bis; d.setDate(d.getDate() + 1)) {
       const k = ds(d);
@@ -64,6 +69,11 @@ function termine(team, doc, spiele, extras, bis, ab = heute) {
   // Personenkreis gesyncter Termine (teams/{t}.kreis), wie in der App
   return out.filter(e => e.datum >= ab && e.datum <= bis).map(e => !e.xid && doc.kreis?.[e.id] ? { ...e, alle: false, personen: doc.kreis[e.id] } : e);
 }
+// Aufgaben-Plätze wie in der App (team.js: passtAufg, kgAuto)
+const passtAufg = (ty, e) => !e.abgesagt && e.alle !== false && (ty.fuer === 'alle' || (ty.fuer === e.typ && !(ty.fuer === 'extra' && e.art === 'kg'))
+  || (ty.fuer === 'kg' && e.art === 'kg')
+  || (ty.fuer === 'heim' && e.typ === 'spiel' && e.heimspiel) || (ty.fuer === 'aus' && e.typ === 'spiel' && !e.heimspiel));
+const aufgTypen = doc => [...(doc.aufgabenTypen || []), ...(doc.kgAuto === false || (doc.aufgabenTypen || []).some(t => t.fuer === 'kg') ? [] : [{ id: 'kg', titel: 'Kampfgericht', fuer: 'kg', anzahl: 3 }])];
 const fuer = (e, mid) => !e.personen || e.alle !== false || e.personen.includes(mid);
 // wie in der App (team.js: stdGilt, mvpFenster)
 const stdGilt = (doc, e) => e.typ === 'training' && (doc.stdZusage || []).some(z => e.datum >= z.ab && (!z.bis || e.datum <= z.bis));
@@ -76,6 +86,7 @@ function mvpFenster(e) {
 
 // --- Daten laden ---
 const teams = JSON.parse(readFileSync(new URL('./docs/data/teams.json', import.meta.url))).teams;
+const kgListe = JSON.parse(readFileSync(new URL('./docs/data/kg.json', import.meta.url))).kg || {};
 const alleSpiele = process.env.SPIELE_DATEI ? JSON.parse(readFileSync(process.env.SPIELE_DATEI)).spiele : (await (await fetch(SPIELE)).json()).spiele;
 let gesendet = 0, fehler = 0;
 const zugCache = {};
@@ -144,6 +155,36 @@ for (const team of teams) {
           neu.push({ key: `v:${e.id}:${m.id}`, art: 'mvp', mid: m.id, e, v: vv, url: url(e.id), tag: 'mvp-' + e.id, still: erstLauf });
         if (ergebnis)
           neu.push({ key: `w:${e.id}:${m.id}`, art: 'mvp', vorlage: 'mvpErgebnis', mid: m.id, e, v: vv, url: url(e.id), tag: 'mvp-' + e.id, still: erstLauf });
+      }
+    }
+  }
+  // Dienste nach Ablauf der Eintragefrist noch frei → Trainer teilen selbst ein (je Termin einmal)
+  if (doc.aufgabenFrist != null && an('aufgabenFrei')) {
+    const typen = aufgTypen(doc);
+    const kgSpiele = alleSpiele.filter(s => s.heimspiel && kgListe[s.id] && normName(kgListe[s.id]) === normName(team.name));
+    // ab 4 Wochen zurück, damit „n-letztes Training davor“ die Trainings kennt
+    const alle = termine(team, doc, alleSpiele.filter(s => String(s.teamId) === tid), extras, plus(31), plus(-28), kgSpiele);
+    const tr = alle.filter(e => e.typ === 'training' && !e.abgesagt).map(e => beginnVon(e).getTime());
+    const faellig = [];
+    for (const e of alle) {
+      if (start(e) <= jetzt) continue;
+      const bis = fristZeit(doc.aufgabenFrist, beginnVon(e), tr);
+      if (!bis || jetzt < bis) continue;
+      const ty = typen.filter(t => passtAufg(t, e));
+      if (ty.length) faellig.push({ e, ty });
+    }
+    if (faellig.length) {
+      const [zs, as] = await Promise.all([
+        db.collection(`teams/${tid}/zugang`).where('rolle', '==', 'trainer').get(),
+        db.collection(`teams/${tid}/aufgaben`).where('datum', '>=', heute).where('datum', '<=', plus(31)).get(),
+      ]);
+      const trainer = [...new Set(zs.docs.map(d => d.data().mitglied).filter(Boolean))], belegt = {};
+      as.forEach(d => { if (d.data().mid) belegt[d.id] = true; });
+      for (const { e, ty } of faellig) {
+        const frei = ty.map(t => [t.titel, Array.from({ length: t.anzahl || 1 }, (_, n) => `${e.id}__${t.id}__${n}`).filter(id => !belegt[id]).length]).filter(([, n]) => n > 0);
+        if (!frei.length) continue;
+        const v = { team: team.name, wann: [e.datum, e.von], aufgabe: frei.map(([t, n]) => `${n}× ${t}`).join(', ') };
+        for (const mid of trainer) neu.push({ key: `o:${e.id}:${mid}`, art: 'aufgaben', vorlage: 'aufgabenFrei', mid, e, v, url: url(e.id), tag: 'frei-' + e.id, still: erstLauf });
       }
     }
   }

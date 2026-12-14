@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="base.css?v=1">
-<link rel="stylesheet" href="design.css?v=16">
+<link rel="stylesheet" href="design.css?v=17">
 <style>
   [hidden] { display:none !important; }
   h2.kap, details.h { scroll-margin-top:70px; }
@@ -96,6 +96,7 @@
     </ol>
     <p>Die Zahlen am Termin bedeuten: <span class="y">✓</span> Zusagen, <span class="m">?</span> Vielleicht, <span class="n">✗</span> Absagen, <b>–</b> noch keine Antwort.</p>
     <p>Oben kannst du filtern: <span class="k">Alle</span>, <span class="k">Spiele</span>, <span class="k">Training</span>, <span class="k">Extras</span> und <span class="k">Vergangene</span>.</p>
+    <p>Mit <span class="k">Liste</span> / <span class="k">Kalender</span> schaltest du auf eine Monatsübersicht um. Farben zeigen die Art (rot Heimspiel, grau Auswärts, grün Training, lila Extra), das Zeichen deine Antwort (✓ zugesagt, ? vielleicht, ✗ abgesagt, ! noch offen). Tippe auf einen Tag, um seine Termine darunter zu sehen und direkt zu antworten. Die gewählte Ansicht merkt sich die App.</p>
     <div class="tipp">Bitte immer antworten, auch mit Absage. Die Statistik und die Anwesenheitsquote rechnen mit deinen Zusagen – Trainer haken keine Anwesenheit ab.</div>
   </div></details>
 
@@ -297,7 +298,8 @@
     <p><b>Standardzusage:</b> <span class="k">Verwalten</span> → <span class="k">Saisonstart, Zusagen &amp; Fristen</span> → Haken bei „Standardzusage fürs Training“. Ab heute gelten Trainings ohne Antwort als Zusage, wer nicht kann, sagt ab. Für Trainings gibt es dann keine Erinnerung mehr.</p>
     <div class="tipp">Quote, Serien, Abzeichen und Preise zählen dann jedes Training ohne Absage als „da“. Sie stimmen also nur, wenn zuverlässig abgesagt wird. Vergangene Trainings ändern sich nicht, auch wenn du die Option wieder ausschaltest. In deiner Termin-Ansicht steht bei diesen Personen „automatisch“.</div>
     <p><b>Zusagefristen:</b></p>
-    <ol><li><span class="k">Verwalten</span> → <span class="k">Saisonstart, Zusagen &amp; Fristen</span>.</li><li>Für Trainings und Spiele getrennt wählen, wie viele Stunden vorher Schluss ist (oder keine Frist).</li></ol>
+    <ol><li><span class="k">Verwalten</span> → <span class="k">Saisonstart, Zusagen &amp; Fristen</span>.</li><li>Für Trainings und Spiele getrennt wählen, wann Schluss ist: eine feste Zeit vorher (1 Std. bis 1 Woche), <b>an einem Wochentag davor</b> mit Uhrzeit (z. B. Dienstag 22:00: für ein Spiel am Samstag gilt der Dienstag derselben Woche) oder bei Spielen <b>bis zum Beginn des letzten, vorletzten oder drittletzten Trainings davor</b>.</li></ol>
+    <p>Die Trainings-Regel rechnet mit euren echten Trainingszeiten (von der Vereinsseite plus Zusatztrainings), ausgefallene zählen nicht. Gibt es in den 4 Wochen vor dem Termin nicht genug Trainings, gilt keine Frist.</p>
     <p>Danach können nur noch Trainer Antworten ändern. Für Extras stellst du die Frist direkt am Extra ein.</p>
   </div></details>
 
@@ -315,6 +317,7 @@
       <li>Spieler tragen sich am Termin selbst ein – oder du tippst <span class="k">Reihum verteilen</span>: Die nächsten 10 Termine werden der Reihe nach besetzt, wer abgesagt hat, wird übersprungen.</li>
     </ol>
     <p><b>Kampfgericht:</b> Jeder Kampfgericht-Dienst deines Teams (kommt automatisch aus dem Spielplan-Portal) hat automatisch die Aufgabe „Kampfgericht“ mit 3 Plätzen. Unter <span class="k">Aufgaben &amp; Dienste</span> kannst du sie mit ✕ ausschalten. Wer eingetragen ist, sieht den Dienst oben unter „Deine Aufgaben“.</p>
+    <p><b>Eintragefrist:</b> Unter <span class="k">Verwalten</span> → <span class="k">Saisonstart, Zusagen &amp; Fristen</span> → „Eintragen bis“ legst du fest, bis wann sich Spieler selbst in Aufgaben eintragen oder wieder austragen können (gleiche Auswahl wie bei den Zusagefristen, z. B. 3 Tage vorher). Danach teilen nur noch Trainer ein. Sind dann noch Plätze frei, bekommen alle Trainer des Teams eine Push-Nachricht (abschaltbar unter <span class="k">Benachrichtigungen fürs Team</span>).</p>
     <p><b>Einzelne Aufgabe:</b> <span class="k">+</span> → <span class="k">Aufgabe</span>. Entweder für einen bestimmten Termin oder ohne Termin mit Frist, direkt einer Person zugeordnet oder frei.</p>
     <p>Am Termin selbst kannst du Aufgaben zuweisen, als erledigt abhaken oder eine Aufgabe nur für diesen Termin hinzufügen. Die Person bekommt eine Benachrichtigung.</p>
   </div></details>

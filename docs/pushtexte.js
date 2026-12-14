@@ -8,6 +8,7 @@ export const VORLAGEN = {
     strafe: { title: '{team}: Strafe – Aufgabe für dich', body: '{aufgabe} · {termin} {wann} ({grund})' },
     mvp: { title: '{team}: Wer war MVP?', body: '{termin} · {wann}. Stimm jetzt ab, 24 Stunden lang.' },
     mvpErgebnis: { title: '{team}: MVP steht fest 🏅', body: '{mvp} ist MVP · {termin} am {wann}' },
+    aufgabenFrei: { title: '{team}: Dienste noch frei', body: '{termin} · {wann}. Eintragefrist vorbei, noch frei: {aufgabe}. Bitte einteilen.' },
   },
   en: {
     erinnerung: { title: '{team}: Are you in?', body: '{termin} · {wann}. Please reply yes or no.' },
@@ -16,9 +17,10 @@ export const VORLAGEN = {
     strafe: { title: '{team}: Penalty – a task for you', body: '{aufgabe} · {termin} {wann} ({grund})' },
     mvp: { title: '{team}: Who was MVP?', body: '{termin} · {wann}. Vote now, open for 24 hours.' },
     mvpErgebnis: { title: '{team}: MVP is in 🏅', body: '{mvp} is MVP · {termin} on {wann}' },
+    aufgabenFrei: { title: '{team}: Duties still open', body: '{termin} · {wann}. Sign-up deadline passed, still open: {aufgabe}. Please assign.' },
   },
 };
-export const ARTEN = ['erinnerung', 'ausfall', 'aufgaben', 'strafe', 'mvp', 'mvpErgebnis'];
+export const ARTEN = ['erinnerung', 'ausfall', 'aufgaben', 'strafe', 'mvp', 'mvpErgebnis', 'aufgabenFrei'];
 const TAGE = { de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
 export const wann = (datum, von, lang = 'de') => {
   if (!datum) return '';
