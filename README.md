@@ -110,6 +110,14 @@ Login und installierte App gelten je Adresse: nach dem Umzug meldet sich jeder e
 - Der öffentliche Web-Push-Schlüssel (VAPID) steht in `docs/team.js` (`VAPID`).
 - Geräte liegen in Firestore unter `push/{id}` (nur die Person selbst), das Versandprotokoll unter `intern/pushlog-{team}` (für die App gesperrt).
 
+## Einladungsmails
+
+- Trägt ein Trainer jemanden mit E-Mail im Kader ein (Haken „Einladungsmail an diese Adresse schicken“, standardmäßig an), entsteht `teams/{t}/einlademails/{email}` mit `status: 'offen'`. Für alle, die schon mit E-Mail im Kader stehen: Kader → „Einladungen schicken“.
+- `.github/workflows/einladen.yml` → `einladen.mjs` läuft alle ~10 Minuten (ca. 6–23 Uhr) und verschickt die Mail (Text: `einladetext.mjs`, Deutsch + Englisch, Knopf „Jetzt anmelden“ → `app.wieselplus.de/?team=<kürzel>&eingeladen`). Keine Mail, wenn es für die Adresse schon ein Firebase-Konto gibt (`status: 'konto'`) oder die Adresse nicht mehr im Kader steht (`'entfallen'`).
+- Grenzen (in `firestore.rules`): nur Trainer, nur Adressen im eigenen Kader, höchstens 1× pro Tag und 5× insgesamt je Adresse; nur Trainer sehen den Status. Höchstens 60 Mails pro Lauf. Protokolle der Action zeigen Adressen nur gekürzt (Repo ist öffentlich).
+- Versand über ein IONOS-Postfach (`smtp.ionos.de`, Port 465). Einrichtung (einmalig): bei IONOS das Postfach `noreply@wieselplus.de` anlegen, dann im Repo unter Settings → Secrets and variables → Actions **`SMTP_USER`** (`noreply@wieselplus.de`) und **`SMTP_PASS`** (Passwort des Postfachs) speichern. Braucht außerdem `FIREBASE_SERVICE_ACCOUNT` (siehe Push). Ohne Secrets passiert nichts.
+- Warum nicht Firebase „E-Mail-Link-Anmeldung“: ohne Abrechnung nur 5 Mails pro Tag und der Text ist nicht änderbar.
+
 ## Import und Export
 
 Trainer: Verwalten → **Import & Export** (`docs/daten.js`, wird erst beim Öffnen geladen, keine fremde Bibliothek).

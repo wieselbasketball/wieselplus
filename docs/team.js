@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=21';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=22';
 import { starteTour } from './tour.js?v=1';
 starteSprache();
 
@@ -37,7 +37,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString(LOCALE(
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, namen: {}, einladungen: [], teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, tant: {}, tv: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, bilder: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null };
+const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, namen: {}, einladungen: [], mails: {}, teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, tant: {}, tv: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, bilder: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null };
 let fb = null;
 
 // ---------- Termine ----------
@@ -401,7 +401,8 @@ function rKader() {
   const ms = alleMitglieder().sort((a, b) => !!a.inaktiv - !!b.inaktiv || ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || a.name.localeCompare(b.name));
   return `<div class="bar"><b>${aktive().length} aktiv</b><span class="sp"></span>${S.admin ? '<button class="btn alt" data-act="einladen">Einladungslink</button> <button class="btn" data-act="neu">+ Mitglied</button>' : ''}</div>
   ${S.admin ? '<div class="note">Wer eine E-Mail-Adresse eingetragen hat, kann sich mit genau dieser Adresse anmelden (Google oder Passwort) und sieht dann dieses Team. Ohne E-Mail (z. B. Kinder) sagst du als Trainer für die Person zu oder ab.</div>' : ''}
-  ${ms.length ? `<table><tr><th>#</th><th>Name</th><th class="hide-s">Rolle</th><th class="tqh" title="Trainingsquote der letzten 4 Wochen, Pfeil = Trend gegen die 4 Wochen davor, Balken = letzte 8 Wochen">Training</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id), sp = m.rolle === 'Spieler' && !m.inaktiv, er = sp ? erfolge(m.id) : null; return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td class="mit">${pb(m.id, m.name)}${esc(m.name)}${er && er.serie >= 3 ? ` <span class="flamme" title="${er.serie} Trainings in Folge">🔥${er.serie}</span>` : ''}${m.rolle !== 'Spieler' ? ` <span class="hint nur-s">· ${esc(m.rolle)}</span>` : ''}${m.inaktiv ? ' (inaktiv)' : ''}${m.perLink && S.admin ? ' <span class="hint">· per Link</span>' : ''}${m.pos || m.geb ? `<br><span class="hint">${[m.pos ? POSITIONEN[m.pos] || esc(m.pos) : '', m.geb ? '🎂 ' + gebText(m.geb) : ''].filter(Boolean).join(' · ')}</span>` : ''}${er ? kaderAbz(er) : ''}</td><td class="hide-s">${esc(m.rolle)}</td><td class="tqz">${sp ? trendZelle(trainingsTrend(m.id)) : ''}</td>${S.admin ? `<td class="hint">${z ? esc(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
+  ${S.admin && ohneEinladung().length ? `<div class="note einl-alle">${ohneEinladung().length === 1 ? '1 Person mit E-Mail hat' : ohneEinladung().length + ' Personen mit E-Mail haben'} noch keine Einladungsmail bekommen. <button class="btn small" data-act="alle-einladen">Einladungen schicken</button></div>` : ''}
+  ${ms.length ? `<table><tr><th>#</th><th>Name</th><th class="hide-s">Rolle</th><th class="tqh" title="Trainingsquote der letzten 4 Wochen, Pfeil = Trend gegen die 4 Wochen davor, Balken = letzte 8 Wochen">Training</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id), sp = m.rolle === 'Spieler' && !m.inaktiv, er = sp ? erfolge(m.id) : null; return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td class="mit">${pb(m.id, m.name)}${esc(m.name)}${er && er.serie >= 3 ? ` <span class="flamme" title="${er.serie} Trainings in Folge">🔥${er.serie}</span>` : ''}${m.rolle !== 'Spieler' ? ` <span class="hint nur-s">· ${esc(m.rolle)}</span>` : ''}${m.inaktiv ? ' (inaktiv)' : ''}${m.perLink && S.admin ? ' <span class="hint">· per Link</span>' : ''}${m.pos || m.geb ? `<br><span class="hint">${[m.pos ? POSITIONEN[m.pos] || esc(m.pos) : '', m.geb ? '🎂 ' + gebText(m.geb) : ''].filter(Boolean).join(' · ')}</span>` : ''}${er ? kaderAbz(er) : ''}</td><td class="hide-s">${esc(m.rolle)}</td><td class="tqz">${sp ? trendZelle(trainingsTrend(m.id)) : ''}</td>${S.admin ? `<td class="hint">${z ? esc(z.email) + einlKurz(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
 }
 
 // Statistik aus den Zu-/Absagen, filterbar nach Zeitraum (auch in die Zukunft), Termin-Art und Person.
@@ -1239,6 +1240,33 @@ function extrasAbo(c, team, istTrainer, mid, neu) {
 }
 
 const zugVon = mId => Object.values(S.zug).find(z => z.mitglied === mId);
+// ---------- Einladungsmails ----------
+// Trainer beantragen sie (teams/{t}/einlademails/{email}), die GitHub Action einladen.mjs verschickt sie alle ~10 Minuten
+// von noreply@wieselplus.de. Wer schon ein Konto hat, bekommt keine. Höchstens 1× pro Tag und 5× insgesamt je Adresse.
+const msVon = ts => ts?.toMillis ? ts.toMillis() : ts?.seconds != null ? ts.seconds * 1000 : Date.now(); // noch nicht gespeichert = gerade eben
+function darfEinladen(email) {
+  if (!email || email === S.email) return false;
+  const x = S.mails[email]; if (!x) return true;
+  if ((x.anzahl || 0) >= 5) return false;
+  return x.status === 'fehler' || x.status === 'entfallen' || Date.now() - msVon(x.angefordert) > 864e5;
+}
+// ohne Einladungsmail: im Kader mit E-Mail, nicht selbst, nicht per Link beigetreten (die haben schon ein Konto)
+const ohneEinladung = () => aktive().map(m => zugVon(m.id)).filter(z => z?.email && !z.einladung && z.email !== S.email && !S.mails[z.email]);
+function einlStatus(email) {
+  const x = S.mails[email]; if (!x) return '';
+  const dat = d => new Date(msVon(d)).toLocaleDateString(LOCALE(), { day: '2-digit', month: '2-digit' });
+  return x.status === 'offen' ? '✉️ Einladungsmail ist unterwegs (kommt in ca. 10–20 Minuten).'
+    : x.status === 'gesendet' ? `✉️ Einladungsmail gesendet am ${dat(x.gesendet)}`
+    : x.status === 'konto' ? '✓ Hat schon ein Konto, darum keine Einladungsmail nötig.'
+    : x.status === 'fehler' ? '⚠️ Einladungsmail konnte nicht verschickt werden. Bitte die Adresse prüfen.' : '';
+}
+const einlKurz = email => { const s = S.mails[email]?.status; return s === 'gesendet' || s === 'offen' ? ' <span title="Einladungsmail geschickt">✉️</span>' : s === 'konto' ? ' <span title="hat ein Konto">✓</span>' : s === 'fehler' ? ' <span title="Einladungsmail fehlgeschlagen">⚠️</span>' : ''; };
+const einlDoc = (email, mid) => [fb.fs.doc(fb.db, 'teams', TEAM, 'einlademails', email), { status: 'offen', angefordert: fb.fs.serverTimestamp(), von: S.email, mitglied: mid }, { merge: true }];
+async function einladungSenden(emails) {
+  const b = fb.fs.writeBatch(fb.db);
+  for (const e of emails) { const z = S.zug[e]; if (z && darfEinladen(e)) b.set(...einlDoc(e, z.mitglied)); }
+  await b.commit();
+}
 function dMitglied(id, vorlage = null) {
   const m = alleMitglieder().find(x => x.id === id) || { id: '', name: vorlage?.name || '', nr: '', rolle: vorlage?.rolle || 'Spieler' };
   const z = zugVon(m.id) || (vorlage ? { email: vorlage.email, rolle: vorlage.trainer ? 'trainer' : 'mitglied' } : null);
@@ -1247,6 +1275,8 @@ function dMitglied(id, vorlage = null) {
     <label>Trikotnummer<input name="nr" inputmode="numeric" value="${esc(m.nr)}"></label>
     <label>Rolle<select name="rolle">${ROLLEN.map(r => `<option${r === m.rolle ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
     <label class="w">E-Mail für den Login (optional)<input name="email" type="email" value="${esc(z?.email)}" placeholder="z. B. name@gmail.com"></label>
+    ${z?.email && S.mails[z.email] ? `<p class="w hint einl">${esc(einlStatus(z.email))}${darfEinladen(z.email) && zugVon(m.id) ? ` <button type="button" class="btn alt small" data-act="einl-neu" data-email="${esc(z.email)}">Einladung erneut senden</button>` : ''}</p>` : ''}
+    <label class="w chk" id="einl-chk"${!z?.email || S.mails[z.email] || z.einladung || z.email === S.email ? ' hidden' : ''}><input type="checkbox" name="einladen" checked> Einladungsmail an diese Adresse schicken (mit Link zum Anmelden)</label>
     <label class="w chk"><input type="checkbox" name="trainer"${z?.rolle === 'trainer' ? ' checked' : ''}> darf das Team bearbeiten (Trainer-Rechte)</label>
     <label class="w chk"><input type="checkbox" name="kasse"${z?.kasse ? ' checked' : ''}> verwaltet die Mannschaftskasse (Kassenwart, braucht E-Mail)</label>
     <label class="w">Persönlicher Banner (optional, sieht nur diese Person)<input name="banner" maxlength="80" value="${esc(m.banner || '')}" placeholder="z. B. Danke fürs Trikotwaschen!"></label>
@@ -1304,6 +1334,12 @@ document.addEventListener('click', async ev => {
     if (a === 'neu') return dMitglied('');
     if (a === 'selbst') return dMitglied('', { name: fb.authObj.currentUser?.displayName || '', email: S.email, trainer: true, rolle: S.istAdmin ? 'Trainer' : 'Spieler' });
     if (a === 'einladen') return dEinladung();
+    if (a === 'einl-neu') { await einladungSenden([t.dataset.email]); const mid = S.zug[t.dataset.email]?.mitglied; return dMitglied(mid); }
+    if (a === 'alle-einladen') {
+      const l = ohneEinladung(); if (!l.length) return;
+      if (!confirm(`${l.length} Einladungsmails verschicken? Wer schon ein WieselPlus-Konto hat, bekommt keine.`)) return;
+      await einladungSenden(l.map(z => z.email)); return render();
+    }
     if (a === 'hilfe') return zeige('Hilfe & Anleitung', `<div class="menu links">
       ${menuPunkt('tour', 'hilfe', 'Tour durch die App<small>zeigt dir in einer Minute die wichtigsten Stellen</small>')}
       <a class="mp" href="hilfe.html${S.admin ? '#trainer' : ''}">${ICON.liste}<span>Anleitung lesen<small>alle Funktionen Schritt für Schritt, mit Suche</small></span></a></div>`);
@@ -1456,6 +1492,8 @@ document.addEventListener('submit', async ev => {
       if (email) {
         b.set(doc(fb.db, 'teams', TEAM, 'zugang', email), { email, rolle, mitglied: m.id, ...(f.kasse ? { kasse: true } : {}) });
         b.set(doc(fb.db, 'users', email, 'teams', TEAM), { rolle, mitglied: m.id });
+        // Einladungsmail: nur bei neuer/geänderter Adresse und wenn angehakt (wer schon ein Konto hat, bekommt keine)
+        if (f.einladen && darfEinladen(email) && (!alt || alt.email !== email || !S.mails[email])) b.set(...einlDoc(email, m.id));
       }
       await b.commit();
       dlg.close(); render();
@@ -1580,6 +1618,12 @@ document.addEventListener('submit', async ev => {
   } catch (e) { fehler(e); }
 });
 window.addEventListener('hashchange', render);
+// Haken „Einladungsmail schicken“ nur zeigen, wenn eine neue Adresse eingetragen ist
+document.addEventListener('input', ev => {
+  if (ev.target.name !== 'email' || ev.target.form?.id !== 'mf') return;
+  const e = ev.target.value.trim().toLowerCase(), alt = zugVon(ev.target.form.mid.value);
+  $('#einl-chk').hidden = !e.includes('@') || e === S.email || (alt?.email === e && (!!S.mails[e] || !!alt.einladung)) || !darfEinladen(e);
+});
 
 // ---------- Login ----------
 // Link-Ziel nach Bestätigen/Zurücksetzen: zurück in die App (Domain steht in Firebase unter Autorisierte Domains)
@@ -1602,7 +1646,9 @@ function zeigeBereich(was) {
 const UMZUG_HINWEIS = location.hostname === 'app.wieselplus.de' && new Date().toISOString().slice(0, 10) < '2027-03-01' && !localStorage.getItem('wp-angemeldet');
 function showLogin(msg = '', ok = '') {
   zeigeBereich('login');
-  const einl = QS.get('einladung') && S.team ? `<p class="note">Du wurdest zu <b>${esc(S.team.name)}</b> eingeladen. Melde dich an oder erstelle ein Konto – dann funktioniert es auf all deinen Geräten.</p>` : '';
+  const einl = QS.get('einladung') && S.team ? `<p class="note">Du wurdest zu <b>${esc(S.team.name)}</b> eingeladen. Melde dich an oder erstelle ein Konto – dann funktioniert es auf all deinen Geräten.</p>`
+    // aus der Einladungsmail: Trainer hat die Adresse schon im Kader eingetragen
+    : QS.has('eingeladen') && S.team ? `<p class="note">Willkommen bei <b>${esc(S.team.name)}</b>! Melde dich mit Google an oder erstelle ein Konto – mit der Adresse, an die die Einladung ging.</p>` : '';
   $('#login').innerHTML = `<h2>Anmelden</h2>${einl}
     <button class="google" data-login="google">Mit Google anmelden</button>
     <div class="oder">oder mit E-Mail</div>
@@ -1946,6 +1992,11 @@ async function angemeldet(user) {
     if (eigen && !S.zug[S.email]) S.zug[S.email] = eigen;
     neuZeichnen();
   }, () => { /* kein Trainer: Liste nicht lesbar, ist so gewollt */ }));
+  // Einladungsmails (nur Trainer lesbar)
+  fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'einlademails'), snap => {
+    S.mails = {}; snap.forEach(d => { S.mails[d.id] = d.data(); });
+    neuZeichnen();
+  }, () => { S.mails = {}; }));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'termine'), snap => {
     S.tant = {}; S.tv = {}; snap.forEach(d => { S.tant[d.id] = d.data().a || {}; if (d.data().v) S.tv[d.id] = d.data().v; });
     neuZeichnen();
