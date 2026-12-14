@@ -16,6 +16,7 @@ import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=37';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
+import { rechner as erfolgsRechnen, istTeamAbz } from './erfolge.js?v=1';
 starteSprache();
 
 // Nachbar-Apps auf eigenen Subdomains von wieselplus.de (Repos wiesel-spielplan und sr-quittung)
@@ -778,51 +779,21 @@ const ABZ_ARTEN = {
   trainer: ['öfter beim Training als Trainer (Saison)', 'Trainer'], trainerAlle: ['öfter beim Training als alle Trainer (Saison)', ''],
   teamQuote: ['TEAM: Trainingsquote aller Spieler, letzte 4 Wochen', '%'], siege: ['TEAM: Siege in Folge', 'Anzahl'], teamManuell: ['TEAM: manuell vom Trainer gezählt / abgehakt', 'Anzahl'],
 };
-const istTeamAbz = a => ['teamQuote', 'siege', 'teamManuell'].includes(a.art);
-// manuelle Stände im Team-Dokument: abzManuell {abzId__mid: Anzahl, abzId__team: 1}
+// Berechnung von Abzeichen, Team-Erfolgen und Preisen: docs/erfolge.js (dieselbe Rechnung nutzt der Server für die Push „Neues Abzeichen“).
+// Hier nur der Zugang mit den Daten der App; zwischengespeichert, bis sich Termine, Antworten, Stimmen, Aufgaben oder das Team ändern.
 const manuell = (aid, wer) => (S.doc.abzManuell || {})[`${aid}__${wer}`] || 0;
-function teamWerte() {
-  const sp = aktive().filter(m => m.rolle === 'Spieler').map(m => m.id);
-  const tr = alleTermine().filter(e => e.typ === 'training' && !e.abgesagt && e.datum < heute && e.datum >= spaeter(plusTage(-28), saisonStart()));
-  let soll = 0, ist = 0; for (const e of tr) for (const mid of sp) if (fuer(e, mid)) { soll++; if (ant(e.id, mid)?.status === 'y') ist++; }
-  // Siege in Folge: letzte gespielte Spiele mit Ergebnis, eigener Punktestand je nach Heim/Auswärts
-  const gesp = spielTermine().filter(e => e.ergebnis && e.datum <= heute).sort((a, b) => a.datum.localeCompare(b.datum));
-  let siege = 0; for (let i = gesp.length - 1; i >= 0; i--) { const [h, g] = gesp[i].ergebnis.split(':').map(Number); if ((gesp[i].heimspiel ? h > g : g > h)) siege++; else break; }
-  return { teamQuote: soll ? Math.round(100 * ist / soll) : 0, siege };
+let erfC = {};
+function erfolgsRechner() {
+  const k = Math.floor(Date.now() / 6e4), q = [S.doc, S.tant, S.ant, S.tv, S.aufg, S.extras, S.xant, S.spiele, S.offiziell, S.beitritte, S.namen];
+  if (erfC.r && erfC.k === k && q.every((x, i) => x === erfC.q[i])) return erfC.r;
+  erfC = { k, q, r: erfolgsRechnen({ doc: S.doc, termine: alleTermine(), ant, tv: S.tv, aufg: S.aufg, mitglieder: aktive(), heute, jetzt: Date.now(), saisonStart: saisonStart() }) };
+  return erfC.r;
 }
-function teamErfolge() {
-  const w = teamWerte();
-  return abzListe().filter(a => !a.aus && istTeamAbz(a)).map(a => {
-    const ist = a.art === 'teamManuell' ? manuell(a.id, 'team') : w[a.art];
-    return { ...a, text: abzText(a), ist, ok: ist >= (a.wert || 1) };
-  });
-}
-const ABZ_STANDARD = [
-  { id: 's5', icon: '🔥', name: 'Heiß gelaufen', art: 'serie', wert: 5 }, { id: 's10', icon: '⚡', name: 'Nicht zu stoppen', art: 'serie', wert: 10 },
-  { id: 't10', icon: '🏀', name: 'Trainingsfleißig', art: 'trainings', wert: 10 }, { id: 't25', icon: '💪', name: 'Hallen-Inventar', art: 'trainings', wert: 25 },
-  { id: 'g5', icon: '🏆', name: 'Matchday', art: 'spiele', wert: 5 }, { id: 'q90', icon: '🎯', name: 'Dauerbrenner', art: 'quote', wert: 90 },
-  { id: 'a1', icon: '🤝', name: 'Teamplayer', art: 'aufgaben', wert: 1 }, { id: 'a5', icon: '🧺', name: 'Mannschaftsdienst', art: 'aufgaben', wert: 5 },
-  { id: 'b14', icon: '📅', name: 'Immer bereit', art: 'bereit', wert: 14 },
-];
-// Bei eingeschalteter MVP-Abstimmung gibt es automatisch ein MVP-Abzeichen (wenn das Team noch keins dieser Art hat);
-// ändert der Trainer es unter „Abzeichen anpassen“, wird es Teil der eigenen Liste.
-const MVP_ABZ = [{ id: 'mvp1', icon: '🏅', name: 'MVP', art: 'mvp', wert: 1 }, { id: 'mvpt1', icon: '⭐', name: 'Trainings-MVP', art: 'mvpTraining', wert: 1 }];
-// Ebenso automatisch: „öfter beim Training als der Trainer“, sobald Trainer/Co-Trainer im Kader stehen (ab 2 auch „als alle Trainer“).
-const TRAINER_ABZ = [{ id: 'trn1', icon: '🛋️', name: 'Coach im Homeoffice', art: 'trainer', wert: 1 }, { id: 'trnalle', icon: '📋', name: 'Interimstrainer', art: 'trainerAlle', wert: 1 }];
-const istCoach = m => m.rolle === 'Trainer' || m.rolle === 'Co-Trainer';
-const abzListe = () => { const l = S.doc.abzeichen || ABZ_STANDARD, m = S.doc.mvp || {}, nc = aktive().filter(istCoach).length;
-  return [...l, ...MVP_ABZ.filter(a => (a.art === 'mvp' ? m.spiel : m.training) && !l.some(x => x.art === a.art)),
-    ...TRAINER_ABZ.filter(a => nc >= (a.art === 'trainer' ? 1 : 2) && !l.some(x => x.art === a.art))]; };
-// Trainings der Saison (vergangen, nicht ausgefallen), zu denen jeder Trainer/Co-Trainer zugesagt hat. Nur wer mind. 1 hat
-// (wer die App nicht nutzt, zählt nicht als „geschlagen“). Zwischengespeichert, bis sich Antworten oder Team ändern.
-let coachC = {};
-function coachTrainings() {
-  const k = `${heute}|${saisonStart()}`;
-  if (coachC.tant === S.tant && coachC.doc === S.doc && coachC.off === S.offiziell && coachC.k === k) return coachC.l;
-  const sz = saisonStart(), tr = alleTermine().filter(e => e.typ === 'training' && !e.abgesagt && e.datum < heute && e.datum >= sz);
-  const l = aktive().filter(istCoach).map(m => ({ id: m.id, n: tr.filter(e => fuer(e, m.id) && ant(e.id, m.id)?.status === 'y').length })).filter(x => x.n > 0);
-  coachC = { tant: S.tant, doc: S.doc, off: S.offiziell, k, l }; return l;
-}
+const abzListe = () => erfolgsRechner().abzListe();
+const mitText = a => ({ ...a, text: abzText(a) });
+const erfolge = mid => { const e = erfolgsRechner().erfolge(mid); return { ...e, abz: e.abz.map(mitText) }; };
+const teamErfolge = () => erfolgsRechner().teamErfolge().map(mitText);
+const preisErreicht = (p, mid) => erfolgsRechner().preisErreicht(p, mid);
 const abzText = a => { const [t, e] = ABZ_ARTEN[a.art] || ['', ''];
   if (a.art === 'manuell') return `${a.wert}× vom Trainer gezählt`;
   if (a.art === 'teamManuell') return `Team-Ziel: ${a.wert}× vom Trainer gezählt`;
@@ -832,37 +803,8 @@ const abzText = a => { const [t, e] = ABZ_ARTEN[a.art] || ['', ''];
   if (a.art === 'trainer') return `in der Saison öfter beim Training als ${a.wert === 1 ? 'ein Trainer' : `${a.wert} Trainer`}`;
   if (a.art === 'trainerAlle') return 'in der Saison öfter beim Training als alle Trainer';
   return a.art === 'bereit' ? `alle Termine der nächsten ${a.wert} Tage beantwortet` : a.art === 'quote' ? `mind. ${a.wert} % Trainingsquote (4 Wochen)` : `${a.wert} ${t.replace(/ \(.*\)/, '')}`; };
-function werte(mid) {
-  const sz = saisonStart(), verg = alleTermine().filter(e => !e.abgesagt && e.datum < heute && e.datum >= sz && fuer(e, mid));
-  const tr = verg.filter(e => e.typ === 'training'), ja = e => ant(e.id, mid)?.status === 'y';
-  let serieJetzt = 0; for (let i = tr.length - 1; i >= 0 && ja(tr[i]); i--) serieJetzt++;
-  let serie = 0, cur = 0; for (const e of tr) { cur = ja(e) ? cur + 1 : 0; serie = Math.max(serie, cur); }
-  const tr4 = tr.filter(e => e.datum >= plusTage(-28));
-  const trJa = tr.filter(ja).length, coaches = coachTrainings().filter(c => c.id !== mid), geschlagen = trJa ? coaches.filter(c => c.n < trJa).length : 0;
-  return { serieJetzt, serie, trainings: trJa, trainer: geschlagen, trainerAlle: geschlagen, coaches: coaches.length, spiele: verg.filter(e => e.typ === 'spiel' && ja(e)).length, termine: verg.filter(ja).length,
-    quote: tr4.length ? Math.round(100 * tr4.filter(ja).length / tr4.length) : 0, mvp: mvpZahl(mid, 'spiel', sz), mvpTraining: mvpZahl(mid, 'training', sz), aufgaben: Object.values(S.aufg).filter(a => a.mid === mid && a.erledigt && (!a.datum || a.datum >= sz)).length,
-    bereitBis: (tage => { const b = alleTermine().filter(e => !e.abgesagt && e.datum >= heute && e.datum <= plusTage(tage) && fuer(e, mid)); return b.length > 0 && b.every(e => ant(e.id, mid)?.status); }) };
-}
-function erfolge(mid) {
-  const w = werte(mid);
-  const abz = abzListe().filter(a => !a.aus && !istTeamAbz(a)).map(a => {
-    const ist = a.art === 'bereit' ? null : a.art === 'manuell' ? manuell(a.id, mid) : w[a.art] ?? 0;
-    if (a.art === 'trainerAlle') return { ...a, text: abzText(a), wert: Math.max(1, w.coaches), ok: w.coaches > 0 && ist >= w.coaches, ist };
-    return { ...a, text: abzText(a), ok: a.art === 'bereit' ? w.bereitBis(a.wert) : ist >= a.wert, ist };
-  });
-  return { serie: w.serieJetzt, best: w.serie, trJa: w.trainings, mvp: w.mvp, mvpTraining: w.mvpTraining, abz };
-}
 // Preise: legt der Trainer im Team-Dokument fest (preise: [{id, titel, art, wert, gutschrift}]); vergeben → preiseVergeben {preisId__mid: datum}
 const PREIS_ARTEN = { serie: 'Trainings in Folge (mind.)', trainings: 'Trainings zugesagt in der Saison (mind.)', abzeichen: 'Abzeichen erreicht', spitze: 'die meisten Trainingszusagen der Saison', mvp: 'MVP-Titel bei Spielen (mind.)', mvpTraining: 'MVP-Titel bei Trainings (mind.)' };
-function preisErreicht(p, mid, cache = {}) {
-  const e = cache[mid] ??= erfolge(mid);
-  if (p.art === 'serie') return { ok: e.serie >= p.wert, fehlt: p.wert - e.serie };
-  if (p.art === 'trainings') return { ok: e.trJa >= p.wert, fehlt: p.wert - e.trJa };
-  if (p.art === 'mvp' || p.art === 'mvpTraining') return { ok: e[p.art] >= p.wert, fehlt: p.wert - e[p.art] };
-  if (p.art === 'abzeichen') return { ok: !!e.abz.find(a => a.id === p.wert || a.name === p.wert)?.ok };
-  if (p.art === 'spitze') { const max = Math.max(0, ...aktive().filter(m => m.rolle === 'Spieler').map(m => (cache[m.id] ??= erfolge(m.id)).trJa)); return { ok: max > 0 && e.trJa === max }; }
-  return { ok: false };
-}
 const preisBedingung = p => p.art === 'abzeichen' ? `Abzeichen „${esc(abzListe().find(a => a.id === p.wert)?.name || p.wert)}“` : p.art === 'spitze' ? 'die meisten Trainingszusagen der Saison'
   : p.art === 'mvp' || p.art === 'mvpTraining' ? `${p.wert}× MVP ${p.art === 'mvp' ? 'eines Spiels' : 'eines Trainings'}` : `${p.wert} ${p.art === 'serie' ? 'Trainings in Folge' : 'Trainings zugesagt'}`;
 function preiseBlock() {
@@ -891,13 +833,8 @@ function abzMeldenBald() {
 }
 function abzMelden() {
   if (!S.me || dlg.open || document.visibilityState !== 'visible') return;
-  const key = `wp-abz-${TEAM}-${S.me}`, cache = {}, e = erfolge(S.me), verg = S.doc.preiseVergeben || {};
-  const jetzt = [
-    ...e.abz.filter(a => a.ok).map(a => ({ k: 'a:' + a.id, t: `${a.icon} ${a.name}`, art: 'Abzeichen' })),
-    ...teamErfolge().filter(a => a.ok).map(a => ({ k: 't:' + a.id, t: `${a.icon} ${a.name}`, art: 'Team-Erfolg' })),
-    ...(S.doc.preise || []).filter(p => verg[`${p.id}__${S.me}`]).map(p => ({ k: 'pv:' + p.id, t: `🎁 ${p.titel}`, art: 'Preis bekommen' })),
-    ...(S.doc.preise || []).filter(p => !verg[`${p.id}__${S.me}`] && preisErreicht(p, S.me, cache).ok).map(p => ({ k: 'p:' + p.id, t: `🎁 ${p.titel}`, art: 'Preis erreicht' })),
-  ];
+  const key = `wp-abz-${TEAM}-${S.me}`, ART = { abzeichen: 'Abzeichen', team: 'Team-Erfolg', preisBekommen: 'Preis bekommen', preisErreicht: 'Preis erreicht' };
+  const jetzt = erfolgsRechner().erreicht(S.me).map(x => ({ ...x, art: ART[x.art] }));
   let alt = null; try { alt = JSON.parse(localStorage.getItem(key) || 'null'); } catch { /* neu anfangen */ }
   const neu = alt ? jetzt.filter(x => !alt.includes(x.k)) : [];
   localStorage.setItem(key, JSON.stringify([...new Set([...(alt || []), ...jetzt.map(x => x.k)])]));
@@ -2345,7 +2282,7 @@ async function start() {
 // gespeichert wird (nur die Person selbst darf es lesen/schreiben). Die GitHub Action push.mjs verschickt stündlich:
 // Erinnerung ~24 h vor Terminen ohne Antwort, Ausfall-Meldungen und neu zugeteilte Aufgaben.
 const VAPID = 'BJWLOVrwe4xmbTrobKfTqQ3vm_eScS2Q50tzVGctZlQujpjDQ-Awp_JNEfBc_s72CNRryHciDG3xQuY4tfhAP8c';
-const PUSH_ARTEN = { erinnerung: 'Erinnerung, wenn du vor einem Termin noch nicht geantwortet hast', ausfall: 'Termin fällt aus', aufgaben: 'Dir wurde eine Aufgabe zugeteilt', mvp: 'MVP-Abstimmung startet und MVP steht fest (wenn du zugesagt hattest)' };
+const PUSH_ARTEN = { erinnerung: 'Erinnerung, wenn du vor einem Termin noch nicht geantwortet hast', ausfall: 'Termin fällt aus', aufgaben: 'Dir wurde eine Aufgabe zugeteilt', mvp: 'MVP-Abstimmung startet und MVP steht fest (wenn du zugesagt hattest)', abzeichen: 'Neues Abzeichen oder Preis erreicht (einmal am Tag, abends)' };
 // Für welche Terminarten Erinnerungen, Ausfälle und MVP-Meldungen kommen (Aufgaben kommen immer)
 const PUSH_TERMINE = { spiele: 'Spiele', training: 'Training', kg: 'Kampfgericht' };
 // Nur für Trainer: Nachrichten über die Antworten im eigenen Team. „Jede Zu-/Absage“ ist standardmäßig aus, die anderen an.
@@ -2393,8 +2330,10 @@ async function pushAn() {
     // Ziele: alle eigenen Teams mit Mitglieds-ID (die Action prüft sie zusätzlich gegen den Zugang)
     const ts = await fb.fs.getDocs(fb.fs.collection(fb.db, 'users', S.email, 'teams'));
     const ziele = []; ts.forEach(d => { if (d.data().mitglied) ziele.push(`${d.id}:${d.data().mitglied}`); });
-    await fb.fs.setDoc(fb.fs.doc(fb.db, 'push', id), { email: S.email, token, ziele: ziele.slice(0, 30), ...wahl, sprache: SPRACHE(),
-      geraet: (navigator.userAgentData?.platform || navigator.platform || '').slice(0, 40), geaendert: fb.fs.serverTimestamp() });
+    const daten = { email: S.email, token, ziele: ziele.slice(0, 30), ...wahl, sprache: SPRACHE(),
+      geraet: (navigator.userAgentData?.platform || navigator.platform || '').slice(0, 40), geaendert: fb.fs.serverTimestamp() };
+    // Sind die Firestore-Regeln noch ohne das Feld „abzeichen“ eingespielt, ohne dieses Feld speichern (Push kommt dann wie Standard: an)
+    await fb.fs.setDoc(fb.fs.doc(fb.db, 'push', id), daten).catch(e => { if (e.code !== 'permission-denied') throw e; const { abzeichen, ...ohne } = daten; return fb.fs.setDoc(fb.fs.doc(fb.db, 'push', id), ohne); });
     const alt = localStorage.getItem('wp-push-id');
     if (alt && alt !== id) fb.fs.deleteDoc(fb.fs.doc(fb.db, 'push', alt)).catch(() => {});
     localStorage.setItem('wp-push-id', id); localStorage.setItem('wp-push-tag', heute);
@@ -2456,14 +2395,14 @@ function dFristen() {
 // Trainer: Push-Einstellungen fürs Team (teams/{t}.push = {vorlauf:[h,h], mindest, texte:{art:{title,body}}}).
 // Ein- und Ausschalten der Arten nur noch je Person am Gerät (push/{id}), nicht mehr für das ganze Team.
 const PUSH_TEAM_ARTEN = { erinnerung: 'Erinnerung an offene Antworten', ausfall: 'Termin fällt aus', aufgaben: 'Aufgabe zugeteilt', strafe: 'Aufgabe aus Strafe (Text)', mvp: 'MVP-Abstimmung startet', mvpErgebnis: 'MVP steht fest', aufgabenFrei: 'Dienste nach der Eintragefrist noch frei (an Trainer)',
-  kurzAbsage: 'Kurzfristige Absage (an Trainer)', voll: 'Extra-Termin ist voll (an Trainer)', wenige: 'Zu wenige Zusagen (an Trainer)', antworten: 'Jede Zu-/Absage, gebündelt (an Trainer, die es einschalten)' };
+  kurzAbsage: 'Kurzfristige Absage (an Trainer)', voll: 'Extra-Termin ist voll (an Trainer)', wenige: 'Zu wenige Zusagen (an Trainer)', antworten: 'Jede Zu-/Absage, gebündelt (an Trainer, die es einschalten)', abzeichen: 'Neues Abzeichen oder Preis (täglich ab 18 Uhr)' };
 // teams/{t}.push.mindest {spiel|training: {n, h}}: Trainer bekommen h Std. vorher eine Nachricht, wenn weniger als n Spieler zugesagt haben
 const MINDEST_H = [2, 3, 6, 12, 24, 48];
 const mindestFeld = (k, t, r) => `<label>${t}: mindestens … Zusagen<input name="mn-${k}" type="number" min="0" max="60" value="${r?.n || 0}"></label>
   <label>${t}: prüfen<select name="mh-${k}">${MINDEST_H.map(h => `<option value="${h}"${(r?.h || 24) === h ? ' selected' : ''}>${h} Std. vorher</option>`).join('')}</select></label>`;
 async function dPushTeam() {
-  const P = await import('./pushtexte.js?v=5'), pe = S.doc.push || {}, vl = pe.vorlauf?.length ? pe.vorlauf : [24];
-  const lang = SPRACHE(), bsp = { team: S.team.name, termin: lang === 'en' ? 'Game: Wiesel – Dragons' : 'Spiel: Wiesel – Dragons', wann: P.wann(plusTage(1), '18:00', lang), aufgabe: lang === 'en' ? 'Wash jerseys' : 'Trikots waschen', grund: lang === 'en' ? 'late' : 'zu spät', mvp: 'Jonas Becker' };
+  const P = await import('./pushtexte.js?v=6'), pe = S.doc.push || {}, vl = pe.vorlauf?.length ? pe.vorlauf : [24];
+  const lang = SPRACHE(), bsp = { team: S.team.name, termin: lang === 'en' ? 'Game: Wiesel – Dragons' : 'Spiel: Wiesel – Dragons', wann: P.wann(plusTage(1), '18:00', lang), aufgabe: lang === 'en' ? 'Wash jerseys' : 'Trikots waschen', grund: lang === 'en' ? 'late' : 'zu spät', mvp: 'Jonas Becker', erfolg: lang === 'en' ? 'New badge: 🔥 On fire' : 'Neues Abzeichen: 🔥 Heiß gelaufen' };
   const bspArt = lang === 'en'
     ? { kurzAbsage: { wer: 'Jonas Becker (sick)' }, voll: { anzahl: '12' }, wenige: { anzahl: '4', mindest: '6' }, antworten: { anzahl: '+2 yes, −1 no', wer: 'Yes: Jonas Becker, Ali Kaya · No: Tim Wolf (work)' } }
     : { kurzAbsage: { wer: 'Jonas Becker (krank)' }, voll: { anzahl: '12' }, wenige: { anzahl: '4', mindest: '6' }, antworten: { anzahl: '+2 zu, −1 ab', wer: 'Zu: Jonas Becker, Ali Kaya · Ab: Tim Wolf (Arbeit)' } };
