@@ -1479,7 +1479,8 @@ async function klick(ev, t) {
     if (t.dataset.kom) { ev.stopPropagation(); dTermin(t.dataset.kom); setTimeout(() => $('#grund')?.focus(), 50); return; }
     if (t.dataset.rs) {
       ev.stopPropagation();
-      const g = $('#grund')?.value;
+      // Kommentarfeld nur übernehmen, wenn im offenen Dialog genau dieses Termins geklickt wurde (der Dialog-Inhalt bleibt nach dem Schließen im DOM)
+      const g = dlg.open && dlg.contains(t) && S.offenId === t.dataset.ev ? $('#grund')?.value : undefined;
       await saveAnt(t.dataset.ev, S.me, { status: t.dataset.rs, ...(g !== undefined ? { grund: g } : {}) });
       render(); if (dlg.open) dTermin(t.dataset.ev); return;
     }
