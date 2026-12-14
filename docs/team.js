@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=36';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=37';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -48,7 +48,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString(LOCALE(
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, namen: {}, einladungen: [], mails: {}, teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, tant: {}, tv: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, bilder: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null };
+const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, namen: {}, einladungen: [], mails: {}, teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, tant: {}, tv: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, bilder: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null, geladen: new Set() };
 let fb = null;
 
 // ---------- Termine ----------
@@ -348,6 +348,7 @@ function render() {
   setzeKopfBild();
   $('#app').innerHTML = klappbar({ termine: rTermine, kader: rKader, erfolge: rErfolge, statistik: rStatistik }[view()](), KLAPP[view()] || []);
   if (kasseAuf && !dlg.open) dKasse();
+  abzMeldenBald();
   // Beim ersten Öffnen eines Teams einmal die Tour zeigen (pro Gerät gemerkt)
   if (!tourGeplant && !localStorage.getItem('wp-tour') && view() === 'termine' && S.doc.geladen && (S.me || S.admin) && !location.hash.startsWith('#termin=')) {
     tourGeplant = true; setTimeout(() => { if (!dlg.open && view() === 'termine') tour(); else tourGeplant = false; }, 800);
@@ -880,6 +881,29 @@ function preiseBlock() {
     return x + '</div>';
   }).join('') + '</div>';
   return h;
+}
+// Neue Abzeichen/Preise: einmaliger Hinweis beim Öffnen der App. Gemerkt wird je Gerät, Team und Person, was schon gezeigt wurde
+// (localStorage, keine zusätzlichen Lesezugriffe). Beim allerersten Mal wird nur gemerkt, nicht gemeldet – sonst käme alles Alte auf einmal.
+let abzTimer = null;
+function abzMeldenBald() {
+  if (!S.me || !S.geladen.has('termine') || !S.geladen.has('aufg')) return;
+  clearTimeout(abzTimer); abzTimer = setTimeout(abzMelden, 3000); // warten, bis Extras und Antworten nachgeladen sind
+}
+function abzMelden() {
+  if (!S.me || dlg.open || document.visibilityState !== 'visible') return;
+  const key = `wp-abz-${TEAM}-${S.me}`, cache = {}, e = erfolge(S.me), verg = S.doc.preiseVergeben || {};
+  const jetzt = [
+    ...e.abz.filter(a => a.ok).map(a => ({ k: 'a:' + a.id, t: `${a.icon} ${a.name}`, art: 'Abzeichen' })),
+    ...teamErfolge().filter(a => a.ok).map(a => ({ k: 't:' + a.id, t: `${a.icon} ${a.name}`, art: 'Team-Erfolg' })),
+    ...(S.doc.preise || []).filter(p => verg[`${p.id}__${S.me}`]).map(p => ({ k: 'pv:' + p.id, t: `🎁 ${p.titel}`, art: 'Preis bekommen' })),
+    ...(S.doc.preise || []).filter(p => !verg[`${p.id}__${S.me}`] && preisErreicht(p, S.me, cache).ok).map(p => ({ k: 'p:' + p.id, t: `🎁 ${p.titel}`, art: 'Preis erreicht' })),
+  ];
+  let alt = null; try { alt = JSON.parse(localStorage.getItem(key) || 'null'); } catch { /* neu anfangen */ }
+  const neu = alt ? jetzt.filter(x => !alt.includes(x.k)) : [];
+  localStorage.setItem(key, JSON.stringify([...new Set([...(alt || []), ...jetzt.map(x => x.k)])]));
+  if (!neu.length) return;
+  zeige(neu.length === 1 ? 'Glückwunsch! 🎉' : `Glückwunsch! ${neu.length} neue Erfolge 🎉`, `<div class="neu-abz">${neu.map(x => `<div class="row"><span class="nm"><b>${esc(x.t)}</b><br><span class="hint">${x.art}${x.art === 'Preis erreicht' ? ' – der Trainer vergibt ihn' : ''}</span></span></div>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><a class="btn" href="#erfolge" data-act="zu">Zu meinen Erfolgen</a></div>`);
 }
 function dAbzeichen() {
   const ls = abzListe();
@@ -2198,7 +2222,7 @@ async function angemeldet(user) {
   fb.unsubs.push(() => { kStop?.(); kKey = null; });
   adminCheck.then(kasseStart);
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'aufgaben'), snap => {
-    S.aufg = {}; snap.forEach(d => { S.aufg[d.id] = d.data(); });
+    S.aufg = {}; snap.forEach(d => { S.aufg[d.id] = d.data(); }); S.geladen.add('aufg');
     neuZeichnen();
   }, e => console.warn('Aufgaben', e.code)));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'bilder'), snap => {
@@ -2226,7 +2250,7 @@ async function angemeldet(user) {
     neuZeichnen();
   }, () => { S.mails = {}; }));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'termine'), snap => {
-    S.tant = {}; S.tv = {}; snap.forEach(d => { S.tant[d.id] = d.data().a || {}; if (d.data().v) S.tv[d.id] = d.data().v; });
+    S.tant = {}; S.tv = {}; snap.forEach(d => { S.tant[d.id] = d.data().a || {}; if (d.data().v) S.tv[d.id] = d.data().v; }); S.geladen.add('termine');
     neuZeichnen();
   }, keinZugang));
   // alte Einzel-Antworten: 1 Lesezugriff zur Prüfung; Trainer überführen sie, alle anderen lesen sie bis dahin mit
