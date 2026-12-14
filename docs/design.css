@@ -297,3 +297,7 @@ dialog .kpi { background:#f6f6f8; }
 /* Statistik-Tabelle auf schmalen Handys (iPhone 390/393 px): enger, damit „offen“ nicht abgeschnitten wird */
 @media (max-width:440px) { table.stat th, table.stat td { padding:9px 5px; } table.stat td.mit { padding-left:8px; } table.stat .meter { min-width:28px; } table.stat .pz { font-size:13px; white-space:nowrap; } }
 @media (max-width:359px) { table.stat .meter { display:none; } table.stat td.mit { white-space:normal; overflow-wrap:anywhere; } }
+/* Trainer und Betreuer getrennt von den Spielern (Terminkarte, Statistik) */
+.cnt .stabp { background:#e0e7ff; color:#3730a3; margin-left:4px; }
+table.stat tr.trenn th { text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding-top:14px; background:none; }
+.grp.stab h3 { color:#3730a3; }

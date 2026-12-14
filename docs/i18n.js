@@ -203,8 +203,16 @@ const W = {
   'E-Mail geändert': 'E-mail changed', 'Deine Login-E-Mail ist jetzt': 'Your login e-mail is now', '. Bitte melde dich damit neu an.': '. Please sign in again with it.',
   'E-Mail zurückgesetzt': 'E-mail restored', 'Deine Login-E-Mail ist wieder': 'Your login e-mail is back to', 'Warst du das nicht? Dann setz zur Sicherheit gleich dein Passwort neu.': 'Was that not you? Then reset your password right away to be safe.',
   'Passwort zurücksetzen': 'Reset password', 'Passwort zu kurz (mind. 6 Zeichen).': 'Password too short (min. 6 characters).',
+  'Trainer und Betreuer stehen mit zur Wahl': 'Coaches and staff can be voted for too', 'Außer dir hat niemand zugesagt.': 'Nobody else said yes.',
+  'Trainer und Betreuer': 'Coaches and staff', 'Trainer und Betreuer, zählen oben nicht mit': 'Coaches and staff, not counted above', 'Trainer und Betreuer: zugesagt von gesamt': 'Coaches and staff: yes of total',
+  'Spieler: Zusagen · Vielleicht · Absagen · offen': 'Players: yes · maybe · no · open', 'Ø Zusagen pro Termin (Spieler)': 'Ø yes per event (players)',
+  '· Trainer': '· Coach', '· Co-Trainer': '· Assistant coach', '· Betreuer': '· Team manager',
+  'Coach im Homeoffice': 'Coach working from home', 'Interimstrainer': 'Interim coach',
+  'öfter beim Training als Trainer (Saison)': 'at training more often than coaches (season)', 'öfter beim Training als alle Trainer (Saison)': 'at training more often than all coaches (season)',
+  'in der Saison öfter beim Training als ein Trainer': 'at training more often than a coach this season', 'in der Saison öfter beim Training als alle Trainer': 'at training more often than all coaches this season',
 };
 const MUSTER = [
+  [/^Trainer ✓ (\d+)\/(\d+)$/, 'Coach ✓ $1/$2'], [/^Trainer und Betreuer \((\d+)\)$/, 'Coaches and staff ($1)'], [/^in der Saison öfter beim Training als (\d+) Trainer$/, 'at training more often than $1 coaches this season'],
   [/^(.+) bis (.+) · (\d+) Termine?$/, '$1 to $2 · $3 events'], [/^Strafe: (.+)$/, 'Fine: $1'],
   [/^Gibt Trainer-Rechte für (.+)\. Gilt 48 Stunden und nur für eine Person: Nach dem ersten Beitritt ist der Link verbraucht\.$/, 'Gives coach rights for $1. Valid 48 hours and for one person only: after the first join the link is used up.'],
   [/^Trainer-Link, gültig bis (.+)$/, 'Coach link, valid until $1'], [/^Gültig bis (.+)$/, 'Valid until $1'],
