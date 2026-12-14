@@ -102,7 +102,8 @@ async function los() {
       form();
     } else if (mode === 'verifyEmail') {
       await A.applyActionCode(auth, code);
-      zeig('E-Mail bestätigt', `<p>Danke! Deine E-Mail-Adresse ist bestätigt.</p>${zurApp()}`);
+      zeig('E-Mail bestätigt', `<p>Danke! Deine E-Mail-Adresse ist bestätigt. Du wirst zur App weitergeleitet …</p>${zurApp()}`);
+      setTimeout(() => location.replace(weiter), 1500);
     } else if (mode === 'verifyAndChangeEmail') {
       const info = await A.checkActionCode(auth, code);
       await A.applyActionCode(auth, code);
