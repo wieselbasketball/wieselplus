@@ -4,6 +4,8 @@
 //   - Erinnerung: Termin beginnt in den nächsten 24 Std. und die Person hat noch nicht geantwortet
 //   - Ausfall: Termin in den nächsten 7 Tagen fällt aus (an alle, die nicht abgesagt haben)
 //   - Aufgabe: dir wurde eine Aufgabe (nächste 14 Tage oder ohne Termin, auch aus Strafen) zugeteilt
+//   - MVP: Abstimmung nach Spiel/Training startet bzw. MVP steht fest (nur an die, die zugesagt hatten)
+// Standardzusage (teams/{t}.stdZusage): Trainings ohne Antwort gelten als Zusage, also keine Erinnerung.
 // Was verschickt wurde, steht in intern/pushlog-{team} (für die App nicht lesbar), damit nichts doppelt kommt.
 // Ohne Secret beendet sich das Skript ohne Fehler. TROCKEN=1: nichts senden/schreiben, nur ausgeben.
 import { readFileSync } from 'fs';
@@ -43,26 +45,34 @@ function serienDaten(x) {
   }
   return out;
 }
-function termine(team, doc, spiele, extras, bis) {
+function termine(team, doc, spiele, extras, bis, ab = heute) {
   const out = [];
   for (const s of spiele) out.push({ id: 'g' + s.id, typ: 'spiel', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit, titel: `${s.heim} – ${s.gast}`, abgesagt: !!(s.abgesagt || s.verzicht) });
   for (const t of [...offizielle(team), ...(doc.trainings || [])]) {
-    for (let d = pd(heute); ds(d) <= bis; d.setDate(d.getDate() + 1)) {
+    for (let d = pd(ab); ds(d) <= bis; d.setDate(d.getDate() + 1)) {
       const k = ds(d);
       if (d.getDay() !== Number(t.tag) || (t.ab && k < t.ab) || (t.bis_datum && k > t.bis_datum)) continue;
       const id = `t${t.id}_${k}`;
-      out.push({ id, typ: 'training', datum: k, von: t.von, titel: `Training ${t.halle || ''}`.trim(), ort: t.halle || '', abgesagt: !!doc.ausfall?.[id] });
+      out.push({ id, typ: 'training', datum: k, von: t.von, bis: t.bis, titel: `Training ${t.halle || ''}`.trim(), ort: t.halle || '', abgesagt: !!doc.ausfall?.[id] });
     }
   }
   for (const x of doc.extras || []) out.push({ ...x, typ: 'extra', titel: x.titel, abgesagt: !!doc.ausfall?.[x.id] });
   for (const [xid, x] of Object.entries(extras)) for (const d of serienDaten(x)) {
-    if (d < heute || d > bis) continue;
+    if (d < ab || d > bis) continue;
     out.push({ id: `x${xid}_${d}`, xid, typ: 'extra', datum: d, von: x.von || '', titel: x.titel, alle: x.alle !== false, personen: x.personen || [], abgesagt: !!x.ausfall?.[d] });
   }
   // Personenkreis gesyncter Termine (teams/{t}.kreis), wie in der App
-  return out.filter(e => e.datum >= heute && e.datum <= bis).map(e => !e.xid && doc.kreis?.[e.id] ? { ...e, alle: false, personen: doc.kreis[e.id] } : e);
+  return out.filter(e => e.datum >= ab && e.datum <= bis).map(e => !e.xid && doc.kreis?.[e.id] ? { ...e, alle: false, personen: doc.kreis[e.id] } : e);
 }
 const fuer = (e, mid) => !e.personen || e.alle !== false || e.personen.includes(mid);
+// wie in der App (team.js: stdGilt, mvpFenster)
+const stdGilt = (doc, e) => e.typ === 'training' && (doc.stdZusage || []).some(z => e.datum >= z.ab && (!z.bis || e.datum <= z.bis));
+const status = (doc, ant, e, mid) => ant[e.id]?.[mid]?.status || (stdGilt(doc, e) ? 'y' : undefined);
+function mvpFenster(e) {
+  const beginn = new Date(`${e.datum}T${e.von || '18:00'}:00`);
+  const ende = e.bis && e.bis > (e.von || '') ? new Date(`${e.datum}T${e.bis}:00`) : new Date(beginn.getTime() + 2 * 36e5);
+  return [ende, new Date(ende.getTime() + 24 * 36e5)];
+}
 
 // --- Daten laden ---
 const teams = JSON.parse(readFileSync(new URL('./docs/data/teams.json', import.meta.url))).teams;
@@ -82,13 +92,13 @@ for (const team of teams) {
   const doc = tdoc.data();
   const [xs, tm, au, bt, logDoc] = await Promise.all([
     db.collection(`teams/${tid}/extras`).get(),
-    db.collection(`teams/${tid}/termine`).where('d', '>=', heute).where('d', '<=', plus(2)).get(),
+    db.collection(`teams/${tid}/termine`).where('d', '>=', plus(-3)).where('d', '<=', plus(2)).get(),
     db.collection(`teams/${tid}/aufgaben`).where('datum', '>=', plus(-2)).where('datum', '<=', plus(14)).get(),
     db.collection(`teams/${tid}/beitritte`).get(),
     db.doc(`intern/pushlog-${tid}`).get(),
   ]);
   const extras = {}; xs.forEach(d => { extras[d.id] = d.data(); });
-  const ant = {}; tm.forEach(d => { ant[d.id] = d.data().a || {}; });
+  const ant = {}, stimmen = {}; tm.forEach(d => { ant[d.id] = d.data().a || {}; if (d.data().v) stimmen[d.id] = d.data().v; });
   const ids = new Set((doc.mitglieder || []).map(m => m.id));
   const mitglieder = [...(doc.mitglieder || []), ...bt.docs.filter(d => !ids.has(d.id)).map(d => ({ id: d.id, name: d.data().name }))].filter(m => !m.inaktiv);
   const erstLauf = !logDoc.exists;
@@ -107,12 +117,34 @@ for (const team of teams) {
     const bis = start(e) - jetzt, v = { team: team.name, wann: [e.datum, e.von] };
     for (const m of mitglieder) {
       if (!fuer(e, m.id)) continue;
-      const a = ant[e.id]?.[m.id]?.status;
+      const a = status(doc, ant, e, m.id);
       // Erinnerung: je Vorlauf einmal; fallen mehrere zusammen (Termin kurzfristig angelegt), nur eine Nachricht
       const faellig = an('erinnerung') && !e.abgesagt && bis > 0 && !a ? vorlauf.filter(h => bis <= h * 36e5) : [];
       faellig.forEach((h, i) => neu.push({ key: `r${h === 24 ? '' : h}:${e.id}:${m.id}`, art: 'erinnerung', mid: m.id, e, v, url: url(e.id), tag: e.id, still: i > 0 }));
       if (an('ausfall') && e.abgesagt && a !== 'n')
         neu.push({ key: `a:${e.id}:${m.id}`, art: 'ausfall', mid: m.id, e, v, url: url(e.id), tag: e.id, still: erstLauf });
+    }
+  }
+  // MVP-Abstimmung (Team-Option doc.mvp): Start und Ergebnis, nur an die, die zugesagt hatten
+  if (doc.mvp?.spiel || doc.mvp?.training) {
+    // selbst geänderte Namen (teams/{t}/namen) nur lesen, wenn wirklich ein Ergebnis zu melden ist
+    let namen = null;
+    const nameVon = async k => { if (!namen) { namen = Object.fromEntries(mitglieder.map(m => [m.id, m.name])); (await db.collection(`teams/${tid}/namen`).get()).forEach(d => { if (d.data().name) namen[d.id] = d.data().name; }); } return namen[k]; };
+    const verg = termine(team, doc, alleSpiele.filter(s => String(s.teamId) === tid), {}, heute, plus(-3));
+    for (const e of verg) {
+      if (!doc.mvp[e.typ] || e.abgesagt) continue;
+      const [ab, bis] = mvpFenster(e), v = stimmen[e.id] || {}, z = v.z || {}, w = v.w || [];
+      const max = Math.max(0, ...Object.values(z)), sieger = Object.keys(z).filter(k => max > 0 && z[k] === max);
+      const ergebnis = an('mvpErgebnis') && jetzt >= bis && jetzt - bis < 24 * 36e5 && sieger.length > 0;
+      if (!(jetzt >= ab && jetzt < bis) && !ergebnis) continue;
+      const vv = { team: team.name, wann: [e.datum, e.von], mvp: ergebnis ? (await Promise.all(sieger.map(nameVon))).filter(Boolean).join(' & ') : '' };
+      for (const m of mitglieder) {
+        if (!fuer(e, m.id) || status(doc, ant, e, m.id) !== 'y') continue;
+        if (an('mvp') && jetzt >= ab && jetzt < bis && bis - jetzt > 36e5 && !w.includes(m.id))
+          neu.push({ key: `v:${e.id}:${m.id}`, art: 'mvp', mid: m.id, e, v: vv, url: url(e.id), tag: 'mvp-' + e.id, still: erstLauf });
+        if (ergebnis)
+          neu.push({ key: `w:${e.id}:${m.id}`, art: 'mvp', vorlage: 'mvpErgebnis', mid: m.id, e, v: vv, url: url(e.id), tag: 'mvp-' + e.id, still: erstLauf });
+      }
     }
   }
   au.forEach(d => {
