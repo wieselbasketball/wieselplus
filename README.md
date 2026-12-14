@@ -122,7 +122,7 @@ Login und installierte App gelten je Adresse: nach dem Umzug meldet sich jeder e
   ```
   git clone https://github.com/wieselbasketball/wieselplus.git && cd wieselplus
   firebase functions:secrets:set SMTP_PASS --project wieselplus-adaf7   # nur beim ersten Mal / neues Passwort
-  firebase deploy --only functions,firestore:rules --project wieselplus-adaf7
+  firebase deploy --only functions,firestore:rules --project wieselplus-adaf7   # installiert die Pakete in functions/ selbst (predeploy)
   ```
 - Warum nicht Firebase „E-Mail-Link-Anmeldung“: feste Vorlage ohne eigenen Text.
 
