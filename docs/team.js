@@ -49,9 +49,18 @@ function spielTermine(c = S) {
     ort: s.halle, adresse: s.adresse, liga: s.liga, spieltag: s.spieltag, spielNr: s.spielNr, heim: s.heim, gast: s.gast, abgesagt: s.abgesagt || s.verzicht, frist: c.doc.fristen?.spiel ?? null, kg: s.heimspiel ? (S.kg[s.id] || 'offen') : '',
   }));
 }
+// Saisonstart des Teams (Trainer stellt ihn unter Verwalten → Saisonstart, Zusagen & Fristen ein: teams/{t}.saisonStart = 'JJJJ-MM-TT').
+// Ab diesem Tag zählen Quoten, Statistik „ganze Saison“, Abzeichen, Serien, Preise und Kader-Trend. Ohne Einstellung: der letzte 18.08.
+const STD_SAISON = '08-18';
+const stdSaisonStart = () => { const j = Number(heute.slice(0, 4)), k = `${j}-${STD_SAISON}`; return k <= heute ? k : `${j - 1}-${STD_SAISON}`; };
+const saisonStart = (c = S) => /^\d{4}-\d{2}-\d{2}$/.test(c.doc?.saisonStart || '') ? c.doc.saisonStart : stdSaisonStart();
+const spaeter = (a, b) => a > b ? a : b;
 function trainingTermine(c = S) {
   const out = [], spielTage = new Set(c.spiele.map(s => s.datum));
+  // Trainings ab Saisonstart (mindestens die letzten 120 Tage, höchstens gut ein Jahr zurück)
   const start = pd(heute); start.setDate(start.getDate() - 120);
+  const ss = pd(saisonStart(c)), grenze = pd(heute); grenze.setDate(grenze.getDate() - 400);
+  if (ss < start) start.setTime(Math.max(ss.getTime(), grenze.getTime()));
   const ende = pd(heute); ende.setDate(ende.getDate() + 120);
   for (const t of [...c.offiziell, ...(c.doc.trainings || [])]) {
     for (let d = new Date(start); d <= ende; d.setDate(d.getDate() + 1)) {
@@ -383,7 +392,7 @@ function extraMeta(e, c = S) {
 // Trainingsquote je Spieler für den Kader: letzte 4 Wochen, Trend gegen die 4 Wochen davor, Verlauf der letzten 8 Wochen.
 // Nur aus den schon geladenen Zusagen berechnet (keine zusätzlichen Lesezugriffe), gezählt wie bei den Quoten: vergangene, nicht ausgefallene Trainings, Zusage = da.
 function trainingsTrend(mid) {
-  const tr = alleTermine().filter(e => e.typ === 'training' && !e.abgesagt && e.datum < heute && e.datum >= plusTage(-56) && fuer(e, mid));
+  const tr = alleTermine().filter(e => e.typ === 'training' && !e.abgesagt && e.datum < heute && e.datum >= spaeter(plusTage(-56), saisonStart()) && fuer(e, mid));
   const pz = l => l.length ? Math.round(100 * l.filter(e => ant(e.id, mid)?.status === 'y').length / l.length) : null;
   const jetzt = tr.filter(e => e.datum >= plusTage(-28)), davor = tr.filter(e => e.datum < plusTage(-28));
   const wochen = [...Array(8)].map((_, i) => pz(tr.filter(e => e.datum >= plusTage(-7 * (8 - i)) && e.datum < plusTage(-7 * (7 - i)))));
@@ -417,7 +426,7 @@ function statZeitraum() {
   if (f.preset === 'z30') return [heute, plusTage(30)];
   if (f.preset === 'vz30') return [plusTage(-30), plusTage(30)];
   if (f.preset === 'frei') return [f.von || heute, f.bis || f.von || heute];
-  return [alle[0]?.datum ?? heute, alle.at(-1)?.datum ?? heute];
+  return [saisonStart(), spaeter(alle.at(-1)?.datum ?? heute, saisonStart())];
 }
 // ---------- Anwesenheitsquoten ----------
 // Regeln im Team-Dokument: quotenRegeln [{id, name, art ('training'|'alle'),
@@ -429,7 +438,7 @@ const kurz = r => r.kWochen ? { min: r.kEinmal ? null : r.kMin, wochen: r.kWoche
 const zeitText = w => !w ? 'ganze Saison' : w === 1 ? 'letzte Woche' : `letzte ${w} Wochen`;
 const teilText = t => `${t.einmal ? 'mind. 1×' : `mind. ${t.min} %`} ${zeitText(t.wochen)}`;
 function quoteTeil(t, art, mid) {
-  const ab = t.wochen ? plusTage(-7 * t.wochen) : (alleTermine()[0]?.datum ?? heute);
+  const ab = t.wochen ? spaeter(plusTage(-7 * t.wochen), saisonStart()) : saisonStart();
   const ev = alleTermine().filter(e => !e.abgesagt && e.datum < heute && e.datum >= ab && (art === 'alle' || e.typ === 'training') && fuer(e, mid));
   const da = ev.filter(e => ant(e.id, mid)?.status === 'y').length;
   const pct = ev.length ? Math.round(100 * da / ev.length) : null;
@@ -694,7 +703,7 @@ const istTeamAbz = a => ['teamQuote', 'siege', 'teamManuell'].includes(a.art);
 const manuell = (aid, wer) => (S.doc.abzManuell || {})[`${aid}__${wer}`] || 0;
 function teamWerte() {
   const sp = aktive().filter(m => m.rolle === 'Spieler').map(m => m.id);
-  const tr = alleTermine().filter(e => e.typ === 'training' && !e.abgesagt && e.datum < heute && e.datum >= plusTage(-28));
+  const tr = alleTermine().filter(e => e.typ === 'training' && !e.abgesagt && e.datum < heute && e.datum >= spaeter(plusTage(-28), saisonStart()));
   let soll = 0, ist = 0; for (const e of tr) for (const mid of sp) if (fuer(e, mid)) { soll++; if (ant(e.id, mid)?.status === 'y') ist++; }
   // Siege in Folge: letzte gespielte Spiele mit Ergebnis, eigener Punktestand je nach Heim/Auswärts
   const gesp = spielTermine().filter(e => e.ergebnis && e.datum <= heute).sort((a, b) => a.datum.localeCompare(b.datum));
@@ -728,13 +737,13 @@ const abzText = a => { const [t, e] = ABZ_ARTEN[a.art] || ['', ''];
   if (a.art === 'mvp' || a.art === 'mvpTraining') return `${a.wert === 1 ? 'einmal' : a.wert + '×'} MVP eines ${a.art === 'mvp' ? 'Spiels' : 'Trainings'} (Abstimmung)`;
   return a.art === 'bereit' ? `alle Termine der nächsten ${a.wert} Tage beantwortet` : a.art === 'quote' ? `mind. ${a.wert} % Trainingsquote (4 Wochen)` : `${a.wert} ${t.replace(/ \(.*\)/, '')}`; };
 function werte(mid) {
-  const verg = alleTermine().filter(e => !e.abgesagt && e.datum < heute && fuer(e, mid));
+  const sz = saisonStart(), verg = alleTermine().filter(e => !e.abgesagt && e.datum < heute && e.datum >= sz && fuer(e, mid));
   const tr = verg.filter(e => e.typ === 'training'), ja = e => ant(e.id, mid)?.status === 'y';
   let serieJetzt = 0; for (let i = tr.length - 1; i >= 0 && ja(tr[i]); i--) serieJetzt++;
   let serie = 0, cur = 0; for (const e of tr) { cur = ja(e) ? cur + 1 : 0; serie = Math.max(serie, cur); }
   const tr4 = tr.filter(e => e.datum >= plusTage(-28));
   return { serieJetzt, serie, trainings: tr.filter(ja).length, spiele: verg.filter(e => e.typ === 'spiel' && ja(e)).length, termine: verg.filter(ja).length,
-    quote: tr4.length ? Math.round(100 * tr4.filter(ja).length / tr4.length) : 0, mvp: mvpZahl(mid, 'spiel'), mvpTraining: mvpZahl(mid, 'training'), aufgaben: Object.values(S.aufg).filter(a => a.mid === mid && a.erledigt).length,
+    quote: tr4.length ? Math.round(100 * tr4.filter(ja).length / tr4.length) : 0, mvp: mvpZahl(mid, 'spiel', sz), mvpTraining: mvpZahl(mid, 'training', sz), aufgaben: Object.values(S.aufg).filter(a => a.mid === mid && a.erledigt && (!a.datum || a.datum >= sz)).length,
     bereitBis: (tage => { const b = alleTermine().filter(e => !e.abgesagt && e.datum >= heute && e.datum <= plusTage(tage) && fuer(e, mid)); return b.length > 0 && b.every(e => ant(e.id, mid)?.status); }) };
 }
 function erfolge(mid) {
@@ -947,7 +956,7 @@ function dVerwalten() {
     ${menuPunkt('extra-neu', 'plus', 'Extra-Termin anlegen')}
     ${menuPunkt('trainings', 'pfeife', 'Trainingszeiten')}
     ${menuPunkt('aufgaben', 'liste', 'Aufgaben & Dienste')}
-    ${menuPunkt('fristen', 'uhr', 'Zusagen &amp; Fristen')}
+    ${menuPunkt('fristen', 'uhr', 'Saisonstart, Zusagen &amp; Fristen')}
     ${menuPunkt('mvp-optionen', 'pokal', 'MVP-Abstimmung')}
     ${menuPunkt('push-team', 'glocke', 'Benachrichtigungen fürs Team')}
     ${menuPunkt('einladen', 'link', 'Einladungslink')}
@@ -955,7 +964,7 @@ function dVerwalten() {
   </div>`);
 }
 // Import & Export (docs/daten.js, erst bei Bedarf geladen)
-const datenApi = () => ({ S, fb, TEAM, heute, ICON, zeige, esc, uid, fmtDay, render, alleTermine, alleMitglieder, aktive, ant, fuer, zugVon, buchungen });
+const datenApi = () => ({ saisonStart, S, fb, TEAM, heute, ICON, zeige, esc, uid, fmtDay, render, alleTermine, alleMitglieder, aktive, ant, fuer, zugVon, buchungen });
 const initialen = n => String(n || '?').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 
 // ---------- Mannschaftskasse ----------
@@ -1543,7 +1552,11 @@ document.addEventListener('submit', async ev => {
       let std = [...(S.doc.stdZusage || [])];
       if (!!f.std !== stdAn()) std = f.std ? [...std, { ab: heute }] : std.map(z => z.bis ? z : { ...z, bis: plusTage(-1) }).filter(z => z.bis >= z.ab);
       S.doc.stdZusage = std;
-      await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM), { fristen: S.doc.fristen, stdZusage: std }); dlg.close(); return render();
+      const saison = /^\d{4}-\d{2}-\d{2}$/.test(f.saison || '') ? f.saison : saisonStart();
+      // Standard (letzter 18.08.) nicht festschreiben, damit er nächstes Jahr von selbst weiterrückt
+      const sPatch = saison === saisonStart() && !S.doc.saisonStart ? {} : { saisonStart: saison };
+      Object.assign(S.doc, sPatch);
+      await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM), { fristen: S.doc.fristen, stdZusage: std, ...sPatch }); dlg.close(); return render();
     }
     if (ev.target.id === 'mvpf') {
       S.doc.mvp = { spiel: !!f.spiel, training: !!f.training };
@@ -2167,7 +2180,9 @@ const FRIST_OPT = [null, 1, 2, 3, 6, 12, 24, 48, 72, 168];
 const fristLabel = h => h == null ? 'keine Frist' : h < 24 ? `${h} Std. vorher` : h === 168 ? '1 Woche vorher' : `${h / 24} Tag${h === 24 ? '' : 'e'} vorher`;
 function dFristen() {
   const fr = S.doc.fristen || {}, sel = (k) => `<select name="${k}">${FRIST_OPT.map(h => `<option value="${h ?? ''}"${(fr[k] ?? null) === h ? ' selected' : ''}>${fristLabel(h)}</option>`).join('')}</select>`;
-  zeige('Zusagen & Fristen', `<form id="frf" class="f">
+  zeige('Saisonstart, Zusagen & Fristen', `<form id="frf" class="f">
+      <label>Saisonstart<input name="saison" type="date" required value="${esc(saisonStart())}"></label>
+      <p class="w hint">Ab diesem Tag zählen Anwesenheitsquote, Statistik „ganze Saison“, Abzeichen, Serien, Preise und der Trend im Kader. Ohne eigene Einstellung gilt der 18.08.</p>
       <label class="chk w"><input type="checkbox" name="std"${stdAn() ? ' checked' : ''}> <b>Standardzusage fürs Training:</b> Trainings gelten als zugesagt, bis jemand absagt</label>
       <p class="w hint">Gilt ab dem Tag, an dem du sie einschaltest. Dann kommt keine Erinnerung mehr für Trainings, und Quote, Abzeichen, Serien und Preise zählen jedes Training ohne Absage als „da“ – sie sind also nur so genau, wie zuverlässig abgesagt wird. Vergangene Trainings bleiben, wie sie waren, auch wenn du sie wieder ausschaltest.</p>
       <p class="w hint" style="margin-top:8px"><b>Zusagefristen:</b> bis wann Spieler selbst zu- oder absagen können. Danach geht es nur noch über einen Trainer. Für Extra-Termine stellst du die Frist direkt am Extra ein.</p>

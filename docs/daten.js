@@ -416,7 +416,7 @@ async function termineSpeichern(btn) {
 // ----- Export -----
 function dExport() {
   const { S, heute } = A, alle = A.alleTermine();
-  const von = S.exp?.von || alle[0]?.datum || heute, bis = S.exp?.bis || heute;
+  const von = S.exp?.von || A.saisonStart() || alle[0]?.datum || heute, bis = S.exp?.bis || heute;
   A.zeige('Daten exportieren', `<div class="f"><label>von<input type="date" id="dx-von" value="${von}"></label><label>bis<input type="date" id="dx-bis" value="${bis}"></label>
     <label class="w chk"><input type="checkbox" id="dx-inaktiv"> auch inaktive Mitglieder</label></div>
     <p class="hint">Der Zeitraum gilt für Termine, Zusagen und Statistik. Ausgefallene Termine stehen in der Liste, zählen aber nicht in der Statistik.</p>
