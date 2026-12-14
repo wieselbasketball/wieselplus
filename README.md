@@ -99,7 +99,7 @@ Login und installierte App gelten je Adresse: nach dem Umzug meldet sich jeder e
 
 ## Kalender-Abo und App
 
-- `ical.mjs` schreibt nach jedem Abruf `docs/kalender/<kürzel>.ics` (Spiele, Trainingszeiten, Kampfgericht – nur öffentliche Daten). In der App unter Termine → „Kalender“.
+- `ical.mjs` schreibt nach jedem Abruf `docs/kalender/<kürzel>.ics` (Spiele, Trainingszeiten, Kampfgericht – nur öffentliche Daten) und je Auswahl eine eigene Datei (`<kürzel>-spiele.ics`, `-training`, `-kg`, `-spiele-kg` …). In der App unter Profil-Menü → Kalender-Abo mit Häkchen; alte Abo-Adressen (alles) laufen weiter.
 - WieselPlus ist eine installierbare Web-App (`manifest.webmanifest`, `sw.js`): oben „App“ zeigt, wie man sie auf den Startbildschirm legt.
 
 ## Push-Benachrichtigungen
