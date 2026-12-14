@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=35';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=36';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -1158,6 +1158,39 @@ new MutationObserver(() => {
   if (offen && sperrY == null) { sperrY = scrollY; document.body.style.top = `-${sperrY}px`; document.body.classList.add('dlg-offen'); }
   else if (!offen && sperrY != null) { document.body.classList.remove('dlg-offen'); document.body.style.top = ''; scrollTo(0, sperrY); sperrY = null; }
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+// Am Handy (Bottom-Sheet) schließt Wischen nach unten den Dialog: am Griff/Kopf immer, sonst nur, wenn der Inhalt ganz oben steht.
+// Seitliches Wischen, Textfelder und Schieberegler bleiben unberührt.
+{
+  let w = null;
+  const handy = () => matchMedia('(max-width:640px)').matches;
+  document.addEventListener('touchstart', e => {
+    const d = e.target.closest?.('dialog[open]');
+    if (!d || !handy() || e.touches.length > 1 || e.target.closest('textarea, select, input[type=range]')) { w = null; return; }
+    const kopf = !!e.target.closest('.dh');
+    w = { d, y: e.touches[0].clientY, x: e.touches[0].clientX, t: Date.now(), kopf, oben: d.scrollTop <= 0, dy: 0, an: null };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!w) return;
+    const dy = e.touches[0].clientY - w.y, dx = e.touches[0].clientX - w.x;
+    if (w.an === null) {
+      if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+      w.an = dy > 0 && Math.abs(dy) > Math.abs(dx) && (w.kopf || (w.oben && w.d.scrollTop <= 0));
+      if (!w.an) { w = null; return; }
+      w.d.style.transition = 'none';
+    }
+    e.preventDefault();
+    w.dy = Math.max(0, dy); w.d.style.transform = `translateY(${w.dy}px)`;
+  }, { passive: false });
+  const ende = () => {
+    if (!w?.an) { w = null; return; }
+    const { d, dy, t } = w; w = null;
+    const zu = dy > Math.min(140, d.offsetHeight * .25) || (dy > 40 && dy / (Date.now() - t) > .5);
+    d.style.transition = 'transform .18s ease-out';
+    if (zu) { d.style.transform = 'translateY(100%)'; setTimeout(() => { d.close(); d.style.transform = d.style.transition = ''; }, 180); }
+    else { d.style.transform = ''; setTimeout(() => { d.style.transition = ''; }, 180); }
+  };
+  document.addEventListener('touchend', ende); document.addEventListener('touchcancel', ende);
+}
 const zeige = (titel, body) => { delete dlg.dataset.ansicht; dlg.innerHTML = `<div class="dh"><h2>${esc(titel)}</h2><button class="x" data-act="zu">✕</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); };
 
 function dTermin(id) {
@@ -1187,8 +1220,8 @@ function dTermin(id) {
     ...(e.max != null ? [['Plätze', `${zusagen(S, e)} von ${e.max} belegt${zusagen(S, e) >= e.max ? ' – <b>voll</b>' : ''}`]] : []),
     ...(fristEnde(e) ? [['Zusagefrist', `${fmtFrist(e)} Uhr${zu ? ' – <b>abgelaufen</b>' : ''}`]] : []),
     ...(e.typ === 'spiel' ? [['Spiel', `${e.heimspiel ? 'Heimspiel' : 'Auswärtsspiel'}${e.ergebnis ? ` · Ergebnis <b>${esc(e.ergebnis)}</b>` : ''}`], ['Liga', `${esc(e.liga ?? '')}${e.spieltag ? ` · ${esc(e.spieltag)}. Spieltag` : ''}${e.spielNr ? ` · Nr. ${esc(e.spielNr)}` : ''}`]] : []),
-    [c.t.ges && !e.abgesagt ? 'Spieler' : 'Status', e.abgesagt ? '<b>fällt aus</b>' : `<span class="cnt" style="display:inline-flex"><span class="y">${c.y} Zusagen</span><span class="m">${c.m} vielleicht</span><span class="n">${c.n} Absagen</span><span class="o">${c.o} offen</span></span>`],
-    ...(c.t.ges && !e.abgesagt ? [['Trainer', `<span class="cnt" style="display:inline-flex"><span class="y">${c.t.y} Zusagen</span>${c.t.m ? `<span class="m">${c.t.m} vielleicht</span>` : ''}${c.t.n ? `<span class="n">${c.t.n} Absagen</span>` : ''}${c.t.o ? `<span class="o">${c.t.o} offen</span>` : ''}</span><br><span class="hint">Trainer und Betreuer, zählen oben nicht mit</span>`]] : []),
+    [c.t.ges && !e.abgesagt ? 'Spieler' : 'Status', e.abgesagt ? '<b>fällt aus</b>' : `<span class="cnt" style="display:inline-flex"><span class="y">${c.y} ${c.y === 1 ? 'Zusage' : 'Zusagen'}</span><span class="m">${c.m} vielleicht</span><span class="n">${c.n} ${c.n === 1 ? 'Absage' : 'Absagen'}</span><span class="o">${c.o} offen</span></span>`],
+    ...(c.t.ges && !e.abgesagt ? [['Trainer', `<span class="cnt" style="display:inline-flex"><span class="y">${c.t.y} ${c.t.y === 1 ? 'Zusage' : 'Zusagen'}</span>${c.t.m ? `<span class="m">${c.t.m} vielleicht</span>` : ''}${c.t.n ? `<span class="n">${c.t.n} ${c.t.n === 1 ? 'Absage' : 'Absagen'}</span>` : ''}${c.t.o ? `<span class="o">${c.t.o} offen</span>` : ''}</span><br><span class="hint">Trainer und Betreuer, zählen oben nicht mit</span>`]] : []),
   ];
   zeige(e.typ === 'training' ? `Training ${e.ort || ''}` : e.titel, `${e.art === 'kg' ? '<div class="hint">Kampfgericht-Einteilung automatisch aus dem Spielplan-Portal.</div>' : ''}
     <table class="info">${info.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>
