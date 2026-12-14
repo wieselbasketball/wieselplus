@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=24';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=25';
 import { starteTour } from './tour.js?v=1';
 starteSprache();
 
@@ -821,7 +821,7 @@ function vereinLinks() {
     ${l(SPIELPLAN_SEITE, 'kal', 'Wiesel-Spielplan', 'alle Spiele des Vereins')}
     ${S.quelle ? l(S.quelle, 'link', 'Teamseite', 'weddinger-wiesel.de') : ''}
     ${l('https://weddinger-wiesel.de/', 'teams', 'Weddinger Wiesel', 'Vereinsseite')}
-    ${tr ? l(SR_QUITTUNG, 'liste', 'SR-Quittung', 'für Heimspiele (Trainer)') : ''}
+    ${tr ? l(SR_QUITTUNG, 'liste', 'SR-Quittung 🚧', 'im Aufbau · für Heimspiele (Trainer)') : ''}
     ${tr ? l(ASSISTR, 'pfeife', 'Assistr', 'Coaching-Tool (Trainer)') : ''}
   </div>`;
 }
@@ -1082,7 +1082,7 @@ function dTermin(id) {
   zeige(e.typ === 'training' ? `Training ${e.ort || ''}` : e.titel, `${e.art === 'kg' ? '<div class="hint">Kampfgericht-Einteilung automatisch aus dem Spielplan-Portal.</div>' : ''}
     <table class="info">${info.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>
     ${e.typ === 'spiel' ? '<div class="hint" style="margin-top:6px">Spieldaten automatisch von basketball-bund.net.</div>' : ''}
-    ${S.admin && e.typ === 'spiel' && e.heimspiel ? `<p><a class="btn alt" href="${SR_QUITTUNG}" target="_blank" rel="noopener">${ICON.link} SR-Quittung</a></p>` : ''}
+    ${S.admin && e.typ === 'spiel' && e.heimspiel ? `<p><a class="btn alt" href="${SR_QUITTUNG}" target="_blank" rel="noopener">${ICON.link} SR-Quittung (im Aufbau 🚧)</a></p>` : ''}
     ${e.typ === 'training' && e.spielAmTag ? '<div class="note" style="margin-top:8px">An diesem Tag ist auch ein Spiel.</div>' : ''}
     ${my && !e.abgesagt && !verg ? `<div class="f" style="margin-top:12px"><label class="w">Meine Antwort<span class="mine" style="margin:0">${['y', 'm', 'n'].map(s => `<button class="${s}${my.status === s ? ' on' : ''}" data-rs="${s}" data-ev="${id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}</span>${my.auto ? '<span class="hint">Automatisch zugesagt (Standardzusage im Team). Sag ab, wenn du nicht kannst.</span>' : ''}${zu ? '<span class="hint">Die Zusagefrist ist abgelaufen – Änderungen nur noch über den Trainer.</span>' : vl ? '<span class="hint">Alle Plätze sind vergeben.</span>' : ''}</label>
       <label class="w">Kommentar zu meiner Antwort (optional)<textarea id="grund" rows="2" maxlength="200" placeholder="z. B. komme 15 Min. später, krank, bringe Bälle mit">${esc(my.grund)}</textarea><span class="saved" id="grund-ok"></span></label></div>` : ''}
