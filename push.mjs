@@ -16,18 +16,20 @@
 // Standardzusage (teams/{t}.stdZusage): Trainings ohne Antwort gelten als Zusage, also keine Erinnerung.
 // Was verschickt wurde, steht in intern/pushlog-{team} (für die App nicht lesbar), damit nichts doppelt kommt.
 // Ohne Secret beendet sich das Skript ohne Fehler. TROCKEN=1: nichts senden/schreiben, nur ausgeben.
-import { readFileSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
 import { nachricht, wann, terminName } from './docs/pushtexte.js';
 import { fristZeit, beginnVon } from './docs/frist.js';
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
 const TROCKEN = !!process.env.TROCKEN;
-if (!SA && !process.env.FIRESTORE_EMULATOR_HOST) { console.log('Kein FIREBASE_SERVICE_ACCOUNT – Push übersprungen.'); process.exit(0); }
+// IN_FUNCTION=1: von der Cloud Function gestartet (functions/index.js), dort gilt das Dienstkonto der Function
+const IN_FUNCTION = process.env.IN_FUNCTION === '1';
+if (!SA && !IN_FUNCTION && !process.env.FIRESTORE_EMULATOR_HOST) { console.log('Kein FIREBASE_SERVICE_ACCOUNT – Push übersprungen.'); process.exit(0); }
 
 const { initializeApp, cert } = await import('firebase-admin/app');
 const { getFirestore, FieldValue, Timestamp } = await import('firebase-admin/firestore');
 const { getMessaging } = await import('firebase-admin/messaging');
-const app = initializeApp(SA ? { credential: cert(JSON.parse(SA)) } : { projectId: process.env.PROJEKT || 'demo-wp' });
+const app = initializeApp(SA ? { credential: cert(JSON.parse(SA)) } : IN_FUNCTION && !process.env.FIRESTORE_EMULATOR_HOST ? {} : { projectId: process.env.PROJEKT || process.env.GCLOUD_PROJECT || 'demo-wp' });
 const db = getFirestore(app), fcm = getMessaging(app);
 
 const BASIS = process.env.BASIS_URL || 'https://app.wieselplus.de/';
@@ -94,8 +96,13 @@ function mvpFenster(e) {
 }
 
 // --- Daten laden ---
-const teams = JSON.parse(readFileSync(new URL('./docs/data/teams.json', import.meta.url))).teams;
-const kgListe = JSON.parse(readFileSync(new URL('./docs/data/kg.json', import.meta.url))).kg || {};
+// Teams und Kampfgericht: aus dem Repo, in der Cloud Function von der App-Seite (dieselben Dateien, täglich aktualisiert)
+// (DATEN_DIR: anderer Ordner mit teams.json/kg.json, z. B. für Tests im Emulator)
+const datei = async n => { const f = process.env.DATEN_DIR ? `${process.env.DATEN_DIR}/${n}` : new URL(`./docs/data/${n}`, import.meta.url);
+  return existsSync(f) ? JSON.parse(readFileSync(f)) : await (await fetch(`${BASIS}data/${n}?t=${Date.now()}`)).json(); };
+// NUR_TEAM=<teamId>: nur dieses Team (Cloud Function nach einer Änderung im Team)
+const teams = (await datei('teams.json')).teams.filter(t => !process.env.NUR_TEAM || String(t.teamId) === process.env.NUR_TEAM);
+const kgListe = (await datei('kg.json')).kg || {};
 const alleSpiele = process.env.SPIELE_DATEI ? JSON.parse(readFileSync(process.env.SPIELE_DATEI)).spiele : (await (await fetch(SPIELE)).json()).spiele;
 let gesendet = 0, fehler = 0, abgemeldet = 0;
 const zugCache = {};
@@ -278,19 +285,38 @@ for (const team of teams) {
   });
   const offen = neu.filter(n => !log[n.key]);
   let ohneGeraet = 0; // Meldungen an Personen ohne Gerät mit Push für dieses Team
-  const merken = { ...merkenExtra };
+  // Termin findet doch statt: Ausfall-Merker vergessen, damit eine erneute Absage wieder eine Push auslöst
+  const findetStatt = new Set(ts.filter(e => !e.abgesagt).map(e => e.id));
+  const grenze = plus(-14);
+  // Vor dem Senden im Protokoll reservieren (Transaktion): Laufen zwei Durchgänge gleichzeitig (Cloud Function bei einer
+  // Änderung und der Zeitplan), verschickt nur einer. Was hier gemerkt ist, wird nicht noch einmal geschickt, auch wenn das Senden scheitert.
+  let senden = offen;
+  if (!TROCKEN) {
+    const ref = db.doc(`intern/pushlog-${tid}`);
+    senden = await db.runTransaction(async tx => {
+      const f = await tx.get(ref), alt = f.data()?.k || {}, k = {};
+      for (const [key, d] of Object.entries(alt)) if (d >= grenze && !(key.startsWith('a:') && findetStatt.has(key.slice(2, key.lastIndexOf(':'))))) k[key] = d;
+      // „Jede Zu-/Absage“ nur, wenn kein anderer Durchgang dieses Zeitfenster schon verschickt hat
+      const antwOk = mitAntworten && ms(f.data()?.antwortenBis) === ms(logDoc.data()?.antwortenBis);
+      const ok = offen.filter(n => n.art === 'antworten' ? antwOk : !k[n.key]);
+      for (const n of ok) if (!n.ohneLog) k[n.key] = heute;
+      Object.assign(k, merkenExtra);
+      const geaendert = !f.exists || antwOk || Object.keys(k).length !== Object.keys(alt).length || Object.keys(k).some(x => alt[x] !== k[x]);
+      if (geaendert) tx.set(ref, { k, stand: FieldValue.serverTimestamp(), ...(antwOk ? { antwortenBis: Timestamp.fromDate(laufStart) } : f.data()?.antwortenBis ? { antwortenBis: f.data().antwortenBis } : {}) });
+      return ok;
+    });
+  }
   // Empfänger: Geräte, die diese Person in diesem Team als Ziel haben (max. 30 Werte je Abfrage)
-  const ziele = [...new Set(offen.filter(n => !n.still).map(n => `${tid}:${n.mid}`))];
+  const ziele = [...new Set(senden.filter(n => !n.still).map(n => `${tid}:${n.mid}`))];
   const geraete = {};
   for (let i = 0; i < ziele.length; i += 30) {
     const q = await db.collection('push').where('ziele', 'array-contains-any', ziele.slice(i, i + 30)).get();
     q.forEach(d => { geraete[d.id] = { ref: d.ref, ...d.data() }; });
   }
-  for (const n of offen) {
-    if (!n.ohneLog) merken[n.key] = heute;
+  for (const n of senden) {
     if (n.still) continue;
     // Diagnose fürs Actions-Protokoll, falls die Meldung bei keinem Gerät ankommt (nur Mitglieds-IDs, keine Adressen: Repo ist öffentlich)
-    const grund = [], vorher = gesendet;
+    const grund = [], vorher = gesendet + fehler;
     for (const g of Object.values(geraete)) {
       if (!(g.ziele || []).includes(`${tid}:${n.mid}`) || g.weg) continue;
       // „Jede Zu-/Absage“ nur, wenn am Gerät eingeschaltet; alle anderen Arten, solange nicht ausgeschaltet
@@ -312,18 +338,7 @@ for (const team of teams) {
         else { fehler++; console.warn(tid, n.key, c || err.message); }
       }
     }
-    if (gesendet === vorher) { if (grund.length) console.log(`${team.name}: ${n.key} nicht gesendet – ${[...new Set(grund)].join('; ')}`); else ohneGeraet++; }
-  }
-  // Termin findet doch statt: Ausfall-Merker vergessen, damit eine erneute Absage wieder eine Push auslöst
-  const findetStatt = new Set(ts.filter(e => !e.abgesagt).map(e => e.id));
-  const wieder = Object.keys(log).filter(k => k.startsWith('a:') && findetStatt.has(k.slice(2, k.lastIndexOf(':'))));
-  for (const k of wieder) delete log[k];
-  // Protokoll: neue Schlüssel dazu, alte (> 14 Tage) raus
-  const grenze = plus(-14), alt = Object.entries(log).filter(([, d]) => d < grenze).map(([k]) => k);
-  if ((Object.keys(merken).length || alt.length || wieder.length || erstLauf || mitAntworten) && !TROCKEN) {
-    const upd = { k: { ...Object.fromEntries(Object.entries(log).filter(([, d]) => d >= grenze)), ...merken }, stand: FieldValue.serverTimestamp() };
-    if (mitAntworten) upd.antwortenBis = Timestamp.fromDate(laufStart);
-    await db.doc(`intern/pushlog-${tid}`).set(upd);
+    if (gesendet + fehler === vorher) { if (grund.length) console.log(`${team.name}: ${n.key} nicht gesendet – ${[...new Set(grund)].join('; ')}`); else ohneGeraet++; }
   }
   if (offen.length) console.log(`${team.name}: ${offen.length} neue Meldungen, davon ${ohneGeraet} an Personen ohne Push-Gerät${erstLauf ? ' (erster Lauf: Ausfälle/Aufgaben nur vorgemerkt)' : ''}`);
 }
