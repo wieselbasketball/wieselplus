@@ -15,16 +15,34 @@ const ROLLE = {
   admin: { de: 'Admin', en: 'admin', tunDe: 'Du kannst jetzt alle Teams des Vereins bearbeiten und Admins verwalten.', tunEn: 'You can now edit all club teams and manage admins.' },
 };
 
-const knopf = (href, t) => `<a href="${esc(href)}" style="display:inline-block;background:#c8102e;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">${t}</a>`;
-const P = (t, extra = '') => `<p style="margin:0 0 12px${extra}">${t}</p>`;
-const klein = t => `<p style="margin:0;color:#6b7280;font-size:13px">${t}</p>`;
+// ---------- Gemeinsame HTML-Vorlage für alle WieselPlus-Mails ----------
+// Tabellen-Layout mit Inline-Styles (Gmail, Outlook, Apple Mail), schwarzer Kopf mit Ball + „WIESEL+“ wie in der App,
+// roter Knopf als Tabellenzelle (funktioniert auch in Outlook), Fußzeile. Jede Mail hat zusätzlich eine Textversion.
+const ROT = '#d0102b', SCHWARZ = '#111111', GRAU = '#6e6e76';
+const SCHRIFT = "Barlow,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const KOPF = "'Barlow Condensed','Arial Narrow',Arial,sans-serif";
+const knopf = (href, t) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 18px"><tr><td align="center" bgcolor="${ROT}" style="border-radius:10px;background:${ROT}">
+  <a href="${esc(href)}" target="_blank" style="display:inline-block;padding:14px 26px;font-family:${KOPF};font-size:18px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#ffffff;text-decoration:none;border-radius:10px">${t}</a></td></tr></table>`;
+const P = (t, extra = '') => `<p style="margin:0 0 12px;font-family:${SCHRIFT};font-size:16px;line-height:1.5;color:${SCHWARZ}${extra}">${t}</p>`;
+const klein = t => `<p style="margin:0;font-family:${SCHRIFT};font-size:13px;line-height:1.45;color:${GRAU}">${t}</p>`;
+const link = (href, t) => `<a href="${esc(href)}" target="_blank" style="color:${ROT};font-weight:600">${t}</a>`;
 function rahmen(de, en) {
-  return `<!DOCTYPE html><html><body style="margin:0;background:#f3f4f6;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#111827;font-size:15px;line-height:1.5">
-  <div style="max-width:520px;margin:0 auto;padding:24px 14px">
-    <div style="font-weight:800;font-size:20px;margin:0 0 14px">Wiesel<span style="color:#c8102e">Plus</span></div>
-    <div style="background:#fff;border-radius:14px;padding:22px 22px 20px">${de}<hr style="border:0;border-top:1px solid #e5e7eb;margin:22px 0">${en}</div>
-    <p style="color:#9ca3af;font-size:12px;text-align:center;margin:14px 0 0">WieselPlus · Weddinger Wiesel Basketball · app.wieselplus.de</p>
-  </div></body></html>`;
+  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>WieselPlus</title></head>
+<body style="margin:0;padding:0;background:#f2f2f4">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f2f2f4" style="background:#f2f2f4"><tr><td align="center" style="padding:20px 10px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;border-collapse:separate">
+    <tr><td bgcolor="${SCHWARZ}" style="background:${SCHWARZ};border-radius:14px 14px 0 0;padding:16px 22px">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="padding-right:10px"><img src="https://app.wieselplus.de/icons/ball-192.png" width="30" height="30" alt="" style="display:block;border:0"></td>
+        <td style="font-family:${KOPF};font-size:26px;font-weight:800;letter-spacing:.5px;color:#ffffff;line-height:1">WIESEL<span style="color:${ROT}">+</span></td>
+      </tr></table></td></tr>
+    <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:24px 22px 8px">${de}</td></tr>
+    <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:0 22px"><div style="border-top:1px solid #e7e7ea;font-size:0;line-height:0">&nbsp;</div></td></tr>
+    <tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:0 0 14px 14px;padding:20px 22px 24px">${en}</td></tr>
+    <tr><td align="center" style="padding:14px 10px 0;font-family:${SCHRIFT};font-size:12px;line-height:1.5;color:#9a9aa2">WieselPlus · Weddinger Wiesel Basketball<br><a href="https://app.wieselplus.de/" style="color:#9a9aa2">app.wieselplus.de</a></td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
 }
 
 // passwortLink: Knopf „Passwort festlegen“ (Konto ist schon angelegt); appLink: zur App (Google-Anmeldung)
@@ -59,17 +77,17 @@ You got this e-mail because your address is on the squad list. If that's not you
 
 WieselPlus · Weddinger Wiesel Basketball
 `;
-  const block = (hallo, a, b, k, konto, oder, fuss) => P(hallo) + P(a) + P(b, ';margin-bottom:18px') + P(konto) + `<p style="margin:0 0 16px">${k}</p>` + P(oder, ';margin-bottom:16px') + klein(fuss);
+  const block = (hallo, a, b, k, konto, oder, fuss) => P(hallo) + P(a) + P(b, ';margin-bottom:18px') + P(konto) + k + P(oder, ';margin-bottom:16px') + klein(fuss);
   const html = rahmen(
     block('Hallo,', `dein Trainer hat dich${esc(rolleDe)} bei <b>${esc(team)}</b> (Weddinger Wiesel) in WieselPlus eingetragen.`,
       'Dort siehst du Spiele und Trainings und sagst mit einem Tipp zu oder ab.', knopf(passwortLink, 'Passwort festlegen'),
       `Dein Konto für <b>${esc(email)}</b> ist schon angelegt. Du musst nur noch ein Passwort wählen:`,
-      `Oder <a href="${esc(appLink)}" style="color:#c8102e">mit Google anmelden</a> (mit genau dieser Adresse).`,
+      `Oder ${link(appLink, 'mit Google anmelden')} (mit genau dieser Adresse).`,
       'Du hast diese Mail bekommen, weil deine Adresse im Kader steht. Wenn du das nicht bist, ignoriere sie einfach.'),
     block('Hi,', `your coach added you${esc(rolleEn)} to <b>${esc(team)}</b> (Weddinger Wiesel) in WieselPlus.`,
       'There you see games and trainings and reply with one tap.', knopf(passwortLink, 'Set password'),
       `Your account for <b>${esc(email)}</b> is ready. You only need to choose a password:`,
-      `Or <a href="${esc(appLink)}" style="color:#c8102e">sign in with Google</a> (using exactly this address).`,
+      `Or ${link(appLink, 'sign in with Google')} (using exactly this address).`,
       'You got this e-mail because your address is on the squad list. If that’s not you, just ignore it.'));
   return { betreff, text, html };
 }
@@ -93,12 +111,12 @@ you are now ${r.en}${woEn}. ${r.tunEn}
 ${passwortLink ? `\nYour account for ${email} is ready. Set your password here:\n${passwortLink}\n\nOr sign in with Google at app.wieselplus.de.\n` : '\nEverything else is in the app: app.wieselplus.de\n'}
 WieselPlus · Weddinger Wiesel Basketball
 `;
-  const block = (a, b, k, fuss) => P(a.hallo) + P(a.satz) + P(b, ';margin-bottom:18px') + `<p style="margin:0 0 14px">${k}</p>` + klein(fuss);
+  const block = (a, b, k, fuss) => P(a.hallo) + P(a.satz) + P(b, ';margin-bottom:18px') + k + klein(fuss);
   const html = rahmen(
     block({ hallo: 'Hallo,', satz: `du bist jetzt <b>${esc(r.de)}</b>${esc(woDe)}.` }, r.tunDe, knopf(ziel, zielDe),
-      passwortLink ? `Dein Konto für <b>${esc(email)}</b> ist schon angelegt. Oder <a href="${esc(appLink)}" style="color:#c8102e">mit Google anmelden</a>.` : 'Die neuen Knöpfe siehst du, sobald du die App öffnest.'),
+      passwortLink ? `Dein Konto für <b>${esc(email)}</b> ist schon angelegt. Oder ${link(appLink, 'mit Google anmelden')}.` : 'Die neuen Knöpfe siehst du, sobald du die App öffnest.'),
     block({ hallo: 'Hi,', satz: `you are now <b>${esc(r.en)}</b>${esc(woEn)}.` }, r.tunEn, knopf(ziel, zielEn),
-      passwortLink ? `Your account for <b>${esc(email)}</b> is ready. Or <a href="${esc(appLink)}" style="color:#c8102e">sign in with Google</a>.` : 'You’ll see the new buttons as soon as you open the app.'));
+      passwortLink ? `Your account for <b>${esc(email)}</b> is ready. Or ${link(appLink, 'sign in with Google')}.` : 'You’ll see the new buttons as soon as you open the app.'));
   return { betreff, text, html };
 }
 
@@ -108,4 +126,16 @@ export function rollePush({ rolle, team, sprache = 'de' }) {
   return sprache === 'en'
     ? { title: 'WieselPlus', body: `You are now ${r.en}${team ? ` of ${team}` : ''}. ${r.tunEn}` }
     : { title: 'WieselPlus', body: `Du bist jetzt ${r.de}${team ? ` bei ${team}` : ''}. ${r.tunDe}` };
+}
+
+// Konto-Mails: art 'bestaetigen' (neues Konto) oder 'passwort' (Passwort vergessen)
+export function kontoMail({ art, email, link }) {
+  const T = art === 'bestaetigen'
+    ? { betreff: 'E-Mail bestätigen · Confirm your e-mail', de: ['Bitte bestätige deine E-Mail-Adresse für WieselPlus:', 'E-Mail bestätigen', 'Danach kannst du WieselPlus sofort benutzen.'], en: ['Please confirm your e-mail address for WieselPlus:', 'Confirm e-mail', 'After that you can use WieselPlus right away.'],
+      fussDe: 'Du hast kein Konto bei WieselPlus angelegt? Dann ignoriere diese Mail einfach.', fussEn: 'You didn’t create a WieselPlus account? Just ignore this e-mail.' }
+    : { betreff: 'Neues Passwort für WieselPlus · New password for WieselPlus', de: ['Du möchtest ein neues Passwort für WieselPlus:', 'Neues Passwort festlegen', 'Der Knopf funktioniert nur einmal.'], en: ['You want a new password for WieselPlus:', 'Set new password', 'The button works only once.'],
+      fussDe: 'Du hast das nicht angefordert? Dann ignoriere diese Mail einfach, dein Passwort bleibt, wie es ist.', fussEn: 'You didn’t ask for this? Just ignore this e-mail, your password stays the same.' };
+  const text = `Hallo,\n\n${T.de[0]} ${email}\n${link}\n\n${T.de[2]}\n${T.fussDe}\n\n----\n\nHi,\n\n${T.en[0]} ${email}\n${link}\n\n${T.en[2]}\n${T.fussEn}\n\nWieselPlus · Weddinger Wiesel Basketball\n`;
+  const block = (hallo, t, fuss) => P(hallo) + P(`${t[0]}<br><b>${esc(email)}</b>`, ';margin-bottom:18px') + knopf(link, t[1]) + P(t[2]) + klein(fuss);
+  return { betreff: T.betreff, text, html: rahmen(block('Hallo,', T.de, T.fussDe), block('Hi,', T.en, T.fussEn)) };
 }

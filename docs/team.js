@@ -13,6 +13,7 @@
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
 import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=26';
+import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 starteSprache();
 
@@ -1628,6 +1629,8 @@ document.addEventListener('input', ev => {
 // ---------- Login ----------
 // Link-Ziel nach Bestätigen/Zurücksetzen: zurück in die App (Domain steht in Firebase unter Autorisierte Domains)
 const ZURUECK = () => ({ url: location.origin + location.pathname });
+// Bestätigungsmail im WieselPlus-Design (Cloud Function); ohne Function die normale Firebase-Mail
+const bestaetigen = async user => { if (!(await kontoMail(fb.app, { art: 'bestaetigen', ziel: ZURUECK().url }))) await fb.auth.sendEmailVerification(user, ZURUECK()); };
 const authFehler = c => /invalid-credential|wrong-password|user-not-found|invalid-login/.test(c) ? 'E-Mail oder Passwort falsch.'
   : /email-already-in-use/.test(c) ? 'Für diese E-Mail gibt es schon ein Konto – bitte anmelden (oder „Passwort vergessen“).'
   : /weak-password/.test(c) ? 'Passwort zu kurz (mind. 6 Zeichen).'
@@ -1684,15 +1687,16 @@ document.addEventListener('click', async ev => {
       case 'google': await A.signInWithPopup(a, new A.GoogleAuthProvider()); break;
       case 'neu':
         if (!em() || !pw()) return showLogin('Für ein neues Konto E-Mail und ein Passwort (mind. 6 Zeichen) eingeben, dann „Konto erstellen“.');
-        { const c = await A.createUserWithEmailAndPassword(a, em(), pw()); await A.sendEmailVerification(c.user, ZURUECK()); showVerify(c.user); } break;
+        { const c = await A.createUserWithEmailAndPassword(a, em(), pw()); await bestaetigen(c.user); showVerify(c.user); } break;
       case 'reset':
         if (!em()) return showLogin('Erst oben die E-Mail eingeben, dann „Passwort vergessen“.');
-        await A.sendPasswordResetEmail(a, em(), ZURUECK()); showLogin('', 'Link zum Zurücksetzen ist unterwegs.'); break;
+        if (!(await kontoMail(fb.app, { art: 'passwort', email: em(), ziel: ZURUECK().url }))) await A.sendPasswordResetEmail(a, em(), ZURUECK());
+        showLogin('', 'Link zum Zurücksetzen ist unterwegs.'); break;
       case 'bestaetigt':
         await a.currentUser.reload();
         if (!a.currentUser.emailVerified) return showVerify(a.currentUser, 'Noch nicht bestätigt – bitte den Link in der E-Mail anklicken.');
         await a.currentUser.getIdToken(true); angemeldet(a.currentUser); break;
-      case 'nochmal': await A.sendEmailVerification(a.currentUser, ZURUECK()); showVerify(a.currentUser, 'Neuer Link verschickt.'); break;
+      case 'nochmal': await bestaetigen(a.currentUser); showVerify(a.currentUser, 'Neuer Link verschickt.'); break;
       case 'aus': await A.signOut(a); break;
     }
   } catch (err) { const m = authFehler(err.code || err.message); if (m) showLogin(m); }

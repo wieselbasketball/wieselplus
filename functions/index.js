@@ -8,9 +8,12 @@
 //   - sonst: Konto anlegen (falls noch keins), Mail mit Knopf „Passwort festlegen“ → 'gesendet', anzahl + 1
 // rollenmail      – teams/{t}/zugang/{email}: jemand wird Trainer oder Kassenwart → Mail + Push an ihre Geräte
 // adminmail       – admins/{email} neu angelegt → Mail + Push
+// kontomail       – aus der App aufgerufen: „E-Mail bestätigen“ (neues Konto) und „Passwort vergessen“ im WieselPlus-Design
+//                   statt der festen Firebase-Vorlagen. Begrenzt je Adresse und insgesamt (intern/kontomail-…).
 // Wer was darf, regelt firestore.rules (nur Trainer, nur Adressen im eigenen Kader, 1× pro Tag, 5× je Adresse).
 // Rollen-Mails höchstens 1× pro Tag und Rolle je Person (intern/rollenmail-…, für die App nicht lesbar).
 import { onDocumentWritten, onDocumentCreated } from 'firebase-functions/v2/firestore';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret, defineString, defineInt, defineBoolean } from 'firebase-functions/params';
 import { logger } from 'firebase-functions';
 import { initializeApp } from 'firebase-admin/app';
@@ -18,7 +21,7 @@ import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { getMessaging } from 'firebase-admin/messaging';
 import nodemailer from 'nodemailer';
-import { einladeMail, einladeLink, rolleMail, rollePush } from './einladetext.js';
+import { einladeMail, einladeLink, rolleMail, rollePush, kontoMail } from './einladetext.js';
 
 initializeApp();
 const SMTP_PASS = defineSecret('SMTP_PASS');
@@ -152,4 +155,60 @@ export const adminmail = onDocumentCreated({ ...OPT, document: 'admins/{email}' 
   const { email } = event.params;
   try { if (await rolleFrei(`admin-${email}`)) await rolleMelden({ email, rolle: 'admin', team: '', slug: '' }); }
   catch (e) { logger.error(`Admin-Mail an ${maske(email)} fehlgeschlagen: ${ohneAdressen(e.message)}`); }
+});
+
+// ---------- Konto-Mails (Bestätigen, Passwort vergessen) ----------
+// Eigener Link auf konto.html (wie bei der Einladung), damit der Knopf auf app.wieselplus.de führt
+function kontoLink(roh, mode, ziel) {
+  const r = new URL(roh), u = new URL(BASIS.value() + 'konto.html');
+  u.searchParams.set('mode', mode);
+  u.searchParams.set('oobCode', r.searchParams.get('oobCode'));
+  u.searchParams.set('continueUrl', ziel);
+  return u.href;
+}
+// Gegen Missbrauch: je Adresse und Art höchstens 1 Mail pro Minute und 5 pro Tag, insgesamt höchstens 200 pro Stunde
+async function kontoMailFrei(art, email) {
+  const db = getFirestore(), jetzt = Date.now();
+  const ref = db.doc(`intern/kontomail-${art}-${email.replace(/[/]/g, '_')}`), ges = db.doc(`intern/kontomail-gesamt-${new Date().toISOString().slice(0, 13)}`);
+  return db.runTransaction(async tx => {
+    const [d, g] = await Promise.all([tx.get(ref), tx.get(ges)]);
+    const zeiten = (d.exists ? d.data().zeiten || [] : []).filter(z => jetzt - z < 864e5);
+    if (zeiten.length && jetzt - zeiten[zeiten.length - 1] < 6e4) return false;
+    if (zeiten.length >= 5 || (g.exists ? g.data().n || 0 : 0) >= 200) return false;
+    tx.set(ref, { zeiten: [...zeiten, jetzt] });
+    tx.set(ges, { n: FieldValue.increment(1) }, { merge: true });
+    return true;
+  });
+}
+// ziel: Rücksprung in die App, nur eigene Adresse
+function zielUrl(z) {
+  try { const u = new URL(z || '', BASIS.value()); if (u.origin === new URL(BASIS.value()).origin) return u.href; } catch { /* unten */ }
+  return BASIS.value();
+}
+export const kontomail = onCall({ ...OPT, maxInstances: 5 }, async req => {
+  const art = req.data?.art, ziel = zielUrl(req.data?.ziel);
+  if (art === 'bestaetigen') {
+    // nur für das eigene, angemeldete Konto
+    const email = (req.auth?.token?.email || '').toLowerCase();
+    if (!email) throw new HttpsError('unauthenticated', 'Nicht angemeldet');
+    // aktueller Stand aus dem Konto (das Anmelde-Token kann noch „nicht bestätigt“ sagen)
+    if ((await getAuth().getUser(req.auth.uid)).emailVerified) return { ok: true, schon: true };
+    if (!(await kontoMailFrei(art, email))) throw new HttpsError('resource-exhausted', 'Zu viele Mails');
+    const link = kontoLink(await getAuth().generateEmailVerificationLink(email, { url: ziel }), 'verifyEmail', ziel);
+    await senden(email, kontoMail({ art, email, link }));
+    logger.info(`Bestätigung an ${maske(email)}`);
+    return { ok: true };
+  }
+  if (art === 'passwort') {
+    const email = String(req.data?.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) throw new HttpsError('invalid-argument', 'Ungültige E-Mail-Adresse');
+    // Antwort immer gleich, damit niemand herausfinden kann, welche Adressen ein Konto haben
+    if (!(await kontoVon(email))) return { ok: true };
+    if (!(await kontoMailFrei(art, email))) return { ok: true };
+    const link = kontoLink(await getAuth().generatePasswordResetLink(email, { url: ziel }), 'resetPassword', ziel);
+    await senden(email, kontoMail({ art, email, link }));
+    logger.info(`Passwort-Link an ${maske(email)}`);
+    return { ok: true };
+  }
+  throw new HttpsError('invalid-argument', 'Unbekannte Art');
 });

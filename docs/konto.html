@@ -34,6 +34,7 @@
 // Firebase hängt an: ?mode=…&oobCode=…&apiKey=…&continueUrl=…&lang=…
 import { firebaseConfig } from './firebase-config.js?v=50';
 import { starteSprache } from './i18n.js?v=26';
+import { kontoMail } from './kontomail.js?v=1';
 starteSprache();
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const box = document.getElementById('box');
@@ -61,7 +62,7 @@ const fehler = e => {
       <p class="hint">Oder in der App mit Google anmelden.</p>${zurApp()}`);
     document.getElementById('neu').addEventListener('click', async ev => {
       ev.target.disabled = true;
-      try { await AUTH.A.sendPasswordResetEmail(AUTH.auth, EMAIL, { url: weiter }); document.getElementById('ok').textContent = 'Neuer Link ist unterwegs – schau in dein Postfach.'; }
+      try { if (!(await kontoMail(AUTH.app, { art: 'passwort', email: EMAIL, ziel: weiter }))) await AUTH.A.sendPasswordResetEmail(AUTH.auth, EMAIL, { url: weiter }); document.getElementById('ok').textContent = 'Neuer Link ist unterwegs – schau in dein Postfach.'; }
       catch (err) { document.getElementById('er').textContent = kaputt(err.code || err.message); ev.target.disabled = false; }
     });
     return;
@@ -73,8 +74,8 @@ const AUTH = {};
 async function los() {
   if (!code || !mode) return zeig('Kein gültiger Link', `<p>Diese Seite öffnet sich über die Links aus den WieselPlus-E-Mails.</p>${zurApp()}`);
   const [{ initializeApp }, A] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js')]);
-  const auth = A.getAuth(initializeApp(firebaseConfig));
-  AUTH.A = A; AUTH.auth = auth;
+  const fbApp = initializeApp(firebaseConfig), auth = A.getAuth(fbApp);
+  AUTH.A = A; AUTH.auth = auth; AUTH.app = fbApp;
   try {
     if (mode === 'resetPassword') {
       const email = await A.verifyPasswordResetCode(auth, code);
@@ -113,7 +114,7 @@ async function los() {
         <p>Warst du das nicht? Dann setz zur Sicherheit gleich dein Passwort neu.</p>
         <button id="rs">Passwort zurücksetzen</button><div class="ok" id="ok"></div>${zurApp()}`);
       document.getElementById('rs').addEventListener('click', async () => {
-        try { await A.sendPasswordResetEmail(auth, info.data.email); document.getElementById('ok').textContent = 'Link zum Zurücksetzen ist unterwegs.'; } catch (err) { fehler(err); }
+        try { if (!(await kontoMail(AUTH.app, { art: 'passwort', email: info.data.email, ziel: weiter }))) await A.sendPasswordResetEmail(auth, info.data.email); document.getElementById('ok').textContent = 'Link zum Zurücksetzen ist unterwegs.'; } catch (err) { fehler(err); }
       });
     } else zeig('Kein gültiger Link', `<p>Diesen Link kennt WieselPlus nicht.</p>${zurApp()}`);
   } catch (e) { fehler(e); }
