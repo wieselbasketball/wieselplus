@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=32';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=33';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -311,16 +311,19 @@ function tour() {
     { ziel: '.ev .mine', titel: 'Zu- und absagen', text: 'Ein Tipp auf ✓, ? oder ✗ genügt. Mit 💬 schreibst du einen kurzen Kommentar dazu, z. B. „komme später“.' },
     { ziel: '.ev .match', titel: 'Termin-Details', text: 'Tippe auf einen Termin für Uhrzeit, Halle mit Karte und wer alles kommt.' },
     { ziel: '.chips', titel: 'Filter', text: 'Zeig nur Spiele, Trainings oder Extras – oder schau dir vergangene Termine an.' },
+    { ziel: '.ansicht', titel: 'Liste oder Kalender', text: 'Schalte zwischen Liste und Monatskalender um. Im Kalender siehst du an jedem Tag, ob du schon geantwortet hast.' },
+    { ziel: '.note.mvp', titel: 'MVP wählen', text: 'Nach Spielen (und je nach Team nach Trainings) wählst du 24 Stunden lang geheim, wer am besten war.' },
     { ziel: '[data-act=zeitraum]', titel: 'Urlaub? Zeitraum absagen', text: 'Sag für mehrere Tage oder Wochen auf einmal ab, statt jeden Termin einzeln.' },
     { ziel: nav('erfolge'), titel: 'Verein, Kasse und Erfolge', text: 'Hier findest du die Mannschaftskasse mit deinem Kassenstand, deine Abzeichen, Serien und Preise – plus Links zum Spielplan und zur Vereinsseite.' },
     { ziel: nav('statistik'), titel: 'Statistik', text: 'Wie oft wer zugesagt hat und, falls dein Trainer Regeln festgelegt hat, deine Anwesenheitsquote.' },
-    { ziel: '.ich-knopf', titel: 'Dein Menü', text: 'Profil, Benachrichtigungen, Kalender-Abo, App installieren, die Anleitung und diese Tour findest du hier.' },
+    { ziel: '.ich-knopf', titel: 'Dein Menü', text: 'Dein Profil, Benachrichtigungen, Kalender-Abo, App installieren und unter „Hilfe“ die Anleitung und diese Tour.' },
     ...(S.admin ? [
       { ziel: '.fab', titel: 'Neu anlegen', text: 'Mit + legst du Extra-Termine, Zusatztrainings, Ausfälle und Aufgaben an.' },
-      { ziel: '[data-act=verwalten]', titel: 'Verwalten', text: 'Trainingszeiten, Dienste, Zusagefristen, Benachrichtigungen fürs Team sowie Import und Export findest du hier.' },
-      { ziel: nav('kader'), titel: 'Kader', text: 'Spieler eintragen, Trainer-Rechte und Kassenwart vergeben und neue Leute per Einladungslink ins Team holen.' },
+      { ziel: '[data-act=verwalten]', titel: 'Verwalten', text: 'Trainingszeiten, Dienste, Saisonstart, Standardzusage und Fristen, MVP-Abstimmung, Benachrichtigungen fürs Team sowie Import und Export.' },
+      { ziel: nav('kader'), titel: 'Kader', text: 'Spieler eintragen, Trainer-Rechte und Kassenwart vergeben und neue Leute per Einladungsmail oder Einladungslink ins Team holen. Die Spalte Training zeigt jede Quote mit Trend.' },
     ] : []),
-    { titel: 'Fertig!', text: 'Tipp: Schalte im Menü die Benachrichtigungen ein, dann erinnert dich WieselPlus, wenn du noch nicht geantwortet hast.' },
+    { titel: 'Fertig!', text: S.admin ? 'Tipp: Schalte im Menü die Benachrichtigungen ein. Als Trainer kannst du dort auch Nachrichten bei kurzfristigen Absagen oder zu wenigen Zusagen wählen.'
+      : 'Tipp: Schalte im Menü die Benachrichtigungen ein, dann erinnert dich WieselPlus, wenn du noch nicht geantwortet hast.' },
   ];
   window.scrollTo(0, 0);
   starteTour(schritte, { abschluss: `<p><a class="tour-link" href="hilfe.html${S.admin ? '#trainer' : ''}">📖 Zur ausführlichen Anleitung</a></p>`,
