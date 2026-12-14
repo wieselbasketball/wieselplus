@@ -34,6 +34,9 @@ for (const [k, als] of [['e', ''], ['t', 'trainer']]) {
   QS.set('team', m[1]); QS.set('einladung', m[2]); if (als) QS.set('als', als); else QS.delete('als');
 }
 let TEAM = null; // DBB-Team-ID als String, gesetzt in start()
+// Offene Einladung auf diesem Gerät merken (7 Tage): Kommt jemand nach Registrierung/Bestätigung ohne den Link zurück
+// (z. B. über „Zur App“ oder das Startsymbol), geht es einmal automatisch zum Beitritt weiter.
+if (QS.get('einladung') && QS.get('team')) localStorage.setItem('wp-einladung', JSON.stringify({ team: QS.get('team'), einladung: QS.get('einladung'), als: QS.get('als') || '', bis: Date.now() + 7 * 864e5 }));
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1791,7 +1794,9 @@ document.addEventListener('input', ev => {
 
 // ---------- Login ----------
 // Link-Ziel nach Bestätigen/Zurücksetzen: zurück in die App (Domain steht in Firebase unter Autorisierte Domains)
-const ZURUECK = () => ({ url: location.origin + location.pathname });
+// Einladung (team/einladung/als) bleibt im Link, damit der Beitritt nach dem Bestätigen weitergeht – auch in einem anderen Browser
+const ZURUECK = () => { const q = new URLSearchParams(); for (const k of ['team', 'einladung', 'als']) if (QS.get(k)) q.set(k, QS.get(k));
+  return { url: location.origin + location.pathname + (q.size ? '?' + q : '') }; };
 // Bestätigungsmail im WieselPlus-Design (Cloud Function); ohne Function die normale Firebase-Mail
 const bestaetigen = async user => { if (!(await kontoMail(fb.app, { art: 'bestaetigen', ziel: ZURUECK().url }))) await fb.auth.sendEmailVerification(user, ZURUECK()); };
 const authFehler = c => /invalid-credential|wrong-password|user-not-found|invalid-login/.test(c) ? 'E-Mail oder Passwort falsch.'
@@ -1833,8 +1838,19 @@ function showLogin(msg = '', ok = '') {
     catch (err) { showLogin(authFehler(err.code || err.message)); }
   }, true);
 }
+// Nach dem Klick auf den Bestätigungslink (anderer Tab/Browser) selbst weitermachen: alle 4 Sek. und beim Zurückkehren prüfen
+let verifyTimer = null;
+async function verifyPruefen() {
+  const u = fb?.authObj?.currentUser; if (!u || !$('[data-login=bestaetigt]')) { clearInterval(verifyTimer); verifyTimer = null; return; }
+  try { await u.reload(); } catch { return; }
+  if (!u.emailVerified) return;
+  clearInterval(verifyTimer); verifyTimer = null;
+  await u.getIdToken(true).catch(() => {}); angemeldet(u);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && verifyTimer) verifyPruefen(); });
 function showVerify(user, msg = '') {
   zeigeBereich('login');
+  if (!verifyTimer) verifyTimer = setInterval(verifyPruefen, 4000);
   $('#login').innerHTML = `<h2>E-Mail bestätigen</h2>
     <p>Wir haben dir einen Link an <b>${esc(user.email)}</b> geschickt. Klick ihn an und komm dann hierher zurück.</p>
     <div class="err">${esc(msg)}</div>
@@ -1913,7 +1929,7 @@ function showUebersicht() {
   h += ids.map(id => { const t = teamVon(id); return `<a href="?team=${encodeURIComponent(t.slug)}">${esc(t.name)}<small>${S.meine[id].rolle === 'trainer' ? 'Trainer · ' : ''}${esc(t.ligen?.[0] ?? t.liga ?? t.kategorie ?? '')}</small></a>`; }).join('')
     || (S.diagnose ? `<div class="note"><b>Firestore-Regeln fehlen oder sind veraltet</b> (${esc(S.diagnose)}).<br>Bitte den Inhalt von <a href="https://github.com/wieselbasketball/wieselplus/blob/main/firestore.rules" target="_blank" rel="noopener">firestore.rules</a> in Firebase unter Firestore → Regeln einfügen und veröffentlichen, dann neu laden.</div>`
       : S.istAdmin ? '<div class="hint">Du bist selbst in keinem Team eingetragen – als Admin siehst du unten alle Teams.</div>'
-      : `<div class="note">Du bist mit <b>${esc(S.email)}</b> angemeldet, aber noch in keinem Team eingetragen. Bitte deinen Trainer, genau diese Adresse bei dir im Kader einzutragen.<br><span class="hint">Admins: In Firestore fehlt das Dokument <code>admins/${esc(S.email)}</code> – die Dokument-ID muss genau so lauten.</span></div>`);
+      : `<div class="note">Du bist mit <b>${esc(S.email)}</b> angemeldet, aber noch in keinem Team eingetragen. Bitte deinen Trainer, genau diese Adresse bei dir im Kader einzutragen.</div>`);
   h += '</div>';
   // gemeinsame Terminliste: die nächsten 3 Wochen aller eigenen Teams
   const bis = ds(new Date(Date.now() + S.ueTage * 864e5));
@@ -2072,6 +2088,7 @@ function showBeitritt(user, msg = '') {
     if (alsTrainer) b.update(doc(fb.db, 'teams', TEAM, 'einladungen', code), { aktiv: false, genutzt: S.email });
     try {
       await b.commit();
+      localStorage.removeItem('wp-einladung');
       QS.delete('einladung'); QS.delete('als'); history.replaceState(null, '', '?' + QS.toString());
       angemeldet(user);
     } catch (err) {
@@ -2083,6 +2100,15 @@ function showBeitritt(user, msg = '') {
 
 // ---------- Daten ----------
 async function angemeldet(user) {
+  if (!QS.get('einladung')) {
+    try {
+      const o = JSON.parse(localStorage.getItem('wp-einladung') || 'null'); localStorage.removeItem('wp-einladung');
+      if (o?.bis > Date.now() && /^[a-z0-9-]+$/.test(o.team) && /^[A-Za-z0-9]{8,64}$/.test(o.einladung)) {
+        const q = new URLSearchParams({ team: o.team, einladung: o.einladung }); if (o.als === 'trainer') q.set('als', 'trainer');
+        return location.replace('./?' + q);
+      }
+    } catch { /* nichts gemerkt */ }
+  }
   fb.unsubs.forEach(u => u()); fb.unsubs = [];
   S.email = (user.email || '').toLowerCase();
   setTimeout(() => pushAuffrischen(), 4000);
@@ -2097,6 +2123,7 @@ async function angemeldet(user) {
   if (QS.get('einladung')) {
     const z = await fs.getDoc(fs.doc(fb.db, 'teams', TEAM, 'zugang', S.email)).catch(() => null);
     if (!z?.exists()) return showBeitritt(user);
+    localStorage.removeItem('wp-einladung');
     QS.delete('einladung'); history.replaceState(null, '', '?' + QS.toString() + location.hash);
   }
   adminCheck.then(() => { if (!$('#nav').hidden) render(); });
