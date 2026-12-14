@@ -2491,4 +2491,25 @@ async function installieren() {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-act=installieren]')) { e.preventDefault(); e.stopImmediatePropagation(); installieren(); } }, true);
 
+// Neue Version: Eine offene App (v. a. als Symbol am Handy) lädt sonst bis zum Neustart den alten Code.
+// Beim Zurückholen (und alle 30 Min.) wird index.html geprüft; steht dort eine andere team.js-Version, lädt die App neu –
+// aber nie mitten in einem offenen Fenster, dann erst nach dem Schließen.
+{
+  const meineV = new URL(import.meta.url).searchParams.get('v');
+  let neu = false, zuletzt = 0;
+  const neuLaden = () => { if (neu && !document.querySelector('dialog[open]')) location.reload(); };
+  const pruefen = async () => {
+    if (!meineV || neu || Date.now() - zuletzt < 60e3) return neuLaden();
+    zuletzt = Date.now();
+    try {
+      const h = await (await fetch(location.pathname + '?v-pruefen=' + Date.now(), { cache: 'no-store' })).text();
+      const v = /team\.js\?v=(\d+)/.exec(h)?.[1];
+      if (v && v !== meineV) { neu = true; neuLaden(); }
+    } catch { /* offline: später nochmal */ }
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pruefen(); });
+  setInterval(pruefen, 30 * 60e3);
+  document.addEventListener('close', () => setTimeout(neuLaden, 2000), true); // Zeit für das Speichern beim Schließen
+}
+
 start().catch(e => { zeigeBereich('app'); $('#app').innerHTML = `<div class="empty">Konnte nicht laden (${esc(e.message)}).</div>`; });
