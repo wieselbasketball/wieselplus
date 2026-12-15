@@ -318,3 +318,13 @@ input[type=date], input[type=time] { min-width:0; max-width:100%; box-sizing:bor
 /* 1fr allein = minmax(auto,1fr): ein breites Feld würde die Spalte über den Fensterrand ziehen */
 @media (max-width:520px) { .f { grid-template-columns:minmax(0,1fr); } }
 .f label { grid-template-columns:minmax(0,1fr); } .f label > * { min-width:0; }
+/* Profil: Alle Teams & Saisons */
+.kzahlen { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; margin:4px 0 8px; }
+.kzahlen div { background:#f4f4f6; border-radius:12px; padding:10px 4px; text-align:center; }
+.kzahlen b { display:block; font-size:20px; line-height:1.2; }
+.kzahlen span { font-size:11px; color:var(--muted, #666); }
+.kabz { margin:4px 0; }
+.kteam { border:1px solid #e6e6ea; border-radius:12px; padding:10px 12px; margin:6px 0; }
+.kteam .kt { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; }
+.kteam .kt > .hint:last-child { margin-left:auto; }
+.kteam .kw { margin-top:4px; font-size:14px; }

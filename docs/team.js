@@ -12,11 +12,12 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=39';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=40';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
 import { rechner as erfolgsRechnen, istTeamAbz } from './erfolge.js?v=1';
+import { saisonName, saisonsVon, saisonZeilen, mitAltTerminen, erstesDatum, aktuellerSaisonStart, saisonAltNeu } from './profil.js?v=1';
 starteSprache();
 
 // Nachbar-Apps auf eigenen Subdomains von wieselplus.de (Repos wiesel-spielplan und sr-quittung)
@@ -62,9 +63,8 @@ function spielTermine(c = S) {
 }
 // Saisonstart des Teams (Trainer stellt ihn unter Verwalten → Saisonstart, Zusagen & Fristen ein: teams/{t}.saisonStart = 'JJJJ-MM-TT').
 // Ab diesem Tag zählen Quoten, Statistik „ganze Saison“, Abzeichen, Serien, Preise und Kader-Trend. Ohne Einstellung: der letzte 18.08.
-const STD_SAISON = '08-18';
-const stdSaisonStart = () => { const j = Number(heute.slice(0, 4)), k = `${j}-${STD_SAISON}`; return k <= heute ? k : `${j - 1}-${STD_SAISON}`; };
-const saisonStart = (c = S) => /^\d{4}-\d{2}-\d{2}$/.test(c.doc?.saisonStart || '') ? c.doc.saisonStart : stdSaisonStart();
+// Eingetragener Start rückt jährlich weiter; frühere Starts (saisonAlt) halten abgeschlossene Saisons fest (docs/profil.js)
+const saisonStart = (c = S) => aktuellerSaisonStart(c.doc, heute);
 const spaeter = (a, b) => a > b ? a : b;
 function trainingTermine(c = S) {
   const out = [], spielTage = new Set(c.spiele.map(s => s.datum));
@@ -72,6 +72,8 @@ function trainingTermine(c = S) {
   const start = pd(heute); start.setDate(start.getDate() - 120);
   const ss = pd(saisonStart(c)), grenze = pd(heute); grenze.setDate(grenze.getDate() - 400);
   if (ss < start) start.setTime(Math.max(ss.getTime(), grenze.getTime()));
+  // Profil „Alle Teams & Saisons“: frühere Saisons ohne Grenze zurück erzeugen (c.trainingAb)
+  if (c.trainingAb && pd(c.trainingAb) < start) start.setTime(pd(c.trainingAb).getTime());
   const ende = pd(heute); ende.setDate(ende.getDate() + 120);
   for (const t of [...c.offiziell, ...(c.doc.trainings || [])]) {
     for (let d = new Date(start); d <= ende; d.setDate(d.getDate() + 1)) {
@@ -350,6 +352,7 @@ function render() {
   S.me = z?.mitglied && alleMitglieder().some(m => m.id === z.mitglied) ? z.mitglied : '';
   $('#wer').textContent = S.me ? alleMitglieder().find(m => m.id === S.me).name : S.istAdmin ? 'Admin' : S.admin ? 'Trainer' : '';
   setzeKopfBild();
+  if (S.me && !profilAbgeglichen) profilUebernehmen().then(googleFotoUebernehmen);
   $('#app').innerHTML = klappbar({ termine: rTermine, kader: rKader, erfolge: rErfolge, statistik: rStatistik }[view()](), KLAPP[view()] || []);
   if (kasseAuf && !dlg.open) dKasse();
   abzMeldenBald();
@@ -492,7 +495,7 @@ function rKader() {
   return `<div class="bar"><b>${aktive().length} aktiv</b><span class="sp"></span>${S.admin ? '<button class="btn alt" data-act="einladen">Einladungslink</button> <button class="btn" data-act="neu">+ Mitglied</button>' : ''}</div>
   ${S.admin ? '<div class="note">Wer eine E-Mail-Adresse eingetragen hat, kann sich mit genau dieser Adresse anmelden (Google oder Passwort) und sieht dann dieses Team. Ohne E-Mail (z. B. Kinder) sagst du als Trainer für die Person zu oder ab.</div>' : ''}
   ${S.admin && ohneEinladung().length ? (() => { const l = ohneEinladung(), nm = l.map(z => alleMitglieder().find(m => m.id === z.mitglied)?.name || '(ohne Namen)'); return `<div class="note einl-alle"><b>Noch nicht per Mail eingeladen:</b> ${esc(nm.join(', '))}<br><span class="hint">Sie bekommen eine Mail mit Knopf zum Anmelden. Wer sich schon einmal bei WieselPlus angemeldet hat, bekommt keine.</span><br><button class="btn small" data-act="alle-einladen" style="margin-top:8px">${l.length === 1 ? 'Einladung schicken' : `${l.length} Einladungen schicken`}</button></div>`; })() : ''}
-  ${ms.length ? `<table><tr><th>#</th><th>Name</th><th class="hide-s">Rolle</th><th class="tqh" title="Trainingsquote der letzten 4 Wochen, Pfeil = Trend gegen die 4 Wochen davor, Balken = letzte 8 Wochen">Training</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id), sp = m.rolle === 'Spieler' && !m.inaktiv, er = sp ? erfolge(m.id) : null; return `<tr class="${S.admin ? 'click' : ''}" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td class="mit">${pb(m.id, m.name)}${esc(m.name)}${er && er.serie >= 3 ? ` <span class="flamme" title="${er.serie} Trainings in Folge">🔥${er.serie}</span>` : ''}${m.rolle !== 'Spieler' ? ` <span class="hint nur-s">· ${esc(m.rolle)}</span>` : ''}${m.inaktiv ? ' (inaktiv)' : ''}${m.perLink && S.admin ? ' <span class="hint">· per Link</span>' : ''}${m.pos || m.geb ? `<br><span class="hint">${[m.pos ? POSITIONEN[m.pos] || esc(m.pos) : '', m.geb ? '🎂 ' + gebText(m.geb) : ''].filter(Boolean).join(' · ')}</span>` : ''}${er ? kaderAbz(er) : ''}</td><td class="hide-s">${esc(m.rolle)}</td><td class="tqz">${sp ? trendZelle(trainingsTrend(m.id)) : ''}</td>${S.admin ? `<td class="hint">${z ? '<span title="Login-E-Mail hinterlegt – zu sehen unter Bearbeiten">E-Mail ✓</span>' + einlKurz(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
+  ${ms.length ? `<table><tr><th>#</th><th>Name</th><th class="hide-s">Rolle</th><th class="tqh" title="Trainingsquote der letzten 4 Wochen, Pfeil = Trend gegen die 4 Wochen davor, Balken = letzte 8 Wochen">Training</th>${S.admin ? '<th>Zugang</th>' : ''}</tr>${ms.map(m => { const z = zugVon(m.id), sp = m.rolle === 'Spieler' && !m.inaktiv, er = sp ? erfolge(m.id) : null; return `<tr class="click" data-m="${esc(m.id)}"${m.inaktiv ? ' style="opacity:.5"' : ''}><td class="nr">${esc(m.nr)}</td><td class="mit">${pb(m.id, m.name)}${esc(m.name)}${er && er.serie >= 3 ? ` <span class="flamme" title="${er.serie} Trainings in Folge">🔥${er.serie}</span>` : ''}${m.rolle !== 'Spieler' ? ` <span class="hint nur-s">· ${esc(m.rolle)}</span>` : ''}${m.inaktiv ? ' (inaktiv)' : ''}${m.perLink && S.admin ? ' <span class="hint">· per Link</span>' : ''}${m.pos || m.geb ? `<br><span class="hint">${[m.pos ? POSITIONEN[m.pos] || esc(m.pos) : '', m.geb ? '🎂 ' + gebText(m.geb) : ''].filter(Boolean).join(' · ')}</span>` : ''}${er ? kaderAbz(er) : ''}</td><td class="hide-s">${esc(m.rolle)}</td><td class="tqz">${sp ? trendZelle(trainingsTrend(m.id)) : ''}</td>${S.admin ? `<td class="hint">${z ? '<span title="Login-E-Mail hinterlegt – zu sehen unter Bearbeiten">E-Mail ✓</span>' + einlKurz(z.email) + (z.rolle === 'trainer' ? ' · <b>Trainer</b>' : '') : '–'}</td>` : ''}</tr>`; }).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}`;
 }
 
 // Statistik aus den Zu-/Absagen, filterbar nach Zeitraum (auch in die Zukunft), Termin-Art und Person.
@@ -744,7 +747,8 @@ function setzeKopfBild() {
 let googleFotoVersucht = false;
 function googleFotoUebernehmen() {
   const u = fb.authObj.currentUser?.photoURL;
-  if (googleFotoVersucht || !S.me || S.bilder[S.me] || !u || !/^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(u)) return;
+  // erst nachdem ein Bild aus einem anderen eigenen Team übernommen werden konnte (profilUebernehmen)
+  if (googleFotoVersucht || !S.me || S.bilder[S.me] || !localStorage.getItem(`wp-prof-${TEAM}-${S.me}`) || !u || !/^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(u)) return;
   googleFotoVersucht = true;
   fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'bilder', S.me), { url: u }).catch(e => console.warn('Google-Foto', e.code));
 }
@@ -755,7 +759,7 @@ function dProfilbild() {
       <label class="mp">${ICON.app}<span>Foto auswählen oder aufnehmen</span><input type="file" accept="image/*" id="pb-datei" hidden></label>
       ${u && /googleusercontent\.com/.test(u) ? menuPunkt('pb-google', 'link', 'Google-Profilfoto verwenden') : ''}
       ${S.bilder[S.me] ? menuPunkt('pb-weg', 'raus', 'Bild entfernen') : ''}
-    </div><p class="hint">Das Bild sieht nur dein Team. Es wird verkleinert gespeichert.</p>`);
+    </div><p class="hint">Das Bild gilt in allen deinen Teams und ist nur dort zu sehen. Es wird verkleinert gespeichert.</p>`);
 }
 async function bildVerkleinern(datei) {
   const img = await createImageBitmap(datei), g = 160, c = document.createElement('canvas');
@@ -764,10 +768,37 @@ async function bildVerkleinern(datei) {
   c.getContext('2d').drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, 0, 0, g, g);
   return c.toDataURL('image/jpeg', 0.82);
 }
+// Profilbild gilt in allen eigenen Teams (wie Name, Position, Geburtstag)
 async function bildSpeichern(daten) {
-  const { doc, setDoc, deleteDoc } = fb.fs, ref = doc(fb.db, 'teams', TEAM, 'bilder', S.me);
-  if (daten) { S.bilder[S.me] = daten; await setDoc(ref, daten); } else { delete S.bilder[S.me]; await deleteDoc(ref); }
+  const { doc, writeBatch, getDocs, collection } = fb.fs, b = writeBatch(fb.db), ts = await getDocs(collection(fb.db, 'users', S.email, 'teams'));
+  const ziele = ts.docs.filter(d => d.data().mitglied).map(d => [d.id, d.data().mitglied]);
+  if (!ziele.some(([t]) => t === TEAM)) ziele.push([TEAM, S.me]);
+  for (const [t, mid] of ziele) { const ref = doc(fb.db, 'teams', t, 'bilder', mid); daten ? b.set(ref, daten) : b.delete(ref); }
+  if (daten) S.bilder[S.me] = daten; else delete S.bilder[S.me];
+  await b.commit();
   render(); dProfilbild();
+}
+// Neues Team: eigenes Profil (Name, Position, Geburtstag, Bild) einmalig aus einem anderen eigenen Team übernehmen
+let profilAbgeglichen = false;
+async function profilUebernehmen() {
+  const k = `wp-prof-${TEAM}-${S.me}`;
+  if (profilAbgeglichen || !S.me || !S.email || localStorage.getItem(k) || !S.geladen.has('namen') || !S.geladen.has('bilder')) return;
+  profilAbgeglichen = true;
+  const fehltName = !S.namen[S.me], fehltBild = !S.bilder[S.me];
+  if (fehltName || fehltBild) try {
+    const { fs } = fb, ts = await fs.getDocs(fs.collection(fb.db, 'users', S.email, 'teams'));
+    for (const d of ts.docs) {
+      const mid = d.data().mitglied; if (d.id === TEAM || !mid) continue;
+      const [n, bi] = await Promise.all([fehltName ? fs.getDoc(fs.doc(fb.db, 'teams', d.id, 'namen', mid)) : null, fehltBild ? fs.getDoc(fs.doc(fb.db, 'teams', d.id, 'bilder', mid)) : null].map(p => p?.catch(() => null)));
+      const nd = n?.exists() ? n.data() : null, bd = bi?.exists() ? bi.data() : null;
+      if (!nd && !bd) continue;
+      const nr = alleMitglieder().find(m => m.id === S.me)?.nr ?? '';
+      if (nd?.name) await fs.setDoc(fs.doc(fb.db, 'teams', TEAM, 'namen', S.me), { name: nd.name, nr, pos: nd.pos || '', geb: nd.geb || '' }, { merge: true });
+      if (bd) await fs.setDoc(fs.doc(fb.db, 'teams', TEAM, 'bilder', S.me), bd);
+      break;
+    }
+  } catch (e) { console.warn('Profil übernehmen', e.code || e); profilAbgeglichen = false; return; }
+  localStorage.setItem(k, '1');
 }
 
 // ---------- Erfolge (Gamification) ----------
@@ -1515,6 +1546,7 @@ async function klick(ev, t) {
     if (a === 'menu') return dMenu();
     if (a === 'profilbild') return dProfilbild();
     if (a === 'profil') return dProfil();
+    if (a === 'karriere') return dKarriere();
     if (a === 'preise') return dPreise();
     if (a === 'abzeichen') return dAbzeichen();
     if (a === 'abz-manuell-neu' || a === 'abz-teamziel-neu') { const tz = a === 'abz-teamziel-neu'; dAbzeichen(); $('#abzf').outerHTML = abzForm({ id: '', icon: tz ? '🎉' : '🏅', name: '', art: tz ? 'teamManuell' : 'manuell', wert: 1 }); $('#abz-form-titel').textContent = tz ? 'Neues Team-Ziel (Trainer hakt ab)' : 'Neues manuelles Abzeichen'; setTimeout(() => { $('#abzf').scrollIntoView({ behavior: 'smooth' }); $('#abzf [name=name]').focus(); }, 50); return; }
@@ -1594,7 +1626,8 @@ async function klick(ev, t) {
       await saveDoc({ ausfall: { [S.offenId]: weg ? fb.fs.deleteField() : true } }); render(); return dTermin(S.offenId);
     }
     if (t.dataset.delTr) { S.doc.trainings = S.doc.trainings.filter(x => x.id !== t.dataset.delTr); await saveDoc({ trainings: S.doc.trainings }); render(); return dTrainings(); }
-    if (t.dataset.m && S.admin) return dMitglied(t.dataset.m);
+    if (t.dataset.dm && S.admin) return dMitglied(t.dataset.dm);
+    if (t.dataset.m) return dPerson(t.dataset.m);
     if (t.dataset.ev && (t.classList.contains('ev') || t.classList.contains('row') || t.classList.contains('row-link'))) return dTermin(t.dataset.ev);
   }
 }
@@ -1705,7 +1738,8 @@ async function absenden(ev) {
       S.doc.stdZusage = std;
       const saison = /^\d{4}-\d{2}-\d{2}$/.test(f.saison || '') ? f.saison : saisonStart();
       // Standard (letzter 18.08.) nicht festschreiben, damit er nächstes Jahr von selbst weiterrückt
-      const sPatch = saison === saisonStart() && !S.doc.saisonStart ? {} : { saisonStart: saison };
+      // alter Start bleibt als Grenze abgeschlossener Saisons erhalten (saisonAlt), außer es war eine Korrektur derselben Saison
+      const sPatch = saison === saisonStart() ? {} : { saisonStart: saison, saisonAlt: saisonAltNeu(S.doc, saison, saisonStart()) };
       Object.assign(S.doc, sPatch);
       await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM), { fristen: S.doc.fristen, aufgabenFrist: S.doc.aufgabenFrist, stdZusage: std, ...sPatch }); dlg.close(); return render();
     }
@@ -1714,11 +1748,15 @@ async function absenden(ev) {
       await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM), { mvp: S.doc.mvp }); dlg.close(); return render();
     }
     if (ev.target.id === 'prof') {
-      const name = f.name.trim().slice(0, 60), nr = f.nr.trim().slice(0, 3); if (!name) return;
-      const daten = { name, nr, pos: POSITIONEN[f.pos] ? f.pos : '', geb: /^\d{4}-\d{2}-\d{2}$/.test(f.geb || '') ? f.geb.slice(5) : '' };
+      const name = f.name.trim().slice(0, 60); if (!name) return;
+      const daten = { name, pos: POSITIONEN[f.pos] ? f.pos : '', geb: /^\d{4}-\d{2}-\d{2}$/.test(f.geb || '') ? f.geb.slice(5) : '' };
       const ts = await fb.fs.getDocs(fb.fs.collection(fb.db, 'users', S.email, 'teams')), b = fb.fs.writeBatch(fb.db);
-      const hier = S.team && S.me && f.bannerAbz !== undefined ? { ...daten, bannerAbz: f.bannerAbz } : daten;
-      ts.forEach(d => { if (d.data().mitglied) b.set(fb.fs.doc(fb.db, 'teams', d.id, 'namen', d.data().mitglied), d.id === TEAM ? hier : daten, { merge: true }); });
+      // Trikotnummer (und Banner) nur im geöffneten Team; in anderen Teams bleibt die dortige Nummer (Regeln verlangen das Feld nr)
+      const hier = S.team && S.me ? { ...daten, nr: (f.nr || '').trim().slice(0, 3), ...(f.bannerAbz !== undefined ? { bannerAbz: f.bannerAbz } : {}) } : null;
+      const nrVon = async (t, mid) => { if (t === TEAM && S.namen[mid]) return S.namen[mid].nr ?? ''; const n = await fb.fs.getDoc(fb.fs.doc(fb.db, 'teams', t, 'namen', mid)).catch(() => null);
+        if (n?.exists()) return n.data().nr ?? ''; const td = await fb.fs.getDoc(fb.fs.doc(fb.db, 'teams', t)).catch(() => null); return td?.data()?.mitglieder?.find(m => m.id === mid)?.nr ?? ''; };
+      for (const d of ts.docs) { const mid = d.data().mitglied; if (!mid) continue;
+        b.set(fb.fs.doc(fb.db, 'teams', d.id, 'namen', mid), hier && d.id === TEAM ? hier : { ...daten, nr: await nrVon(d.id, mid) }, { merge: true }); }
       if (S.team && S.me && !ts.docs.some(d => d.id === TEAM)) b.set(fb.fs.doc(fb.db, 'teams', TEAM, 'namen', S.me), hier, { merge: true });
       if (!ts.size && !S.me) { alert('Du bist noch in keinem Team im Kader eingetragen.'); return; }
       await b.commit(); if (S.me) S.namen[S.me] = { ...(S.namen[S.me] || {}), ...hier }; dlg.close(); return S.team ? render() : showUebersicht();
@@ -1987,24 +2025,105 @@ async function mitgliedEntfernen(id) {
   if (z?.email) { b.delete(doc(fb.db, 'teams', TEAM, 'zugang', z.email)); b.delete(doc(fb.db, 'users', z.email, 'teams', TEAM)); }
   try { await b.commit(); delete S.beitritte[id]; dlg.close(); render(); } catch (e) { fehler(e); }
 }
-// Eigenes Profil: Name und Trikotnummer selbst ändern – gilt in allen eigenen Teams
+// Eigenes Profil (global): Name, Position, Geburtstag und Profilbild gelten in allen eigenen Teams, die Trikotnummer pro Team
 function dProfil() {
   const ich = (S.team && S.me && alleMitglieder().find(m => m.id === S.me)) || { id: '', name: fb.authObj.currentUser?.displayName || '', nr: '' };
-  zeige('Mein Profil', `${ich.id ? `<div class="wer">${pb(ich.id, ich.name, 'gross')}<div><button class="btn alt small" data-act="profilbild">Profilbild ändern</button></div></div>` : '<p class="hint">Das Profilbild stellst du innerhalb eines Teams ein (Menü → Mein Profil).</p>'}
+  zeige('Mein Profil', `${ich.id ? `<div class="wer">${pb(ich.id, ich.name, 'gross')}<div><button class="btn alt small" data-act="profilbild">Profilbild ändern</button></div></div>` : '<p class="hint">Das Profilbild stellst du in einem deiner Teams ein (Menü → Mein Profil), es gilt dann überall.</p>'}
     <form id="prof" class="f"><label class="w">Name<input name="name" required maxlength="60" value="${esc(ich.name)}" autocomplete="name"></label>
-      <label>Trikotnummer<input name="nr" maxlength="3" inputmode="numeric" value="${esc(ich.nr || '')}"></label>
+      ${S.team && S.me ? `<label>Trikotnummer<input name="nr" maxlength="3" inputmode="numeric" value="${esc(ich.nr || '')}"></label>` : ''}
       <label>Position<select name="pos"><option value="">–</option>${Object.entries(POSITIONEN).map(([k, t]) => `<option value="${k}"${ich.pos === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
       <label>Geburtstag<input name="geb" type="date" value="${ich.geb ? '2000-' + esc(ich.geb) : ''}"></label>
       ${ich.id && S.team ? `<label class="w">Dein Banner oben bei den Terminen<select name="bannerAbz"><option value="">${S.doc.teamBanner ? 'wie das Team' : 'keiner'}</option>${abzListe().filter(a => !a.aus).map(a => `<option value="${esc(a.id)}"${ich.bannerAbz === a.id ? ' selected' : ''}>${esc(a.icon)} ${esc(a.name)}</option>`).join('')}</select></label>` : ''}
       <div class="w"><button class="btn">Speichern</button></div></form>
-    <p class="hint">Name, Nummer, Position und Geburtstag gelten in allen deinen Teams. Vom Geburtstag speichern wir nur Tag und Monat. Den Banner wählst du pro Team.</p>
+    <p class="hint">Name, Position, Geburtstag und Profilbild gelten in allen deinen Teams${S.team && S.me ? `, Trikotnummer und Banner nur in ${esc(S.team.name)}` : ''}. Vom Geburtstag speichern wir nur Tag und Monat.</p>
     ${ich.id && S.team && ich.rolle === 'Spieler' ? (() => { const e = erfolge(ich.id), ok = e.abz.filter(a => a.ok); return `<h3 class="sub">Deine Erfolge</h3><a class="profErf" href="#erfolge" data-act="zu">${ok.length ? `<span class="abzmini">${ok.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</span>` : '<span>noch keine Abzeichen</span>'}<span class="hint">${ok.length} von ${e.abz.length}${e.serie ? ` · 🔥 ${e.serie} in Folge` : ''} ›</span></a>`; })() : ''}
+    <div class="menu gruppe" style="margin-top:10px"><button class="mp" data-act="karriere">${ICON.pokal}<span>Alle Teams &amp; Saisons<small>deine Trainings, Spiele, MVPs und Abzeichen in allen Teams und Saisons</small></span></button></div>
     <h3 class="sub">Konto</h3>
     <div class="menu gruppe">
       <button class="mp gefahr" data-act="konto-weg">${ICON.raus}<span>Konto löschen</span></button>
     </div>
     <p class="hint">Angemeldet als ${esc(S.email || '')}</p>
     <p class="hint">Benachrichtigungen, Kalender-Abo, Sprache und Abmelden findest du im Menü.</p>`);
+}
+// ---------- Profile über Saisons und Teams ----------
+// Jede Person im Kader hat ein Profil (Tipp auf den Namen im Kader): Name, Bild, Nummer, Position, Geburtstag und Zahlen je Saison.
+// Rechnung in docs/profil.js. Das geöffnete Team rechnet die App selbst (immer aktuell); andere Teams der Person kommen aus
+// teams/{t}/profile/{mid}, das die Cloud Function profilZeitplan jede Nacht schreibt (Mitspieler dürfen fremde Teams nicht lesen).
+// Das eigene Profil rechnet die App komplett selbst (alle eigenen Teams, auch aus der Übersicht ohne Team).
+// Zeilen je Saison für ein Team aus einem Kontext wie S (doc, tant, tdat, tv, aufg, …)
+// Erster Tag mit irgendeiner Antwort im Team (vorher wurde WieselPlus nicht genutzt: zählt nicht in die Quote); Standardzusage zählt ab ihrem Beginn
+const teamSeit = o => [...Object.values(o.tdat || {}), ...(o.doc?.stdZusage || []).map(z => z.ab)].filter(Boolean).sort()[0] || heute;
+function profilZeilen(o, mid, mitglieder) {
+  const ss = saisonStart(o), saisons = saisonsVon(o.doc, [erstesDatum(o.tdat || {}, o.tant, mid) || ss, ss].sort()[0], heute);
+  const termine = mitAltTerminen(alleTermine({ ...o, trainingAb: saisons[0].ab }), o.tdat || {});
+  return saisonZeilen({ doc: o.doc, termine, ant: (e, x) => antVon(o, e, x), tv: o.tv, aufg: o.aufg, mitglieder, mid, saisons, heute, jetzt: Date.now(), seit: teamSeit(o) });
+}
+async function karriereTeam(id, z) {
+  const { fs } = fb, t = teamVon(id), mid = z.mitglied;
+  const [d, tm, af, alt, nm] = await Promise.all([
+    fs.getDoc(fs.doc(fb.db, 'teams', id)), fs.getDocs(fs.collection(fb.db, 'teams', id, 'termine')),
+    fs.getDocs(fs.collection(fb.db, 'teams', id, 'aufgaben')).catch(() => null),
+    fs.getDocs(fs.query(fs.collection(fb.db, 'teams', id, 'antworten'), fs.limit(1))).catch(() => null)]);
+  const o = { t, doc: { mitglieder: [], trainings: [], ausfall: {}, ...(d.data() || {}) }, tant: {}, tdat: {}, tv: {}, ant: {}, aufg: {}, extras: {}, xant: {},
+    spiele: (S.alleSpiele || []).filter(s => String(s.teamId) === id), offiziell: t ? offizielleTrainings(t) : [], teamName: t?.name || id };
+  tm.forEach(x => { const v = x.data(); o.tant[x.id] = v.a || {}; if (v.v) o.tv[x.id] = v.v; if (v.d) o.tdat[x.id] = v.d; });
+  af?.forEach(x => { o.aufg[x.id] = x.data(); });
+  if (alt && !alt.empty) (await fs.getDocs(fs.collection(fb.db, 'teams', id, 'antworten'))).forEach(x => { o.ant[x.id] = x.data(); });
+  let m = o.doc.mitglieder.find(x => x.id === mid);
+  if (!m) { const b = await fs.getDoc(fs.doc(fb.db, 'teams', id, 'beitritte', mid)).catch(() => null); m = { id: mid, name: b?.data()?.name || '', rolle: b?.data()?.rolle || 'Spieler' }; o.doc.mitglieder = [...o.doc.mitglieder, m]; }
+  return { id, name: o.teamName, rolle: m.rolle || 'Spieler', saisons: profilZeilen(o, mid, o.doc.mitglieder) };
+}
+// teams = [{id, name, rolle, saisons: [{ab, laeuft, trainings, trSoll, spiele, mvp, aufgaben, serie, abz}]}]
+function saisonHtml(teams, wer) {
+  const alle = teams.flatMap(t => t.saisons.map(z => ({ ...z, team: t })));
+  if (!alle.length) return '<div class="empty">Noch keine Zahlen.</div>';
+  const sum = k => alle.reduce((n, z) => n + (z[k] || 0), 0), soll = sum('trSoll');
+  const abzAlle = new Map(); for (const z of alle) for (const a of z.abz || []) if (!abzAlle.has(a.name)) abzAlle.set(a.name, a);
+  const zahl = (n, t) => `<div><b>${n}</b><span>${t}</span></div>`;
+  const jahre = [...new Set(alle.map(z => z.ab.slice(0, 4)))].sort().reverse(), nt = new Set(alle.map(z => z.team.id)).size;
+  let h = `<div class="kzahlen">${zahl(sum('trainings'), 'Trainings')}${zahl(soll ? Math.round(100 * sum('trainings') / soll) + ' %' : '–', 'Quote')}${zahl(sum('spiele'), 'Spiele')}${zahl(sum('mvp'), 'MVP')}${zahl(sum('aufgaben'), 'Aufgaben')}</div>
+    ${abzAlle.size ? `<p class="abzmini kabz">${[...abzAlle.values()].map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</p>` : ''}
+    <p class="hint">Gesamt über ${nt === 1 ? (wer ? '1 Team' : 'dein Team') : `${wer ? '' : 'deine '}${nt} Teams`} und ${jahre.length === 1 ? 'eine Saison' : jahre.length + ' Saisons'}.</p>`;
+  for (const j of jahre) {
+    const zs = alle.filter(z => z.ab.startsWith(j));
+    h += `<h3 class="sub">Saison ${esc(saisonName(zs[0].ab))}${zs.some(z => z.laeuft) ? ' · läuft' : ''}</h3>`;
+    for (const z of zs) h += `<div class="kteam"><div class="kt"><b>${esc(z.team.name)}</b>${z.team.rolle !== 'Spieler' ? ` <span class="hint">· ${esc(z.team.rolle)}</span>` : ''}<span class="hint">ab ${fmtDay(z.ab)}</span></div>
+      <div class="kw">${[`🏀 ${z.trainings}${z.trSoll ? ` von ${z.trSoll} Trainings (${Math.round(100 * z.trainings / z.trSoll)} %)` : ' Trainings'}`, `🏆 ${z.spiele} Spiele`, z.mvp ? `🏅 ${z.mvp}× MVP` : '', z.aufgaben ? `🤝 ${z.aufgaben} Aufgaben` : '', z.serie >= 3 ? `🔥 ${z.serie} in Folge (Rekord)` : ''].filter(Boolean).join(' · ')}</div>
+      ${z.abz?.length ? `<div class="abzmini">${z.abz.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</div>` : ''}</div>`;
+  }
+  return h + '<p class="hint">Gezählt werden Zusagen zu vergangenen Terminen. Eine Saison läuft vom Saisonstart des Teams bis zum Tag vor demselben Datum im nächsten Jahr.</p>';
+}
+// Eigenes Profil über alle eigenen Teams (auch aus der Übersicht)
+// Dialog noch derselbe? (Titel wird bei Englisch übersetzt, deshalb eine eigene Kennung)
+let profilLauf = 0;
+const profilOffen = n => n === profilLauf && dlg.open && dlg.dataset.profil === String(n);
+const zeigeProfil = (titel, body, n) => { zeige(titel, body); dlg.dataset.profil = String(n); };
+async function dKarriere(titel = 'Alle Teams & Saisons', kopf = '') {
+  const lauf = ++profilLauf;
+  zeigeProfil(titel, kopf + '<p class="hint">Wird geladen …</p>', lauf);
+  try {
+    const ts = await fb.fs.getDocs(fb.fs.collection(fb.db, 'users', S.email, 'teams'));
+    const teams = (await Promise.all(ts.docs.filter(d => d.data().mitglied && teamVon(d.id)).map(d =>
+      (d.id === TEAM && S.me === d.data().mitglied ? Promise.resolve({ id: TEAM, name: S.team.name, rolle: alleMitglieder().find(m => m.id === S.me)?.rolle || 'Spieler', saisons: profilZeilen(S, S.me, aktive()) }) : karriereTeam(d.id, d.data()))
+        .catch(e => { console.warn(d.id, e.code || e); return null; })))).filter(Boolean);
+    if (!profilOffen(lauf)) return;
+    if (!teams.length) return zeigeProfil(titel, kopf + '<div class="empty">Du bist noch in keinem Team im Kader eingetragen.</div>', lauf);
+    zeigeProfil(titel, kopf + saisonHtml(teams) + '<p class="hint">Andere sehen in deinem Profil dieselben Zahlen (Stand der letzten Nacht für Teams außerhalb ihres eigenen).</p>');
+  } catch (e) { console.error(e); if (profilOffen(lauf)) zeigeProfil(titel, kopf + `<div class="note">Konnte nicht geladen werden (${esc(e.code || e.message || e)}).</div>`, lauf); }
+}
+// Profil einer Person im Kader (für alle im Team)
+async function dPerson(mid) {
+  const m = alleMitglieder().find(x => x.id === mid); if (!m) return;
+  const kopf = `<div class="wer">${pb(mid, m.name, 'gross')}<div><b>${esc(m.name)}</b>${m.nr ? ` <span class="hint">#${esc(m.nr)}</span>` : ''}<br><span class="hint">${[esc(m.rolle || 'Spieler'), m.pos ? POSITIONEN[m.pos] || esc(m.pos) : '', m.geb ? '🎂 ' + gebText(m.geb) : '', m.inaktiv ? 'inaktiv' : ''].filter(Boolean).join(' · ')}</span></div></div>
+    ${S.admin || mid === S.me ? `<div class="row" style="margin:8px 0">${mid === S.me ? '<button class="btn alt small" data-act="profil">Mein Profil bearbeiten</button>' : ''}${S.admin ? `<button class="btn alt small" data-dm="${esc(mid)}">Im Kader bearbeiten</button>` : ''}</div>` : ''}`;
+  if (mid === S.me) return dKarriere('Profil', kopf);
+  const hier = { id: TEAM, name: S.team.name, rolle: m.rolle || 'Spieler', saisons: profilZeilen(S, mid, aktive().some(x => x.id === mid) ? aktive() : [...aktive(), m]) };
+  const lauf = ++profilLauf;
+  zeigeProfil('Profil', kopf + '<div id="pstat">' + saisonHtml([hier], true) + '</div>', lauf);
+  // andere Teams derselben Person: vom Server (nachts gerechnet)
+  const d = await fb.fs.getDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'profile', mid)).catch(() => null);
+  const andere = (d?.data()?.teams || []).filter(t => String(t.id) !== TEAM && t.saisons?.length);
+  if (andere.length && profilOffen(lauf) && $('#pstat')) $('#pstat').innerHTML = saisonHtml([hier, ...andere], true);
 }
 // Konto löschen: eigene Profildaten, Teamzugänge, Push auf diesem Gerät und das Login. Der Kadereintrag bleibt beim Team (Trainer kann ihn entfernen).
 async function kontoLoeschen() {
@@ -2168,8 +2287,8 @@ async function angemeldet(user) {
     neuZeichnen();
   }, e => console.warn('Aufgaben', e.code)));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'bilder'), snap => {
-    S.bilder = {}; snap.forEach(d => { S.bilder[d.id] = d.data(); });
-    googleFotoUebernehmen();
+    S.bilder = {}; snap.forEach(d => { S.bilder[d.id] = d.data(); }); S.geladen.add('bilder');
+    profilUebernehmen().then(googleFotoUebernehmen);
     neuZeichnen();
   }, e => console.warn('Bilder', e.code)));
   fb.unsubs.push(fs.onSnapshot(fs.doc(fb.db, 'teams', TEAM, 'kassenkonfig', 'main'), d => { S.kkonf = d.data() || {}; neuZeichnen(); }, e => console.warn('Kassenkonfig', e.code)));
@@ -2192,7 +2311,7 @@ async function angemeldet(user) {
     neuZeichnen();
   }, () => { S.mails = {}; }));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'termine'), snap => {
-    S.tant = {}; S.tv = {}; snap.forEach(d => { S.tant[d.id] = d.data().a || {}; if (d.data().v) S.tv[d.id] = d.data().v; }); S.geladen.add('termine');
+    S.tant = {}; S.tv = {}; S.tdat = {}; snap.forEach(d => { S.tant[d.id] = d.data().a || {}; if (d.data().v) S.tv[d.id] = d.data().v; if (d.data().d) S.tdat[d.id] = d.data().d; }); S.geladen.add('termine');
     neuZeichnen();
   }, keinZugang));
   // alte Einzel-Antworten: 1 Lesezugriff zur Prüfung; Trainer überführen sie, alle anderen lesen sie bis dahin mit
@@ -2204,7 +2323,8 @@ async function angemeldet(user) {
     fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'antworten'), s2 => { S.ant = {}; s2.forEach(d => { S.ant[d.id] = d.data(); }); neuZeichnen(); }, () => {}));
   }).catch(e => console.warn('Altdaten', e.code));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'namen'), snap => {
-    S.namen = {}; snap.forEach(d => { S.namen[d.id] = d.data(); }); neuZeichnen();
+    S.namen = {}; snap.forEach(d => { S.namen[d.id] = d.data(); }); S.geladen.add('namen'); neuZeichnen();
+    profilUebernehmen().then(googleFotoUebernehmen);
   }, () => {}));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'beitritte'), snap => {
     S.beitritte = {}; snap.forEach(d => { S.beitritte[d.id] = d.data(); });
@@ -2387,7 +2507,7 @@ function dFristen() {
   const fr = S.doc.fristen || {};
   zeige('Saisonstart, Zusagen & Fristen', `<form id="frf" class="f">
       <label>Saisonstart<input name="saison" type="date" required value="${esc(saisonStart())}"></label>
-      <p class="w hint">Ab diesem Tag zählen Anwesenheitsquote, Statistik „ganze Saison“, Abzeichen, Serien, Preise und der Trend im Kader. Ohne eigene Einstellung gilt der 18.08.</p>
+      <p class="w hint">Ab diesem Tag zählen Anwesenheitsquote, Statistik „ganze Saison“, Abzeichen, Serien, Preise und der Trend im Kader. Jedes Jahr am selben Tag beginnt automatisch die nächste Saison. Ohne eigene Einstellung gilt der 18.08. Eine Änderung gilt für die laufende und alle folgenden Saisons, abgeschlossene Saisons im Profil bleiben, wie sie waren.</p>
       <label class="chk w"><input type="checkbox" name="std"${stdAn() ? ' checked' : ''}> <b>Standardzusage fürs Training:</b> Trainings gelten als zugesagt, bis jemand absagt</label>
       <p class="w hint">Gilt ab dem Tag, an dem du sie einschaltest. Dann kommt keine Erinnerung mehr für Trainings, und Quote, Abzeichen, Serien und Preise zählen jedes Training ohne Absage als „da“ – sie sind also nur so genau, wie zuverlässig abgesagt wird. Vergangene Trainings bleiben, wie sie waren, auch wenn du sie wieder ausschaltest.</p>
       <p class="w hint" style="margin-top:8px"><b>Zusagefristen:</b> bis wann Spieler selbst zu- oder absagen können. Danach geht es nur noch über einen Trainer. Für Extra-Termine stellst du die Frist direkt am Extra ein.</p>
