@@ -244,11 +244,13 @@ const anders = (vor, nach, felder) => felder.some(f => JSON.stringify(vor?.[f] ?
 export const pushTeamDoc = onDocumentUpdated({ ...PUSH_OPT, document: 'teams/{t}' }, async ev => {
   if (anders(ev.data.before.data(), ev.data.after.data(), ['ausfall', 'extras', 'kreis'])) await pushLauf(ev.params.t);
 });
+// Antworten: nur wenn sich ein Status (Zusage/Absage/Vielleicht) geändert hat, nicht bei reinen Kommentaränderungen
+const stati = d => Object.fromEntries(Object.entries(d?.a || {}).filter(([, x]) => x?.status).map(([mid, x]) => [mid, x.status]));
 export const pushAntwort = onDocumentWritten({ ...PUSH_OPT, document: 'teams/{t}/termine/{ev}' }, async ev => {
-  if (anders(ev.data.before?.data(), ev.data.after?.data(), ['a'])) await pushLauf(ev.params.t);
+  if (anders({ s: stati(ev.data.before?.data()) }, { s: stati(ev.data.after?.data()) }, ['s'])) await pushLauf(ev.params.t);
 });
 export const pushExtraAntwort = onDocumentWritten({ ...PUSH_OPT, document: 'teams/{t}/extras/{x}/tage/{d}' }, async ev => {
-  if (anders(ev.data.before?.data(), ev.data.after?.data(), ['a'])) await pushLauf(ev.params.t);
+  if (anders({ s: stati(ev.data.before?.data()) }, { s: stati(ev.data.after?.data()) }, ['s'])) await pushLauf(ev.params.t);
 });
 export const pushExtra = onDocumentUpdated({ ...PUSH_OPT, document: 'teams/{t}/extras/{x}' }, async ev => {
   if (anders(ev.data.before.data(), ev.data.after.data(), ['ausfall', 'personen', 'alle'])) await pushLauf(ev.params.t);

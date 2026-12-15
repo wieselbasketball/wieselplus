@@ -220,7 +220,7 @@ for (const team of teams) {
     }
   }
   // --- Nachrichten an Trainer ---
-  const merkenExtra = {};
+  const merkenExtra = {}, loeschenExtra = new Set();
   // Kurzfristige Absage: Absage, die weniger als 24 Std. vor Beginn kam (Antworten der nächsten Tage sind schon geladen)
   if (an('kurzAbsage')) for (const e of ts) {
     const b = start(e).getTime();
@@ -266,8 +266,15 @@ for (const team of teams) {
       const zukunft = termine(team, doc, alleSpiele.filter(s => String(s.teamId) === tid), extras, plus(200), heute, kgSpiele);
       for (const [evId, a] of docs) {
         const e = zukunft.find(x => x.id === evId); if (!e || e.abgesagt || start(e) <= jetzt) continue;
-        const neuA = Object.entries(a).filter(([mid, x]) => ['y', 'n', 'm'].includes(x?.status) && ms(x.geaendert) > seit.getTime() && ms(x.geaendert) <= laufStart.getTime() && nameVonM[mid])
+        // Nur echte Statuswechsel melden: der zuletzt gemeldete Status steht im Protokoll (s:ev:mid:status).
+        // Wer nur den Kommentar ändert, löst keine Nachricht aus (auch nicht mit älteren App-Versionen).
+        const neuA = Object.entries(a).filter(([mid, x]) => ['y', 'n', 'm'].includes(x?.status) && ms(x.geaendert) > seit.getTime() && ms(x.geaendert) <= laufStart.getTime() && nameVonM[mid]
+            && !log[`s:${evId}:${mid}:${x.status}`])
           .map(([mid, x]) => ({ mid, name: nameVonM[mid], status: x.status, grund: x.grund || '' }));
+        for (const x of neuA) {
+          merkenExtra[`s:${evId}:${x.mid}:${x.status}`] = heute;
+          for (const k of ['y', 'n', 'm']) if (k !== x.status) loeschenExtra.add(`s:${evId}:${x.mid}:${k}`);
+        }
         for (const tmid of neuA.length ? await trainerVon() : []) {
           const xs = neuA.filter(x => x.mid !== tmid); if (!xs.length) continue;
           const zahl = lang => { const z = k => xs.filter(x => x.status === k).length, w = lang === 'en' ? ['yes', 'no', 'maybe'] : ['zu', 'ab', 'vielleicht'];
@@ -345,6 +352,7 @@ for (const team of teams) {
       const ok = offen.filter(n => n.art === 'antworten' ? antwOk : !k[n.key]);
       for (const n of ok) if (!n.ohneLog) k[n.key] = heute;
       Object.assign(k, merkenExtra);
+      for (const x of loeschenExtra) delete k[x];
       const geaendert = !f.exists || antwOk || Object.keys(k).length !== Object.keys(alt).length || Object.keys(k).some(x => alt[x] !== k[x]);
       if (geaendert) tx.set(ref, { k, stand: FieldValue.serverTimestamp(), ...(antwOk ? { antwortenBis: Timestamp.fromDate(laufStart) } : f.data()?.antwortenBis ? { antwortenBis: f.data().antwortenBis } : {}) });
       return ok;
