@@ -131,3 +131,4 @@ tr.ich td{background:#ffe3e7} tr.ich td:first-child{box-shadow:inset 4px 0 0 var
 .f label:has(select[data-frist]){align-content:start}
 .fristtag:not([hidden]){display:flex;gap:6px;margin-top:4px}
 .fristtag select,.fristtag input{flex:1;min-width:0}
+.mine button.fest{pointer-events:none}

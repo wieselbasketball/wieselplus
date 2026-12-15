@@ -427,12 +427,20 @@ function evKarte(e) {
       <div class="match"><span class="badge ${kl}">${badge}</span>${esc(e.art === 'kg' ? e.titel.replace(/^Kampfgericht: /, '') : e.titel)}${e.ergebnis ? ` <b>${esc(e.ergebnis)}</b>` : ''}${e.abgesagt ? ' (fällt aus)' : ''}${mvpH}</div>
       <div class="meta">${e.typ === 'training' ? [`bis ${esc(e.bis)}`, ...extraMeta(e)].filter(Boolean).join(' · ') : e.typ === 'extra' ? [e.art === 'kg' ? `Spiel von ${esc(e.spielVon)}` : e.bis ? `bis ${esc(e.bis)}` : '', e.ort ? ort : '', ...extraMeta(e)].filter(Boolean).join(' · ') : [esc(e.liga ?? ''), ort, S.admin && e.kg && e.kg !== 'offen' ? `KG: ${esc(e.kg)}` : '', ...extraMeta(e)].filter(Boolean).join(' · ')}</div>
       ${aufgabenZeile(e)}
-      <div class="cnt" title="Spieler: Zusagen · Vielleicht · Absagen · offen"><span class="y">✓ ${c.y}</span><span class="m">? ${c.m}</span><span class="n">✗ ${c.n}</span><span class="o">– ${c.o}</span>${stabPille(c)}</div>
-      ${darf && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : '<span> Kommentar</span>'}</button></div>${myA.auto ? '<div class="auto">automatisch zugesagt – sag ab, wenn du nicht kannst</div>' : ''}${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}
+      ${istDienst(e) ? dienstZeile(e) : `<div class="cnt" title="Spieler: Zusagen · Vielleicht · Absagen · offen"><span class="y">✓ ${c.y}</span><span class="m">? ${c.m}</span><span class="n">✗ ${c.n}</span><span class="o">– ${c.o}</span>${stabPille(c)}</div>
+      ${darf && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : '<span> Kommentar</span>'}</button></div>${myA.auto ? '<div class="auto">automatisch zugesagt – sag ab, wenn du nicht kannst</div>' : ''}${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}`}
       ${mv && darfMvp(e, mv) ? `<div class="mine"><button class="mvpk" data-mvp="${e.id}">🏅 MVP wählen</button></div>` : ''}
     </div>`;
   }
   return h;
+}
+// Kampfgericht-Dienst in der Karte: belegte Plätze und Ein-/Austragen statt Zu-/Absage
+function dienstZeile(e) {
+  const pl = dienstPlaetze(e), bel = pl.filter(a => a.mid).length, ich = S.me && pl.some(a => a.mid === S.me);
+  const darf = S.me && fuer(e, S.me) && !e.abgesagt && e.datum >= heute, zu = aufgZu(e) || begonnen(e);
+  return `<div class="cnt" title="Kampfgericht: belegte Plätze"><span class="${bel >= pl.length ? 'y' : 'o'}">${bel} / ${pl.length} eingetragen${bel >= pl.length ? ' – besetzt' : ''}</span></div>
+    ${darf ? `<div class="mine">${ich ? `<button class="y on fest" tabindex="-1">✓ Eingetragen</button><button class="n" data-dienst="aus" data-ev="${esc(e.id)}"${zu ? ' disabled' : ''}>Austragen</button>`
+      : `<button class="y" data-dienst="ein" data-ev="${esc(e.id)}"${zu || bel >= pl.length ? ' disabled' : ''}>${bel >= pl.length ? 'Besetzt' : 'Eintragen'}</button>`}</div>` : ''}`;
 }
 // Monatskalender: nutzt dieselben Termine wie die Liste (im Team schon vollständig geladen, keine zusätzlichen Lesezugriffe).
 // Tipp auf einen Tag zeigt darunter dessen Termine als Karten, Tipp auf eine Karte öffnet den Termin wie in der Liste.
@@ -446,7 +454,7 @@ function kalender() {
   const mname = erster.toLocaleDateString(LOCALE(), { month: 'long', year: 'numeric' });
   const kl = e => e.typ === 'training' ? 'tr' : e.typ === 'extra' ? 'ex' : e.heimspiel ? 'sp' : 'aus';
   // eigener Stand: ✓ ? ✗, „!“ = noch offen (nur künftige, nicht ausgefallene Termine, bei denen ich dabei sein soll)
-  const stat = e => { if (!S.me || !fuer(e, S.me)) return ''; const st = ant(e.id, S.me)?.status; return st || (e.abgesagt || e.datum < heute ? '' : 'o'); };
+  const stat = e => { if (!S.me || !fuer(e, S.me)) return ''; if (istDienst(e)) return dienstPlaetze(e).some(a => a.mid === S.me) ? 'y' : ''; const st = ant(e.id, S.me)?.status; return st || (e.abgesagt || e.datum < heute ? '' : 'o'); };
   const kurz = e => e.typ === 'training' ? 'Training' : e.art === 'kg' ? 'Kampfgericht' : e.typ === 'spiel' ? (e.heimspiel ? e.gast : '@ ' + e.heim) : e.titel;
   let h = `<div class="kal"><div class="kal-kopf"><button class="kal-nav" data-kalmon="-1" aria-label="Voriger Monat">‹</button><b>${esc(mname)}</b><button class="kal-nav" data-kalmon="1" aria-label="Nächster Monat">›</button>${sel !== heute ? `<button class="btn alt small kal-heute" data-kalmon="0">Heute</button>` : ''}</div>
     <div class="kal-gitter">${[1, 2, 3, 4, 5, 6, 0].map(i => `<div class="kal-wt">${TAGE[i]}</div>`).join('')}`;
@@ -522,7 +530,7 @@ const zeitText = w => !w ? 'ganze Saison' : w === 1 ? 'letzte Woche' : `letzte $
 const teilText = t => `${t.einmal ? 'mind. 1×' : `mind. ${t.min} %`} ${zeitText(t.wochen)}`;
 function quoteTeil(t, art, mid) {
   const ab = t.wochen ? spaeter(plusTage(-7 * t.wochen), saisonStart()) : saisonStart();
-  const ev = alleTermine().filter(e => !e.abgesagt && e.datum < heute && e.datum >= ab && (art === 'alle' || e.typ === 'training') && fuer(e, mid));
+  const ev = alleTermine().filter(e => !e.abgesagt && e.datum < heute && e.datum >= ab && (art === 'alle' || e.typ === 'training') && !istDienst(e) && fuer(e, mid));
   const da = ev.filter(e => ant(e.id, mid)?.status === 'y').length;
   const pct = ev.length ? Math.round(100 * da / ev.length) : null;
   const noetig = t.einmal ? Math.min(1, ev.length) : Math.ceil(t.min * ev.length / 100);
@@ -578,7 +586,7 @@ function dQuoten() {
 
 function rStatistik() {
   const f = S.stat, [von, bis] = statZeitraum();
-  const ev = alleTermine().filter(e => !e.abgesagt && e.datum >= von && e.datum <= bis && passtArt(e, f.art));
+  const ev = alleTermine().filter(e => !e.abgesagt && e.datum >= von && e.datum <= bis && passtArt(e, f.art) && !istDienst(e));
   const personen = f.person ? aktive().filter(m => m.id === f.person) : aktive();
   const rows = personen.map(m => {
     const r = { m, y: 0, m_: 0, n: 0, o: 0, total: 0 };
@@ -637,7 +645,7 @@ function mvpStatistik(personen, von, bis) {
 // anzahl Plätze. Belegte Plätze liegen in teams/{t}/aufgaben/{evId}__{typId}__{n} {evId, typ, titel, datum, mid, erledigt}.
 // kg = Kampfgericht-Dienste aus dem Spielplan-Portal; extra = nur eigene Extras des Trainers
 const AUFG_FUER = { spiel: 'alle Spiele', heim: 'Heimspiele', aus: 'Auswärtsspiele', training: 'Trainings', kg: 'Kampfgericht-Dienste', extra: 'Extras (für alle)', alle: 'alle Termine' };
-const passtAufg = (ty, e) => !e.abgesagt && e.alle !== false && (ty.fuer === 'alle' || (ty.fuer === e.typ && !(ty.fuer === 'extra' && e.art === 'kg'))
+const passtAufg = (ty, e) => !e.abgesagt && (e.alle !== false || e.art === 'kg') && (ty.fuer === 'alle' || (ty.fuer === e.typ && !(ty.fuer === 'extra' && e.art === 'kg'))
   || (ty.fuer === 'kg' && e.art === 'kg')
   || (ty.fuer === 'heim' && e.typ === 'spiel' && e.heimspiel) || (ty.fuer === 'aus' && e.typ === 'spiel' && !e.heimspiel));
 // Kampfgericht-Dienste kommen automatisch aus dem Sync, also auch ihre Aufgabe: ohne Einrichtung „Kampfgericht“ mit
@@ -645,11 +653,20 @@ const passtAufg = (ty, e) => !e.abgesagt && e.alle !== false && (ty.fuer === 'al
 const kgAuto = () => S.doc.kgAuto === false || (S.doc.aufgabenTypen || []).some(t => t.fuer === 'kg') ? null
   : { id: 'kg', titel: 'Kampfgericht', fuer: 'kg', anzahl: 3, auto: true };
 const aufgTypen = () => [...(S.doc.aufgabenTypen || []), ...(kgAuto() ? [kgAuto()] : [])];
+// Kampfgericht-Dienste mit Aufgabe: kein Zu-/Absagen, Eintragen belegt direkt einen Platz (David, 15.12.).
+// Ohne Kampfgericht-Aufgabe (kgAuto aus, keine eigene) bleibt es beim normalen Zu-/Absagen.
+const istDienst = e => e.art === 'kg' && aufgTypen().some(ty => passtAufg(ty, e));
+const dienstPlaetze = e => aufgabenVon(e).filter(a => a.typ !== 'einzel' && a.typ !== 'strafe');
 function aufgabenVon(e) {
   const out = [], typen = aufgTypen();
   for (const ty of typen) if (passtAufg(ty, e)) for (let n = 0; n < (ty.anzahl || 1); n++) {
     const id = `${e.id}__${ty.id}__${n}`;
     out.push({ id, evId: e.id, typ: ty.id, titel: ty.titel, datum: e.datum, mid: null, erledigt: false, ...(S.aufg[id] || {}) });
+  }
+  // Zusagen von vor der Umstellung belegen noch leere Plätze (nur Anzeige; gespeichert wird beim nächsten Ändern)
+  if (e.art === 'kg' && out.length) {
+    const drin = new Set(out.map(a => a.mid).filter(Boolean)), leer = out.filter(a => !a.mid && !S.aufg[a.id]);
+    for (const m of teilnehmer(e)) { if (!leer.length) break; if (!drin.has(m.id) && antRoh(S, e.id, m.id)?.status === 'y') Object.assign(leer.shift(), { mid: m.id, ausZusage: true }); }
   }
   // einzelne Aufgaben nur für diesen Termin
   for (const [id, a] of Object.entries(S.aufg)) if (a.evId === e.id && (a.typ === 'einzel' || a.typ === 'strafe')) out.push({ id, ...a });
@@ -685,10 +702,28 @@ function aufgabenBlock(e) {
   const zu = aufgZu(e), fh = e.aufgBis != null && as.length && e.datum >= heute ? `<p class="hint">${Date.now() > e.aufgBis ? `Eintragefrist abgelaufen (${esc(fmtFristZeit(new Date(e.aufgBis)))} Uhr) – freie Plätze teilt der Trainer ein.` : `Selbst eintragen oder abgeben bis ${esc(fmtFristZeit(new Date(e.aufgBis)))} Uhr.`}</p>` : '';
   return `<div class="grp"><h3>Aufgaben</h3>${fh}${as.map(a => `<div class="row"><span class="nm">${esc(a.titel)}${a.typ === 'strafe' ? ` <span class="hint">(Strafe${a.grund ? ': ' + esc(a.grund) : ''})</span>` : ''}${(a.typ === 'einzel' || a.typ === 'strafe') && S.admin ? ` <button class="btn alt small" data-aufg-weg="${esc(a.id)}">✕</button>` : ''}</span>
     ${S.admin ? `<select data-aufg-set="${esc(a.id)}">${opts(a.mid)}</select>`
-      : a.mid ? `<span>${esc(nameVon(a.mid))}</span>` : S.me && !zu && !as.some(x => x.typ === a.typ && x.mid === S.me) ? `<button class="btn small" data-aufg="${esc(a.id)}" data-tun="nehmen">Übernehmen</button>` : '<span class="hint">frei</span>'}
+      : a.mid ? `<span>${esc(nameVon(a.mid))}</span>` : S.me && !zu && (e.art !== 'kg' || (fuer(e, S.me) && !begonnen(e))) && !as.some(x => (x.typ === a.typ || e.art === 'kg') && x.mid === S.me) ? `<button class="btn small" data-aufg="${esc(a.id)}" data-tun="nehmen">Übernehmen</button>` : '<span class="hint">frei</span>'}
     ${a.mid && (a.mid === S.me || S.admin) ? `<label class="chk"><input type="checkbox" data-aufg-ok="${esc(a.id)}"${a.erledigt ? ' checked' : ''}> erledigt</label>` : ''}
-    ${a.mid === S.me && !S.admin && !zu ? `<button class="btn alt small" data-aufg="${esc(a.id)}" data-tun="abgeben">Abgeben</button>` : ''}</div>`).join('') || '<div class="hint">Keine Aufgaben.</div>'}
+    ${a.mid === S.me && !S.admin && !zu && !(e.art === 'kg' && begonnen(e)) ? `<button class="btn alt small" data-aufg="${esc(a.id)}" data-tun="abgeben">${e.art === 'kg' ? 'Austragen' : 'Abgeben'}</button>` : ''}</div>`).join('') || '<div class="hint">Keine Aufgaben.</div>'}
     ${S.admin ? `<form id="af1" class="f" style="margin-top:6px"><label>Aufgabe nur für diesen Termin<input name="titel" maxlength="40" required placeholder="z. B. Ball-Netz mitbringen"></label><label>für<select name="wer">${opts('')}</select></label><input type="hidden" name="ev" value="${esc(e.id)}"><div class="w"><button class="btn alt small">Hinzufügen</button></div></form>` : ''}</div>`;
+}
+// Ein-/Austragen beim Kampfgericht-Dienst: erster freier Platz bzw. alle eigenen Plätze
+async function dienstKlick(evId, ein) {
+  const e = alleTermine().find(x => x.id === evId); if (!e || !S.me) return;
+  if (aufgZu(e) || begonnen(e)) { alert('Die Eintragefrist ist abgelaufen – das geht jetzt nur noch über den Trainer.'); return; }
+  const pl = dienstPlaetze(e);
+  if (ein) {
+    if (pl.some(a => a.mid === S.me)) return;
+    const frei = pl.find(a => !a.mid); if (!frei) { alert('Alle Plätze sind schon vergeben.'); return; }
+    return aufgabeSetzen(frei.id, { mid: S.me, erledigt: false });
+  }
+  for (const a of pl.filter(a => a.mid === S.me)) { await altZusageWeg(a.id); await aufgabeSetzen(a.id, { mid: null, erledigt: false }); }
+}
+// Platz, der nur aus einer alten Zusage belegt ist: die Zusage löschen, sonst rutscht die Person in den nächsten leeren Platz
+async function altZusageWeg(id) {
+  const [evId] = id.split('__'), e = alleTermine().find(x => x.id === evId);
+  const a = e?.art === 'kg' && aufgabenVon(e).find(x => x.id === id);
+  if (a?.ausZusage && a.mid) await saveAnt(evId, a.mid, { status: null });
 }
 async function aufgabeSetzen(id, patch) {
   if (S.aufg[id] && !S.aufg[id].evId) { S.aufg[id] = { ...S.aufg[id], ...patch }; return fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', id), patch, { merge: true }); }
@@ -820,7 +855,7 @@ let erfC = {};
 function erfolgsRechner() {
   const k = Math.floor(Date.now() / 6e4), q = [S.doc, S.tant, S.ant, S.tv, S.aufg, S.extras, S.xant, S.spiele, S.offiziell, S.beitritte, S.namen];
   if (erfC.r && erfC.k === k && q.every((x, i) => x === erfC.q[i])) return erfC.r;
-  erfC = { k, q, r: erfolgsRechnen({ doc: S.doc, termine: alleTermine(), ant, tv: S.tv, aufg: S.aufg, mitglieder: aktive(), heute, jetzt: Date.now(), saisonStart: saisonStart() }) };
+  erfC = { k, q, r: erfolgsRechnen({ doc: S.doc, termine: alleTermine().filter(e => !istDienst(e)), ant, tv: S.tv, aufg: S.aufg, mitglieder: aktive(), heute, jetzt: Date.now(), saisonStart: saisonStart() }) };
   return erfC.r;
 }
 const abzListe = () => erfolgsRechner().abzListe();
@@ -1202,7 +1237,7 @@ function dTermin(id) {
   const stabGrp = stab.length ? `<div class="grp stab"><h3>Trainer und Betreuer (${stab.length})</h3>${stab.sort((a, b) => ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || a.name.localeCompare(b.name)).map(m => zeile(m, true)).join('')}</div>` : '';
   const my = S.me && fuer(e, S.me) ? ant(id, S.me) || {} : null;
   const zu = fristVorbei(e), vl = S.me && voll(S, e, S.me);
-  const c = zaehle(e), mp = maps(e.ort, e.adresse);
+  const c = zaehle(e), mp = maps(e.ort, e.adresse), dienst = istDienst(e), pl = dienst ? dienstPlaetze(e) : [];
   const info = [
     ['Wann', `${fmtDay(e.datum)}, ${e.von ? `${esc(e.von)}${e.bis ? '–' + esc(e.bis) : ''} Uhr` : 'Zeit offen'}`],
     ['Wo', offen(e.ort) ? 'Halle noch offen' : `${mp ? `<a href="${mp}" target="_blank" rel="noopener">${esc(e.ort)}</a>` : esc(e.ort)}${e.adresse ? `<br><span class="hint">${esc(e.adresse)}</span>` : ''}`],
@@ -1215,28 +1250,28 @@ function dTermin(id) {
     ...(e.max != null ? [['Plätze', `${zusagen(S, e)} von ${e.max} belegt${zusagen(S, e) >= e.max ? ' – <b>voll</b>' : ''}`]] : []),
     ...(fristEnde(e) ? [['Zusagefrist', `${fmtFrist(e)} Uhr${zu ? ' – <b>abgelaufen</b>' : ''}`]] : !e.abgesagt && begonnen(e) && e.datum >= heute ? [['Zusagefrist', 'bis Beginn – <b>abgelaufen</b>']] : []),
     ...(e.typ === 'spiel' ? [['Spiel', `${e.heimspiel ? 'Heimspiel' : 'Auswärtsspiel'}${e.ergebnis ? ` · Ergebnis <b>${esc(e.ergebnis)}</b>` : ''}`], ['Liga', `${esc(e.liga ?? '')}${e.spieltag ? ` · ${esc(e.spieltag)}. Spieltag` : ''}${e.spielNr ? ` · Nr. ${esc(e.spielNr)}` : ''}`]] : []),
-    [c.t.ges && !e.abgesagt ? 'Spieler' : 'Status', e.abgesagt ? '<b>fällt aus</b>' : `<span class="cnt" style="display:inline-flex"><span class="y">${c.y} ${c.y === 1 ? 'Zusage' : 'Zusagen'}</span><span class="m">${c.m} vielleicht</span><span class="n">${c.n} ${c.n === 1 ? 'Absage' : 'Absagen'}</span><span class="o">${c.o} offen</span></span>`],
-    ...(c.t.ges && !e.abgesagt ? [['Trainer', `<span class="cnt" style="display:inline-flex"><span class="y">${c.t.y} ${c.t.y === 1 ? 'Zusage' : 'Zusagen'}</span>${c.t.m ? `<span class="m">${c.t.m} vielleicht</span>` : ''}${c.t.n ? `<span class="n">${c.t.n} ${c.t.n === 1 ? 'Absage' : 'Absagen'}</span>` : ''}${c.t.o ? `<span class="o">${c.t.o} offen</span>` : ''}</span><br><span class="hint">Trainer und Betreuer, zählen oben nicht mit</span>`]] : []),
+    ...(dienst ? [['Besetzt', e.abgesagt ? '<b>fällt aus</b>' : `${pl.filter(a => a.mid).length} von ${pl.length}<br><span class="hint">Wer sich unten einträgt, ist dabei. Zu- und Absagen gibt es hier nicht.</span>`]] : [[c.t.ges && !e.abgesagt ? 'Spieler' : 'Status', e.abgesagt ? '<b>fällt aus</b>' : `<span class="cnt" style="display:inline-flex"><span class="y">${c.y} ${c.y === 1 ? 'Zusage' : 'Zusagen'}</span><span class="m">${c.m} vielleicht</span><span class="n">${c.n} ${c.n === 1 ? 'Absage' : 'Absagen'}</span><span class="o">${c.o} offen</span></span>`],
+    ...(c.t.ges && !e.abgesagt ? [['Trainer', `<span class="cnt" style="display:inline-flex"><span class="y">${c.t.y} ${c.t.y === 1 ? 'Zusage' : 'Zusagen'}</span>${c.t.m ? `<span class="m">${c.t.m} vielleicht</span>` : ''}${c.t.n ? `<span class="n">${c.t.n} ${c.t.n === 1 ? 'Absage' : 'Absagen'}</span>` : ''}${c.t.o ? `<span class="o">${c.t.o} offen</span>` : ''}</span><br><span class="hint">Trainer und Betreuer, zählen oben nicht mit</span>`]] : [])]),
   ];
   zeige(e.typ === 'training' ? `Training ${e.ort || ''}` : e.titel, `${e.art === 'kg' ? '<div class="hint">Kampfgericht-Einteilung automatisch aus dem Spielplan-Portal.</div>' : ''}
     <table class="info">${info.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>
     ${e.typ === 'spiel' ? '<div class="hint" style="margin-top:6px">Spieldaten automatisch von basketball-bund.net.</div>' : ''}
     ${S.admin && e.typ === 'spiel' && e.heimspiel ? `<p><a class="btn alt" href="${SR_QUITTUNG}" target="_blank" rel="noopener">${ICON.link} SR-Quittung</a></p>` : ''}
     ${e.typ === 'training' && e.spielAmTag ? '<div class="note" style="margin-top:8px">An diesem Tag ist auch ein Spiel.</div>' : ''}
-    ${my && !e.abgesagt && !verg ? `<div class="f" style="margin-top:12px"><label class="w">Meine Antwort<span class="mine" style="margin:0">${['y', 'm', 'n'].map(s => `<button class="${s}${my.status === s ? ' on' : ''}" data-rs="${s}" data-ev="${id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}</span>${my.auto ? '<span class="hint">Automatisch zugesagt (Standardzusage im Team). Sag ab, wenn du nicht kannst.</span>' : ''}${zu ? '<span class="hint">Die Zusagefrist ist abgelaufen – Änderungen nur noch über den Trainer.</span>' : vl ? '<span class="hint">Alle Plätze sind vergeben.</span>' : ''}</label>
+    ${my && !dienst && !e.abgesagt && !verg ? `<div class="f" style="margin-top:12px"><label class="w">Meine Antwort<span class="mine" style="margin:0">${['y', 'm', 'n'].map(s => `<button class="${s}${my.status === s ? ' on' : ''}" data-rs="${s}" data-ev="${id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}</span>${my.auto ? '<span class="hint">Automatisch zugesagt (Standardzusage im Team). Sag ab, wenn du nicht kannst.</span>' : ''}${zu ? '<span class="hint">Die Zusagefrist ist abgelaufen – Änderungen nur noch über den Trainer.</span>' : vl ? '<span class="hint">Alle Plätze sind vergeben.</span>' : ''}</label>
       <label class="w">Kommentar zu meiner Antwort (optional)<textarea id="grund" rows="2" maxlength="200" placeholder="z. B. komme 15 Min. später, krank, bringe Bälle mit">${esc(my.grund)}</textarea><span class="saved" id="grund-ok"></span></label></div>` : ''}
     ${S.admin && e.typ === 'training' ? `<p><button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Training findet doch statt' : 'Training fällt aus'}</button></p>` : ''}
     ${S.admin && e.art !== 'eigen' ? `<p><button class="btn alt small" data-act="kreis" data-id="${esc(e.id)}">👥 Personenkreis${e.alle === false ? ` (${e.personen.length})` : ': alle'}</button></p>` : ''}
     ${S.admin && e.art === 'eigen' ? `<p><button class="btn alt small" data-act="extra-bearb" data-id="${esc(e.xid || e.id)}">${e.serie ? 'Reihe bearbeiten' : 'Bearbeiten'}</button> <button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Findet doch statt' : e.serie ? 'Dieser Termin fällt aus' : 'Fällt aus'}</button> <button class="btn alt small" data-act="extra-weg" data-id="${esc(e.xid || e.id)}">${e.serie ? 'Ganze Reihe löschen' : 'Löschen'}</button></p>` : ''}
     ${mvpBlock(e)}
     ${aufgabenBlock(e)}
-    ${grp('y', 'Zusagen')}${grp('m', 'Vielleicht')}${grp('n', 'Absagen')}${grp('o', 'Keine Antwort')}${stabGrp}`);
+    ${dienst ? '' : `${grp('y', 'Zusagen')}${grp('m', 'Vielleicht')}${grp('n', 'Absagen')}${grp('o', 'Keine Antwort')}${stabGrp}`}`);
 }
 
 // Für einen Zeitraum zu- oder absagen (z. B. Urlaub): setzt die Antwort für alle Termine darin
 function zeitraumTermine(f) {
   return alleTermine().filter(e => !e.abgesagt && e.datum >= heute && e.datum >= f.von && e.datum <= f.bis
-    && passtArt(e, f.art) && fuer(e, f.mid) && (S.admin || !fristVorbei(e)) && !(f.status === 'y' && voll(S, e, f.mid)));
+    && passtArt(e, f.art) && !istDienst(e) && fuer(e, f.mid) && (S.admin || !fristVorbei(e)) && !(f.status === 'y' && voll(S, e, f.mid)));
 }
 function dZeitraum() {
   const fuer = S.admin ? aktive() : aktive().filter(m => m.id === S.me);
@@ -1514,6 +1549,7 @@ async function klick(ev, t) {
       await saveAnt(t.dataset.ev, S.me, { status: t.dataset.rs, ...(g !== undefined ? { grund: g } : {}) });
       render(); if (dlg.open) dTermin(t.dataset.ev); return;
     }
+    if (t.dataset.dienst) { ev.stopPropagation(); await dienstKlick(t.dataset.ev, t.dataset.dienst === 'ein'); render(); if (dlg.open) dTermin(t.dataset.ev); return; }
     const a = t.dataset.act;
     if (a === 'zu') return dlg.close();
     if (a === 'trainings') return dTrainings();
@@ -1575,7 +1611,7 @@ async function klick(ev, t) {
     if (a === 'quoten') return dQuoten();
     if (t.dataset.delQuote) { S.doc.quotenRegeln = (S.doc.quotenRegeln || []).filter(x => x.id !== t.dataset.delQuote); await saveDoc({ quotenRegeln: S.doc.quotenRegeln }); render(); return dQuoten(); }
     if (t.dataset.aufg) { const e = alleTermine().find(x => x.id === t.dataset.aufg.split('__')[0]); if (e && aufgZu(e)) { alert('Die Eintragefrist ist abgelaufen – das geht jetzt nur noch über den Trainer.'); return dTermin(S.offenId); }
-      await aufgabeSetzen(t.dataset.aufg, { mid: t.dataset.tun === 'nehmen' ? S.me : null, erledigt: false }); render(); return dTermin(S.offenId); }
+      await altZusageWeg(t.dataset.aufg); await aufgabeSetzen(t.dataset.aufg, { mid: t.dataset.tun === 'nehmen' ? S.me : null, erledigt: false }); render(); return dTermin(S.offenId); }
     if (t.dataset.aufgFertig) { await aufgabeSetzen(t.dataset.aufgFertig, { erledigt: true }); return render(); }
     if (t.dataset.aufgFreiWeg) { if (!confirm('Aufgabe löschen?')) return; await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', t.dataset.aufgFreiWeg)); delete S.aufg[t.dataset.aufgFreiWeg]; render(); return dAufgaben(); }
     if (t.dataset.aufgWeg) { await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', t.dataset.aufgWeg)); delete S.aufg[t.dataset.aufgWeg]; render(); return dTermin(S.offenId); }
@@ -1660,7 +1696,7 @@ async function aenderung(ev) {
     }
     if (t.id === 'grund' && S.me) return kommentarSpeichern();
     if (t.name === 'teamBanner') { S.doc.teamBanner = t.value || null; await saveDoc({ teamBanner: t.value || fb.fs.deleteField() }); return; }
-    if (t.dataset.aufgSet) { await aufgabeSetzen(t.dataset.aufgSet, { mid: t.value || null, erledigt: false }); render(); return dTermin(S.offenId); }
+    if (t.dataset.aufgSet) { await altZusageWeg(t.dataset.aufgSet); await aufgabeSetzen(t.dataset.aufgSet, { mid: t.value || null, erledigt: false }); render(); return dTermin(S.offenId); }
     if (t.dataset.aufgFreiOk) { await aufgabeSetzen(t.dataset.aufgFreiOk, { erledigt: t.checked }); render(); return dAufgaben(); }
     if (t.dataset.aufgOk) { await aufgabeSetzen(t.dataset.aufgOk, { erledigt: t.checked }); render(); return dTermin(S.offenId); }
     if (t.dataset.set) { await saveAnt(S.offenId, t.dataset.set, { status: t.value || null }); render(); return dTermin(S.offenId); }
