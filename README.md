@@ -50,9 +50,9 @@ Danach: App öffnen, mit derselben Adresse wie in Schritt 5 anmelden, Team wähl
 
 ## Konto-E-Mails (Bestätigen, Passwort)
 Firebase verschickt die Mails selbst. Damit sie nicht nach Spam aussehen, einmalig in der Firebase-Konsole (Projekt `wieselplus-adaf7`):
-1. Projekteinstellungen → Allgemein → **Öffentlicher Name** = `WieselPlus` (steht sonst als `wieselplus-adaf7` in den Mails).
-2. Authentication → **Vorlagen** → bei einer Vorlage auf den Stift → „Aktions-URL anpassen“ → `https://app.wieselplus.de/konto.html` (gilt für alle Vorlagen). Die Links führen dann auf unsere eigene Seite `docs/konto.html` statt auf firebaseapp.com.
-3. Vorlagen → Stift → **Domain anpassen** → `wieselplus.de`. Firebase zeigt dann TXT- und CNAME-Einträge, die beim Domain-Anbieter (INWX) eingetragen werden. Nach der Prüfung (bis zu 48 Std.) gehen die Mails von `noreply@wieselplus.de` raus.
+1. Project settings → General → **Public-facing name** = `WieselPlus` (steht sonst als `wieselplus-adaf7` in den Mails).
+2. Authentication → **Templates** → Stift → **Customize action URL** → `https://app.wieselplus.de/konto.html` (gilt für alle Vorlagen). Die Links führen dann auf unsere eigene Seite `docs/konto.html` statt auf firebaseapp.com.
+3. Templates → Stift → **Customize domain** → `wieselplus.de`. Firebase zeigt dann TXT- und CNAME-Einträge, die beim Domain-Anbieter (IONOS) eingetragen werden. Nach der Prüfung (bis zu 48 Std.) gehen die Mails von `noreply@wieselplus.de` raus.
 4. Je Vorlage (E-Mail-Adressbestätigung, Passwort zurücksetzen): Absendername `WieselPlus`, Antwortadresse (z. B. eine Vereinsadresse), Betreff und Text wie unten.
 
 **Sprache:** Firebase kennt pro Vorlage nur *einen* eigenen Text; die Sprache, die die App mitschickt (`auth.languageCode`, Deutsch oder Englisch wie in der App), wirkt nur auf die Standardtexte von Firebase. Darum stehen in unseren Texten Deutsch und Englisch untereinander. Die Seite hinter dem Link (`konto.html`) zeigt sich in der Sprache der App. Nach dem Klick geht es zurück in die App.
