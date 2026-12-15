@@ -2153,7 +2153,8 @@ async function karriereTeam(id, z) {
   return { id, name: o.teamName, rolle: m.rolle || 'Spieler', saisons: profilZeilen(o, mid, o.doc.mitglieder) };
 }
 // teams = [{id, name, rolle, saisons: [{ab, laeuft, trainings, trSoll, spiele, mvp, aufgaben, serie, abz}]}]
-function saisonHtml(teams, wer) {
+// aufgAlle: Aufgaben-Tabelle mit allen Saisons (eigenes Profil, Trainer); Mitspieler sehen nur die laufende Saison (David)
+function saisonHtml(teams, wer, aufgAlle = true) {
   const alle = teams.flatMap(t => t.saisons.map(z => ({ ...z, team: t })));
   if (!alle.length) return '<div class="empty">Noch keine Zahlen.</div>';
   const sum = k => alle.reduce((n, z) => n + (z[k] || 0), 0), soll = sum('trSoll');
@@ -2162,7 +2163,7 @@ function saisonHtml(teams, wer) {
   const jahre = [...new Set(alle.map(z => z.ab.slice(0, 4)))].sort().reverse(), nt = new Set(alle.map(z => z.team.id)).size;
   let h = `<div class="kzahlen">${zahl(sum('trainings'), 'Trainings')}${zahl(soll ? Math.round(100 * sum('trainings') / soll) + ' %' : '–', 'Quote')}${zahl(sum('spiele'), 'Spiele')}${zahl(sum('mvp'), 'MVP')}${zahl(sum('aufgaben'), 'Aufgaben')}</div>
     ${abzAlle.size ? `<p class="abzmini kabz">${[...abzAlle.values()].map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</p>` : ''}
-    ${aufgabenSpalten(alle)}
+    ${aufgabenSpalten(aufgAlle ? alle : alle.filter(z => z.laeuft))}
     <p class="hint">Gesamt über ${nt === 1 ? (wer ? '1 Team' : 'dein Team') : `${wer ? '' : 'deine '}${nt} Teams`} und ${jahre.length === 1 ? 'eine Saison' : jahre.length + ' Saisons'}.</p>`;
   for (const j of jahre) {
     const zs = alle.filter(z => z.ab.startsWith(j));
@@ -2198,7 +2199,7 @@ async function dKarriere(titel = 'Alle Teams & Saisons', kopf = '') {
         .catch(e => { console.warn(d.id, e.code || e); return null; })))).filter(Boolean);
     if (!profilOffen(lauf)) return;
     if (!teams.length) return zeigeProfil(titel, kopf + '<div class="empty">Du bist noch in keinem Team im Kader eingetragen.</div>', lauf);
-    zeigeProfil(titel, kopf + saisonHtml(teams) + '<p class="hint">Andere sehen in deinem Profil dieselben Zahlen (Stand der letzten Nacht für Teams außerhalb ihres eigenen).</p>');
+    zeigeProfil(titel, kopf + saisonHtml(teams) + '<p class="hint">Andere sehen in deinem Profil dieselben Zahlen (Stand der letzten Nacht für Teams außerhalb ihres eigenen), die erledigten Aufgaben nur aus der laufenden Saison.</p>');
   } catch (e) { console.error(e); if (profilOffen(lauf)) zeigeProfil(titel, kopf + `<div class="note">Konnte nicht geladen werden (${esc(e.code || e.message || e)}).</div>`, lauf); }
 }
 // Profil einer Person im Kader (für alle im Team)
@@ -2209,11 +2210,11 @@ async function dPerson(mid) {
   if (mid === S.me) return dKarriere('Profil', kopf);
   const hier = { id: TEAM, name: S.team.name, rolle: m.rolle || 'Spieler', saisons: profilZeilen(S, mid, aktive().some(x => x.id === mid) ? aktive() : [...aktive(), m]) };
   const lauf = ++profilLauf;
-  zeigeProfil('Profil', kopf + '<div id="pstat">' + saisonHtml([hier], true) + '</div>', lauf);
+  zeigeProfil('Profil', kopf + '<div id="pstat">' + saisonHtml([hier], true, S.admin) + '</div>', lauf);
   // andere Teams derselben Person: vom Server (nachts gerechnet)
   const d = await fb.fs.getDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'profile', mid)).catch(() => null);
   const andere = (d?.data()?.teams || []).filter(t => String(t.id) !== TEAM && t.saisons?.length);
-  if (andere.length && profilOffen(lauf) && $('#pstat')) $('#pstat').innerHTML = saisonHtml([hier, ...andere], true);
+  if (andere.length && profilOffen(lauf) && $('#pstat')) $('#pstat').innerHTML = saisonHtml([hier, ...andere], true, S.admin);
 }
 // Konto löschen: eigene Profildaten, Teamzugänge, Push auf diesem Gerät und das Login. Der Kadereintrag bleibt beim Team (Trainer kann ihn entfernen).
 async function kontoLoeschen() {
