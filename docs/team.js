@@ -2404,7 +2404,7 @@ async function start() {
 }
 // ---------- Push-Benachrichtigungen ----------
 // Firebase Cloud Messaging: das Gerät bekommt ein Token, das unter push/{id} {email, token, ziele:["team:mitglied"], erinnerung, ausfall, aufgaben}
-// gespeichert wird (nur die Person selbst darf es lesen/schreiben). Die GitHub Action push.mjs verschickt stündlich:
+// gespeichert wird (nur die Person selbst darf es lesen/schreiben). push.mjs (Cloud Function, sofort bei Änderungen und alle 10 Minuten) verschickt:
 // Erinnerung ~24 h vor Terminen ohne Antwort, Ausfall-Meldungen und neu zugeteilte Aufgaben.
 const VAPID = 'BJWLOVrwe4xmbTrobKfTqQ3vm_eScS2Q50tzVGctZlQujpjDQ-Awp_JNEfBc_s72CNRryHciDG3xQuY4tfhAP8c';
 const PUSH_ARTEN = { erinnerung: 'Erinnerung, wenn du vor einem Termin noch nicht geantwortet oder „Vielleicht“ gesagt hast', ausfall: 'Termin fällt aus', aufgaben: 'Dir wurde eine Aufgabe zugeteilt', mvp: 'MVP-Abstimmung startet und MVP steht fest (wenn du zugesagt hattest)', abzeichen: 'Neues Abzeichen oder Preis erreicht (einmal am Tag, abends)' };
@@ -2412,7 +2412,7 @@ const PUSH_ARTEN = { erinnerung: 'Erinnerung, wenn du vor einem Termin noch nich
 const PUSH_TERMINE = { spiele: 'Spiele', training: 'Training', kg: 'Kampfgericht' };
 // Nur für Trainer: Nachrichten über die Antworten im eigenen Team. „Jede Zu-/Absage“ ist standardmäßig aus, die anderen an.
 const PUSH_TRAINER = { kurzAbsage: 'Kurzfristige Absage (weniger als 24 Std. vorher)', voll: 'Extra-Termin ist voll (Höchstzahl erreicht)',
-  wenige: 'Zu wenige Zusagen vor Spiel oder Training', antworten: 'Jede Zu- und Absage (stündlich gebündelt je Termin)', aufgabenFrei: 'Dienste nach der Eintragefrist noch frei' };
+  wenige: 'Zu wenige Zusagen vor Spiel oder Training', antworten: 'Jede Zu- und Absage (nur wenn sich der Status ändert)', aufgabenFrei: 'Dienste nach der Eintragefrist noch frei' };
 const pushStd = k => k !== 'antworten';
 const pushArtAn = (g, k) => pushStd(k) ? g?.[k] !== false : g?.[k] === true;
 const pushWahl = g => Object.fromEntries([...Object.keys(PUSH_ARTEN), ...Object.keys(PUSH_TERMINE), ...Object.keys(PUSH_TRAINER)].map(k => [k, pushArtAn(g, k)]));
@@ -2520,7 +2520,7 @@ function dFristen() {
 // Trainer: Push-Einstellungen fürs Team (teams/{t}.push = {vorlauf:[h,h], mindest, texte:{art:{title,body}}}).
 // Ein- und Ausschalten der Arten nur noch je Person am Gerät (push/{id}), nicht mehr für das ganze Team.
 const PUSH_TEAM_ARTEN = { erinnerung: 'Erinnerung an offene Antworten und „Vielleicht“', ausfall: 'Termin fällt aus', aufgaben: 'Aufgabe zugeteilt', strafe: 'Aufgabe aus Strafe (Text)', mvp: 'MVP-Abstimmung startet', mvpErgebnis: 'MVP steht fest', aufgabenFrei: 'Dienste nach der Eintragefrist noch frei (an Trainer)',
-  kurzAbsage: 'Kurzfristige Absage (an Trainer)', voll: 'Extra-Termin ist voll (an Trainer)', wenige: 'Zu wenige Zusagen (an Trainer)', antworten: 'Jede Zu-/Absage, gebündelt (an Trainer, die es einschalten)', abzeichen: 'Neues Abzeichen oder Preis (täglich ab 18 Uhr)' };
+  kurzAbsage: 'Kurzfristige Absage (an Trainer)', voll: 'Extra-Termin ist voll (an Trainer)', wenige: 'Zu wenige Zusagen (an Trainer)', antworten: 'Jede Zu-/Absage (an Trainer, die es einschalten)', abzeichen: 'Neues Abzeichen oder Preis (täglich ab 18 Uhr)' };
 // teams/{t}.push.mindest {spiel|training: {n, h}}: Trainer bekommen h Std. vorher eine Nachricht, wenn weniger als n Spieler zugesagt haben
 const MINDEST_H = [2, 3, 6, 12, 24, 48];
 const mindestFeld = (k, t, r) => `<label>${t}: mindestens … Zusagen<input name="mn-${k}" type="number" min="0" max="60" value="${r?.n || 0}"></label>
