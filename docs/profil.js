@@ -52,6 +52,12 @@ export function mitAltTerminen(termine, datum) {
   for (const [id, d] of Object.entries(datum)) if (!ids.has(id) && /^[gt]/.test(id) && d) out.push({ id, typ: id[0] === 'g' ? 'spiel' : 'training', datum: d, von: '', titel: '' });
   return out.sort((a, b) => (a.datum + (a.von || '')).localeCompare(b.datum + (b.von || '')));
 }
+// Erledigte Aufgaben nach Art (Titel) zählen: [{t: 'Kampfgericht', n: 3}, …], häufigste zuerst (Objekte statt verschachtelter Listen: Firestore)
+export function aufgabenJeArt(liste) {
+  const z = new Map();
+  for (const a of liste) { const t = String(a.titel || '').trim() || 'Aufgabe'; z.set(t, (z.get(t) || 0) + 1); }
+  return [...z].map(([t, n]) => ({ t, n })).sort((a, b) => b.n - a.n || a.t.localeCompare(b.t, 'de'));
+}
 // c = { doc, termine (inkl. alter, sortiert), ant(evId, mid) inkl. Standardzusage, tv, aufg, mitglieder, mid, saisons, heute, jetzt,
 //       seit: erster Tag mit einer Antwort im Team – Trainings davor (bevor WieselPlus genutzt wurde) zählen nicht als „stattgefunden“ }
 export function saisonZeilen(c) {
@@ -64,7 +70,8 @@ export function saisonZeilen(c) {
       jetzt: laeuft ? c.jetzt : pd(s.bis).getTime(), saisonStart: s.ab });
     const w = r.werte(c.mid), soll = c.termine.filter(e => e.typ === 'training' && !e.abgesagt && e.datum >= s.ab && e.datum >= (c.seit || '') && e.datum < bis && fuer(e, c.mid)).length;
     const abz = spieler ? r.erfolge(c.mid).abz.filter(a => a.ok && (laeuft || a.art !== 'bereit')).map(a => ({ icon: a.icon, name: a.name })) : [];
-    return { ab: s.ab, bis: s.bis, laeuft, trainings: w.trainings, trSoll: soll, spiele: w.spiele, mvp: w.mvp + w.mvpTraining, aufgaben: w.aufgaben, serie: w.serie, abz };
+    return { ab: s.ab, bis: s.bis, laeuft, trainings: w.trainings, trSoll: soll, spiele: w.spiele, mvp: w.mvp + w.mvpTraining, aufgaben: w.aufgaben, serie: w.serie, abz,
+      aufgabenArt: aufgabenJeArt(Object.values(c.aufg || {}).filter(a => a.mid === c.mid && a.erledigt && (a.datum ? a.datum >= s.ab && a.datum < s.bis : laeuft))) };
   }).filter(x => x.laeuft || x.trainings || x.spiele || x.mvp || x.aufgaben);
 }
 // Trainings und Spiele eines Teams wie in der App (team.js: spielTermine/trainingTermine), für den Server

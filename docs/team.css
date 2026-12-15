@@ -132,3 +132,8 @@ tr.ich td{background:#ffe3e7} tr.ich td:first-child{box-shadow:inset 4px 0 0 var
 .fristtag:not([hidden]){display:flex;gap:6px;margin-top:4px}
 .fristtag select,.fristtag input{flex:1;min-width:0}
 .mine button.fest{pointer-events:none}
+/* Erledigte Aufgaben (Kader + Profil) */
+th.z, td.z { text-align:center; white-space:nowrap; }
+table.aufgerl th { text-transform:none; letter-spacing:0; }
+table.aufgerl tr.summe td { border-bottom:0; background:#fafafa; }
+table.aufgerl.prof { font-size:14px; } table.aufgerl.prof td, table.aufgerl.prof th { padding:6px 8px; }
