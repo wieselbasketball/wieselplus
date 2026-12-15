@@ -365,6 +365,15 @@ const W = {
   'Das Profilbild stellst du in einem deiner Teams ein (Menü → Mein Profil), es gilt dann überall.': 'Set your profile picture in one of your teams (Menu → My profile); it then applies everywhere.',
   'Das Bild gilt in allen deinen Teams und ist nur dort zu sehen. Es wird verkleinert gespeichert.': 'The picture applies in all your teams and is only visible there. It is stored downsized.',
   'Name, Position, Geburtstag und Profilbild gelten in allen deinen Teams. Vom Geburtstag speichern wir nur Tag und Monat.': 'Name, position, birthday and profile picture apply in all your teams. We only store day and month of your birthday.',
+  // Kampfgericht eintragen (PR #51), Gastspieler (PR #52), erledigte Aufgaben (PR #53)
+  'Eintragen': 'Sign up', '✓ Eingetragen': '✓ Signed up', 'Austragen': 'Drop out', 'Besetzt': 'Full', 'Dienst': 'Duty', 'Spiel von': 'Game of',
+  'Alle Plätze sind schon vergeben.': 'All spots are already taken.', 'Kampfgericht: belegte Plätze': 'Table officials: spots taken',
+  'Kampfgericht beim Heimspiel von': 'Table officials at the home game of',
+  'Wer sich unten einträgt, ist dabei. Zu- und Absagen gibt es hier nicht.': 'Whoever signs up below is in. There are no yes/no replies here.',
+  '(zählen nicht mit)': '(not counted)', 'Aufg.': 'Tasks', 'Erledigte Aufgaben': 'Completed tasks', 'Gesamt': 'Total',
+  'In dieser Saison erledigte Aufgaben, aufgeteilt unten unter „Erledigte Aufgaben“': 'Tasks completed this season, broken down below under “Completed tasks”',
+  'In dieser Saison wurde noch keine Aufgabe als erledigt abgehakt.': 'No task has been ticked off as done this season yet.',
+  'Andere sehen in deinem Profil dieselben Zahlen (Stand der letzten Nacht für Teams außerhalb ihres eigenen), die erledigten Aufgaben nur aus der laufenden Saison.': 'Others see the same numbers in your profile (as of last night for teams other than their own), and completed tasks only for the current season.',
   'in der Saison öfter beim Training als ein Trainer': 'at practice more often than a coach this season', 'in der Saison öfter beim Training als alle Trainer': 'at practice more often than all coaches this season',
 };
 const MUSTER = [
@@ -397,13 +406,13 @@ const MUSTER = [
   [/^Beitrag: (.+) pro Monat$/, 'Fee: $1 per month'], [/^Beitrag: (.+)$/, 'Fee: $1'], [/^jede Woche bis (.+)$/, 'every week until $1'], [/^alle 2 Wochen bis (.+)$/, 'every 2 weeks until $1'], [/^jeden Monat bis (.+)$/, 'every month until $1'],
   [/^\+ (mind\..+)$/, (m, r) => '+ ' + tr(r).trim()], [/^ganze Saison$/, 'whole season'], [/^(\d+) frei$/, '$1 open'], [/^(\d+)\/(\d+) Plätze$/, '$1/$2 spots'], [/^Frist (.+)$/, 'Deadline $1'], [/^bis (\d\d:\d\d)$/, 'until $1'], [/^bis (.+)$/, 'until $1'],
   [/^(\d+) von (\d+)( %)?$/, '$1 of $2$3'], [/^(\d+) Trainings in Folge zugesagt$/, '$1 practices in a row'], [/^(\d+) Spiele zugesagt in der Saison$/, '$1 games confirmed this season'],
-  [/^(\d+) Trainings zugesagt in der Saison$/, '$1 practices confirmed this season'], [/^(\d+) Aufgaben erledigt$/, '$1 tasks done'], [/^mind\. (\d+) % Trainingsquote \(4 Wochen\)$/, 'min. $1 % practice rate (4 weeks)'],
+  [/^(\d+) Trainings zugesagt in der Saison$/, '$1 practices confirmed this season'], [/^(\d+) Aufgaben erledigt$/, (m, n) => `${n} task${n === '1' ? '' : 's'} done`], [/^mind\. (\d+) % Trainingsquote \(4 Wochen\)$/, 'min. $1 % practice rate (4 weeks)'],
   [/^alle Termine der nächsten (\d+) Tage beantwortet$/, 'replied to all events of the next $1 days'], [/^(\d+)× vom Trainer gezählt$/, '$1× counted by the coach'], [/^Team-Ziel: (\d+)× vom Trainer gezählt$/, 'Team goal: $1× counted by the coach'],
   [/^ganzes Team mind\. (\d+) % Trainingsquote \(4 Wochen\)$/, 'whole team min. $1 % practice rate (4 weeks)'], [/^(\d+) Siege in Folge$/, '$1 wins in a row'], [/^Rekord (\d+)$/, 'record $1'],
   [/^(.+) offen$/, '$1 owed'], [/^(.+) Guthaben$/, '$1 credit'], [/^(\d+) Termine? betroffen\.$/, '$1 event(s) affected.'], [/^Weitere Termine laden \(bis (.+)\)$/, 'Load more events (until $1)'],
   [/^Eintragefrist abgelaufen \((.+) Uhr\) – freie Plätze teilt der Trainer ein\.$/, (m, x) => `Sign-up deadline passed (${datumEN(x)}) – the coach assigns open spots.`], [/^Selbst eintragen oder abgeben bis (.+) Uhr\.$/, (m, x) => `Sign up or give back until ${datumEN(x)}.`],
   [/^Wer war MVP beim (Spiel|Training) (.+)\?$/, (m, a, x) => `Who was MVP at the ${a === 'Spiel' ? 'game' : 'practice'} ${x}?`], [/^Abstimmen bis (.+) Uhr · geheim$/, 'Vote until $1 · secret'],
-  [/^Läuft bis (.+) Uhr · (\d+) von (\d+) haben abgestimmt\.$/, 'Open until $1 · $2 of $3 have voted.'], [/^· (\d+) von (\d+) Stimmen$/, '· $1 of $2 votes'], [/^(\d+) Stimmen?$/, '$1 vote(s)'],
+  [/^Läuft bis (.+) Uhr · (\d+) von (\d+) haben abgestimmt\.$/, 'Open until $1 · $2 of $3 have voted.'], [/^· (\d+) von (\d+) Stimmen$/, '· $1 of $2 votes'], [/^(\d+) Stimmen?$/, (m, n) => `${n} vote${n === '1' ? '' : 's'}`],
   [/^einmal MVP eines (Spiels|Trainings) \(Abstimmung\)$/, (m, a) => `once MVP of a ${a === 'Spiels' ? 'game' : 'practice'} (vote)`], [/^(\d+)× MVP eines (Spiels|Trainings)( \(Abstimmung\))?$/, (m, n, a) => `${n}× MVP of a ${a === 'Spiels' ? 'game' : 'practice'}`],
   [/^Keine Termine in den nächsten (\d+) Wochen\.$/, 'No events in the next $1 weeks.'], [/^(\d+) Std\. vorher$/, '$1 h before'], [/^(\d+) Plätze verteilt\.$/, '$1 spots assigned.'],
   [/^Aufgabe zugeteilt: (.+)$/, 'Task assigned: $1'], [/^Aufgabe „(.+)“ für (.+) am (.+) angelegt\.$/, 'Task “$1” created for $2 on $3.'], [/^Training · $/, 'Practice · '], [/^Trainer · $/, 'Coach · '],
@@ -414,8 +423,14 @@ const MUSTER = [
   [/^(\d+)\/(\d+) Plätze – voll$/, '$1/$2 spots – full'], [/^(\d+) Personen$/, '$1 people'], [/^(\d+) Pers\.$/, '$1 ppl.'],
   [/^mind\. (\d+) % (.+)$/, (m, a, r) => `min. ${a} % ${tr(r).trim()}`], [/^mind\. 1× (.+)$/, (m, r) => `at least once ${tr(r).trim()}`], [/^letzte (\d+) Wochen$/, 'last $1 weeks'], [/^der letzten (\d+) Wochen$/, 'of the last $1 weeks'], [/^in der letzten Woche$/, 'last week'], [/^alle Termine der nächsten (\d+) Tage beantwortet$/, 'replied to all events of the next $1 days'],
   [/^(\d+) (Trainings in Folge zugesagt|Trainings zugesagt in der Saison|Spiele zugesagt in der Saison|Termine insgesamt zugesagt|Aufgaben erledigt)$/, (m, n, r) => `${n} ${W[r]}`],
+  [/^ist MVP beim (Spiel|Training) (.+?)( – Glückwunsch!)?$/, (m, a, x, g) => `is MVP of the ${a === 'Spiel' ? 'game' : 'practice'} ${datumEN(x)}${g ? ' – congratulations!' : ''}`],
+  [/^(\d+) \/ (\d+) eingetragen( – besetzt)?$/, (m, a, b, v) => `${a} / ${b} signed up${v ? ' – full' : ''}`],
+  [/^Saison (.+) \(ab (.+)\)\. Tipp auf einen Namen öffnet das Profil\.$/, (m, a, b) => `Season ${a} (from ${datumEN(b)}). Tap a name to open the profile.`],
+  [/^Spiel von (.+)$/, 'Game of $1'], [/^Kampfgericht: (.+)$/, 'Table officials: $1'],
   [/^(\p{Extended_Pictographic}\S*) (.+)$/u, (m, e, r) => W[r] ? `${e} ${W[r]}` : m],
   [/^(.+) \((.+)\)$/, (m, a, b) => W[a] && W[b] ? `${W[a]} (${W[b]})` : m],
+  [/^([^:,]+): ([^:]+)$/, (m, a, b) => { const x = tr(a), y = tr(b); return x !== a || y !== b ? `${x}: ${y}` : m; }],
+  [/^[^:,]+: \d+(, [^:,]+: \d+)+$/, m => m.split(', ').map(tr).join(', ')],
 ];
 const TAG_DE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], TAG_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
