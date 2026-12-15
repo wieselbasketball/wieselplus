@@ -26,7 +26,7 @@ END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:k2966347@wieselplus
-DTSTAMP:20261215T155445Z
+DTSTAMP:20261215T174445Z
 DTSTART;TZID=Europe/Berlin:20270110T120000
 DTEND;TZID=Europe/Berlin:20270110T140000
 SUMMARY:Kampfgericht: Weddinger Wiesel 2 – Berlin Tiger 3
@@ -35,11 +35,20 @@ DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu14 Landesliga B)
 END:VEVENT
 BEGIN:VEVENT
 UID:k2995353@wieselplus
-DTSTAMP:20261215T155445Z
+DTSTAMP:20261215T174445Z
 DTSTART;TZID=Europe/Berlin:20270221T140000
 DTEND;TZID=Europe/Berlin:20270221T160000
 SUMMARY:Kampfgericht: Weddinger Wiesel 1 – ALBA Berlin 2
 LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
 DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu14 Oberliga 1)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2965452@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270418T140000
+DTEND;TZID=Europe/Berlin:20270418T160000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – Viktoria Mitte 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu13 Bezirksliga)
 END:VEVENT
 END:VCALENDAR
