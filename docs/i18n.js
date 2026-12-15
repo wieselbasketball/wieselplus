@@ -258,7 +258,7 @@ const W = {
   'Anmelden': 'Sign in', 'Mit Google anmelden': 'Sign in with Google', 'oder mit E-Mail': 'or with e-mail', 'Passwort vergessen': 'Forgot password', 'Konto erstellen': 'Create account', 'E-Mail bestätigen': 'Confirm e-mail',
   'Ich habe bestätigt': 'I have confirmed', 'Link nochmal schicken': 'Send link again', 'Link zum Zurücksetzen ist unterwegs.': 'The reset link is on its way.', 'Ungültige E-Mail-Adresse.': 'Invalid e-mail address.',
   'Zu viele Versuche – bitte kurz warten.': 'Too many attempts – please wait a moment.', 'Noch nicht bestätigt – bitte den Link in der E-Mail anklicken.': 'Not confirmed yet – please click the link in the e-mail.',
-  'SR-Quittung 🚧': 'Referee receipt 🚧', 'im Aufbau · für Heimspiele (Trainer)': 'under construction · for home games (coach)', 'SR-Quittung (im Aufbau 🚧)': 'Referee receipt (under construction 🚧)',
+  'SR-Quittung': 'Referee receipt',
   'Nimm die E-Mail-Adresse, die dein Trainer im Kader eingetragen hat.': 'Use the e-mail address your coach entered in the squad.',
   'WieselPlus hat eine neue Adresse:': 'WieselPlus has a new address:', '. Bitte melde dich hier einmal neu an. Hast du WieselPlus auf dem Startbildschirm? Dann lösch das alte Symbol und leg die App von app.wieselplus.de neu an. Kalender-Abos laufen einfach weiter.': '. Please sign in here once again. Do you have WieselPlus on your home screen? Delete the old icon and add the app again from app.wieselplus.de. Calendar subscriptions keep working.',
   'Auf diesem Gerät aktiv.': 'Active on this device.', 'Auf diesem Gerät noch aus.': 'Off on this device.', 'Gilt für alle deine Teams.': 'Applies to all your teams.', 'Benachrichtigungen aktivieren': 'Turn on notifications', 'Auf diesem Gerät ausschalten': 'Turn off on this device',
