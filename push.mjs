@@ -22,6 +22,7 @@ import { readFileSync, existsSync } from 'fs';
 import { nachricht, wann, terminName } from './docs/pushtexte.js';
 import { fristZeit, beginnVon } from './docs/frist.js';
 import { rechner as erfolgsRechner } from './docs/erfolge.js';
+import { aktuellerSaisonStart } from './docs/profil.js';
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
 const TROCKEN = !!process.env.TROCKEN;
@@ -299,7 +300,7 @@ for (const team of teams) {
     const abzAlt = await abzRef.get();
     if (process.env.ABZ === '1' || abzAlt.data()?.tag !== heute) {
       // Saison-Daten wie in der App: alle Antworten, Stimmen, Aufgaben, Antworten der Extras
-      const std = `${heute.slice(0, 4)}-08-18`, saison = /^\d{4}-\d{2}-\d{2}$/.test(doc.saisonStart || '') ? doc.saisonStart : std <= heute ? std : `${Number(heute.slice(0, 4)) - 1}-08-18`;
+      const saison = aktuellerSaisonStart(doc, heute);
       const ab = [[saison, plus(-28)].sort()[0], plus(-400)].sort()[1];
       const spieleT = alleSpiele.filter(s => String(s.teamId) === tid);
       const kgSpiele = alleSpiele.filter(s => s.heimspiel && kgListe[s.id] && normName(kgListe[s.id]) === normName(team.name));

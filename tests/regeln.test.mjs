@@ -182,6 +182,11 @@ await T('Mitglied übernimmt freien Platz (neu)', setDoc(doc(max, 'teams/1/aufga
 await T('Mitglied löscht Aufgabe nicht', deleteDoc(doc(max, 'teams/1/aufgaben/vonc')), false);
 await T('Trainer verteilt Aufgabe', setDoc(doc(tom, 'teams/1/aufgaben/vonc'), { mid: 'a' }, { merge: true }), true);
 await T('Fremder liest Aufgaben nicht', getDocs(collection(fremd, 'teams/1/aufgaben')), false);
+// Profile (schreibt nur die Cloud Function)
+await T('Mitglied liest Profil im Team', getDoc(doc(max, 'teams/1/profile/c')), true);
+await T('Fremder liest Profil nicht', getDoc(doc(fremd, 'teams/1/profile/c')), false);
+await T('Mitglied schreibt eigenes Profil nicht', setDoc(doc(max, 'teams/1/profile/a'), { teams: [] }), false);
+await T('Trainer schreibt Profil nicht', setDoc(doc(tom, 'teams/1/profile/a'), { teams: [] }), false);
 // Profilbilder
 const png = 'data:image/jpeg;base64,' + 'A'.repeat(1000);
 await T('Mitglied setzt eigenes Profilbild', setDoc(doc(max, 'teams/1/bilder/a'), { bild: png }), true);
