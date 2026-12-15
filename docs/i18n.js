@@ -348,6 +348,8 @@ const W = {
   'E-Mail zurückgesetzt': 'E-mail restored', 'Deine Login-E-Mail ist wieder': 'Your login e-mail is back to', 'Warst du das nicht? Dann setz zur Sicherheit gleich dein Passwort neu.': 'Was that not you? Then reset your password right away to be safe.',
   'Passwort zurücksetzen': 'Reset password', 'Passwort zu kurz (mind. 6 Zeichen).': 'Password too short (min. 6 characters).',
   'Trainer und Betreuer stehen mit zur Wahl': 'Coaches and staff can be voted for too', 'Außer dir hat niemand zugesagt.': 'Nobody else said yes.',
+  'Gastspieler': 'Guest players', 'Gäste': 'Guests', 'Name des Gasts': "Guest's name", 'Notiz, z. B. Probetraining': 'Note, e.g. trial practice', '＋ Hinzufügen': '＋ Add', 'Gast entfernen': 'Remove guest', '(zählen nicht mit)': '(not counted)', 'Gastspieler, zählen nicht mit': 'Guest players, not counted',
+  'Nur für diesen Termin. Gäste zählen nicht in Zusagen, Statistik, Quote und Abzeichen.': 'For this event only. Guests don\'t count in replies, stats, attendance rate and badges.',
   'Trainer und Betreuer': 'Coaches and staff', 'Trainer und Betreuer, zählen oben nicht mit': 'Coaches and staff, not counted above', 'Trainer und Betreuer: zugesagt von gesamt': 'Coaches and staff: yes of total',
   'Glückwunsch! 🎉': 'Congratulations! 🎉', 'Zu meinen Erfolgen': 'To my achievements', 'Abzeichen': 'Badge', 'Team-Erfolg': 'Team achievement', 'Preis bekommen': 'Prize received', 'Preis erreicht – der Trainer vergibt ihn': 'Prize reached – your coach hands it out',
   'Spieler: Zusagen · Vielleicht · Absagen · offen': 'Players: yes · maybe · no · open', 'Ø Zusagen pro Termin (Spieler)': 'Ø yes per event (players)',
@@ -366,6 +368,9 @@ const W = {
   'in der Saison öfter beim Training als ein Trainer': 'at practice more often than a coach this season', 'in der Saison öfter beim Training als alle Trainer': 'at practice more often than all coaches this season',
 };
 const MUSTER = [
+  [/^\+(\d+) (Gast|Gäste)$/, (m, n) => `+${n} ${n === '1' ? 'guest' : 'guests'}`],
+  [/^Gastspieler \((\d+)\)$/, 'Guest players ($1)'],
+  [/^(\d+) Gastspieler$/, (m, n) => `${n} guest player${n === '1' ? '' : 's'}`],
   [/^Saison (\d{4}(?:\/\d{2})?)( · läuft)?$/, (m, j, l) => `Season ${j}${l ? ' · ongoing' : ''}`],
   [/^Gesamt über (dein Team|1 Team|(?:deine )?(\d+) Teams) und (eine Saison|(\d+) Saisons)\.$/, (m, t, nt, sa, ns) => `Total across ${nt ? `${t.startsWith('deine') ? 'your ' : ''}${nt} teams` : t === '1 Team' ? '1 team' : 'your team'} and ${ns ? `${ns} seasons` : 'one season'}.`],
   [/^Name, Position, Geburtstag und Profilbild gelten in allen deinen Teams, Trikotnummer und Banner nur in (.+)\. Vom Geburtstag speichern wir nur Tag und Monat\.$/, 'Name, position, birthday and profile picture apply in all your teams, jersey number and banner only in $1. We only store day and month of your birthday.'],

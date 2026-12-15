@@ -281,12 +281,13 @@ service cloud.firestore {
           && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
           && request.resource.data.nr is string && request.resource.data.nr.size() <= 3);
       }
-      // Antworten je Termin {d, a: {mid: {status, grund, geaendert}}, v: MVP-Stimmen, t: Zeitpunkt der letzten Antwort}.
+      // Antworten je Termin {d, a: {mid: {status, grund, geaendert}}, v: MVP-Stimmen, t: Zeitpunkt der letzten Antwort,
+      // g: Gastspieler {gid: {name, notiz}} – nur Trainer ändern g}.
       // Mitglieder ändern entweder nur ihre eigene Antwort oder geben genau eine MVP-Stimme ab (nie beides zugleich).
       match /termine/{ev} {
         allow read: if darfSehen(t);
         allow create, update: if trainer(t) || (hat(t)
-          && request.resource.data.keys().hasOnly(['a', 'd', 'v', 't']) && zeitOk()
+          && request.resource.data.keys().hasOnly(['a', 'd', 'v', 't', 'g']) && zeitOk() && feldGleich('g')
           && (resource == null || request.resource.data.get('d', null) == resource.data.get('d', null))
           && ((eigeneAntwortMap(t) && feldGleich('v')) || (feldGleich('a') && mvpStimme(t, ev))));
         allow delete: if trainer(t);
