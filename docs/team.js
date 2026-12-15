@@ -49,7 +49,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString(LOCALE(
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, namen: {}, einladungen: [], mails: {}, teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, tant: {}, tv: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, bilder: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null, geladen: new Set() };
+const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, namen: {}, einladungen: [], mails: {}, teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, tant: {}, tv: {}, tg: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, bilder: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null, geladen: new Set() };
 let fb = null;
 
 // ---------- Termine ----------
@@ -202,6 +202,10 @@ function zaehle(e) {
   for (const m of teilnehmer(e)) { const st = ant(e.id, m.id)?.status || 'o'; if (istStab(m)) { c.t[st]++; c.t.ges++; } else c[st]++; }
   return c;
 }
+// Gastspieler: nur für einen Termin, vom Trainer eingetragen, ohne Kader-Eintrag. teams/{t}/termine/{ev}.g = {gid: {name, notiz}}.
+// Sie zählen nirgends mit (Zusagen, Quote, Statistik, Abzeichen, Preise, MVP, Push „zu wenige“), werden nur angezeigt.
+const gaeste = id => Object.entries(S.tg[id] || {}).map(([gid, g]) => ({ gid, ...g })).sort((a, b) => a.name.localeCompare(b.name));
+const gastPille = e => { const n = e.abgesagt ? 0 : gaeste(e.id).length; return n ? `<span class="gastp" title="Gastspieler, zählen nicht mit">+${n} ${n === 1 ? 'Gast' : 'Gäste'}</span>` : ''; };
 const stabPille = c => c.t.ges ? `<span class="stabp" title="Trainer und Betreuer: zugesagt von gesamt">Trainer ✓ ${c.t.y}/${c.t.ges}</span>` : '';
 
 // ---------- MVP-Abstimmung (Team-Option teams/{t}.mvp {spiel, training}) ----------
@@ -424,7 +428,7 @@ function evKarte(e) {
       <div class="match"><span class="badge ${kl}">${badge}</span>${esc(e.art === 'kg' ? e.titel.replace(/^Kampfgericht: /, '') : e.titel)}${e.ergebnis ? ` <b>${esc(e.ergebnis)}</b>` : ''}${e.abgesagt ? ' (fällt aus)' : ''}${mvpH}</div>
       <div class="meta">${e.typ === 'training' ? [`bis ${esc(e.bis)}`, ...extraMeta(e)].filter(Boolean).join(' · ') : e.typ === 'extra' ? [e.art === 'kg' ? `Spiel von ${esc(e.spielVon)}` : e.bis ? `bis ${esc(e.bis)}` : '', e.ort ? ort : '', ...extraMeta(e)].filter(Boolean).join(' · ') : [esc(e.liga ?? ''), ort, S.admin && e.kg && e.kg !== 'offen' ? `KG: ${esc(e.kg)}` : '', ...extraMeta(e)].filter(Boolean).join(' · ')}</div>
       ${aufgabenZeile(e)}
-      <div class="cnt" title="Spieler: Zusagen · Vielleicht · Absagen · offen"><span class="y">✓ ${c.y}</span><span class="m">? ${c.m}</span><span class="n">✗ ${c.n}</span><span class="o">– ${c.o}</span>${stabPille(c)}</div>
+      <div class="cnt" title="Spieler: Zusagen · Vielleicht · Absagen · offen"><span class="y">✓ ${c.y}</span><span class="m">? ${c.m}</span><span class="n">✗ ${c.n}</span><span class="o">– ${c.o}</span>${stabPille(c)}${gastPille(e)}</div>
       ${darf && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : '<span> Kommentar</span>'}</button></div>${myA.auto ? '<div class="auto">automatisch zugesagt – sag ab, wenn du nicht kannst</div>' : ''}${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}
       ${mv && darfMvp(e, mv) ? `<div class="mine"><button class="mvpk" data-mvp="${e.id}">🏅 MVP wählen</button></div>` : ''}
     </div>`;
@@ -1169,6 +1173,10 @@ function dTermin(id) {
   const spieler = teilnehmer(e).filter(m => !istStab(m)), stab = teilnehmer(e).filter(istStab);
   const grp = (s, t) => { const ms = spieler.filter(m => (ant(id, m.id)?.status || 'o') === s); return ms.length ? `<div class="grp"><h3>${t} (${ms.length})</h3>${ms.map(m => zeile(m)).join('')}</div>` : ''; };
   const stabGrp = stab.length ? `<div class="grp stab"><h3>Trainer und Betreuer (${stab.length})</h3>${stab.sort((a, b) => ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || a.name.localeCompare(b.name)).map(m => zeile(m, true)).join('')}</div>` : '';
+  const gs = XRE.test(id) ? [] : gaeste(id), gastOk = S.admin && !XRE.test(id) && !e.abgesagt && !verg;
+  const gastGrp = gs.length || gastOk ? `<div class="grp gast"><h3>Gastspieler${gs.length ? ` (${gs.length})` : ''}</h3>${gs.map(g => `<div class="row"><span class="nm mit"><span class="gav">G</span>${esc(g.name)}${g.notiz ? ` <span class="hint">– ${esc(g.notiz)}</span>` : ''}</span>${S.admin ? `<button class="btn alt small" data-gast-weg="${esc(g.gid)}" title="Gast entfernen">Entfernen</button>` : ''}</div>`).join('')}
+    ${gastOk ? `<form id="gf" class="f gastf"><input name="name" required maxlength="60" placeholder="Name des Gasts"><input name="notiz" maxlength="80" placeholder="Notiz, z. B. Probetraining"><button class="btn small">＋ Hinzufügen</button></form>` : ''}
+    <div class="hint">Nur für diesen Termin. Gäste zählen nicht in Zusagen, Statistik, Quote und Abzeichen.</div></div>` : '';
   const my = S.me && fuer(e, S.me) ? ant(id, S.me) || {} : null;
   const zu = fristVorbei(e), vl = S.me && voll(S, e, S.me);
   const c = zaehle(e), mp = maps(e.ort, e.adresse);
@@ -1186,6 +1194,7 @@ function dTermin(id) {
     ...(e.typ === 'spiel' ? [['Spiel', `${e.heimspiel ? 'Heimspiel' : 'Auswärtsspiel'}${e.ergebnis ? ` · Ergebnis <b>${esc(e.ergebnis)}</b>` : ''}`], ['Liga', `${esc(e.liga ?? '')}${e.spieltag ? ` · ${esc(e.spieltag)}. Spieltag` : ''}${e.spielNr ? ` · Nr. ${esc(e.spielNr)}` : ''}`]] : []),
     [c.t.ges && !e.abgesagt ? 'Spieler' : 'Status', e.abgesagt ? '<b>fällt aus</b>' : `<span class="cnt" style="display:inline-flex"><span class="y">${c.y} ${c.y === 1 ? 'Zusage' : 'Zusagen'}</span><span class="m">${c.m} vielleicht</span><span class="n">${c.n} ${c.n === 1 ? 'Absage' : 'Absagen'}</span><span class="o">${c.o} offen</span></span>`],
     ...(c.t.ges && !e.abgesagt ? [['Trainer', `<span class="cnt" style="display:inline-flex"><span class="y">${c.t.y} ${c.t.y === 1 ? 'Zusage' : 'Zusagen'}</span>${c.t.m ? `<span class="m">${c.t.m} vielleicht</span>` : ''}${c.t.n ? `<span class="n">${c.t.n} ${c.t.n === 1 ? 'Absage' : 'Absagen'}</span>` : ''}${c.t.o ? `<span class="o">${c.t.o} offen</span>` : ''}</span><br><span class="hint">Trainer und Betreuer, zählen oben nicht mit</span>`]] : []),
+    ...(gs.length && !e.abgesagt ? [['Gäste', `${gs.length} Gastspieler <span class="hint">(zählen nicht mit)</span>`]] : []),
   ];
   zeige(e.typ === 'training' ? `Training ${e.ort || ''}` : e.titel, `${e.art === 'kg' ? '<div class="hint">Kampfgericht-Einteilung automatisch aus dem Spielplan-Portal.</div>' : ''}
     <table class="info">${info.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>
@@ -1199,7 +1208,7 @@ function dTermin(id) {
     ${S.admin && e.art === 'eigen' ? `<p><button class="btn alt small" data-act="extra-bearb" data-id="${esc(e.xid || e.id)}">${e.serie ? 'Reihe bearbeiten' : 'Bearbeiten'}</button> <button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Findet doch statt' : e.serie ? 'Dieser Termin fällt aus' : 'Fällt aus'}</button> <button class="btn alt small" data-act="extra-weg" data-id="${esc(e.xid || e.id)}">${e.serie ? 'Ganze Reihe löschen' : 'Löschen'}</button></p>` : ''}
     ${mvpBlock(e)}
     ${aufgabenBlock(e)}
-    ${grp('y', 'Zusagen')}${grp('m', 'Vielleicht')}${grp('n', 'Absagen')}${grp('o', 'Keine Antwort')}${stabGrp}`);
+    ${grp('y', 'Zusagen')}${gastGrp}${grp('m', 'Vielleicht')}${grp('n', 'Absagen')}${grp('o', 'Keine Antwort')}${stabGrp}`);
 }
 
 // Für einen Zeitraum zu- oder absagen (z. B. Urlaub): setzt die Antwort für alle Termine darin
@@ -1567,6 +1576,11 @@ async function klick(ev, t) {
     if (a === 'extra-neu') return dExtra('');
     if (a === 'extra-bearb') return dExtra(t.dataset.id);
     if (a === 'kreis') return dKreis(t.dataset.id);
+    if (t.dataset.gastWeg && S.admin) {
+      const ev = S.offenId; delete S.tg[ev]?.[t.dataset.gastWeg];
+      await fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'termine', ev), { g: { [t.dataset.gastWeg]: fb.fs.deleteField() } }, { merge: true });
+      render(); return dTermin(ev);
+    }
     if (a === 'extra-weg') {
       const reihe = S.extras[t.dataset.id]?.wiederholung && S.extras[t.dataset.id].wiederholung !== 'keine';
       if (!confirm(reihe ? 'Die ganze Reihe mit allen Terminen und Antworten löschen? (Einzelne Termine besser mit „fällt aus“ absagen.)' : 'Extra-Termin löschen?')) return;
@@ -1637,6 +1651,13 @@ document.addEventListener('submit', ev => { ev.preventDefault(); return mitRueck
 async function absenden(ev) {
   const f = Object.fromEntries(new FormData(ev.target));
   {
+    if (ev.target.id === 'gf' && S.admin) {
+      const id = S.offenId, gid = 'g' + uid(), g = { name: f.name.trim(), ...(f.notiz?.trim() ? { notiz: f.notiz.trim() } : {}) };
+      if (!g.name) return;
+      (S.tg[id] ??= {})[gid] = g;
+      await fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'termine', id), { d: datumVon(S, id), g: { [gid]: g } }, { merge: true });
+      render(); return dTermin(id);
+    }
     if (ev.target.id === 'mf') {
       const m = { id: f.mid || uid(), name: f.name.trim(), nr: f.nr.trim(), rolle: f.rolle, ...(f.inaktiv ? { inaktiv: true } : {}), ...(f.banner?.trim() ? { banner: f.banner.trim() } : {}), ...(f.bannerAbz ? { bannerAbz: f.bannerAbz } : {}) };
       S.doc.mitglieder = [...alleMitglieder().filter(x => x.id !== m.id).map(({ perLink, ...x }) => x), m];
@@ -2192,7 +2213,7 @@ async function angemeldet(user) {
     neuZeichnen();
   }, () => { S.mails = {}; }));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'termine'), snap => {
-    S.tant = {}; S.tv = {}; snap.forEach(d => { S.tant[d.id] = d.data().a || {}; if (d.data().v) S.tv[d.id] = d.data().v; }); S.geladen.add('termine');
+    S.tant = {}; S.tv = {}; S.tg = {}; snap.forEach(d => { S.tant[d.id] = d.data().a || {}; if (d.data().v) S.tv[d.id] = d.data().v; if (d.data().g) S.tg[d.id] = d.data().g; }); S.geladen.add('termine');
     neuZeichnen();
   }, keinZugang));
   // alte Einzel-Antworten: 1 Lesezugriff zur Prüfung; Trainer überführen sie, alle anderen lesen sie bis dahin mit
