@@ -211,6 +211,13 @@ await T('Mitglied: keine Zusatzfelder in Antwort', setDoc(doc(max, 'teams/1/term
 await T('Mitglied setzt Antwortzeit t (Serverzeit)', setDoc(doc(max, 'teams/1/termine/g5'), { a: { a: { status: 'y', geaendert: serverTimestamp() } }, t: serverTimestamp() }, { merge: true }), true);
 await T('Mitglied setzt keine erfundene Antwortzeit', setDoc(doc(max, 'teams/1/termine/g5'), { a: { a: { status: 'n' } }, t: Timestamp.fromMillis(Date.now() + 864e5) }, { merge: true }), false);
 await T('Alte App ohne t antwortet weiter', setDoc(doc(max, 'teams/1/termine/g5'), { a: { a: { status: 'n' } } }, { merge: true }), true);
+await T('Trainer trägt Gastspieler ein', setDoc(doc(tom, 'teams/1/termine/g5'), { d: '2026-12-20', g: { gx: { name: 'Kevin Gast', notiz: 'Probetraining' } } }, { merge: true }), true);
+await T('Mitglied antwortet trotz Gästen im Termin', setDoc(doc(max, 'teams/1/termine/g5'), { a: { a: { status: 'y' } }, t: serverTimestamp() }, { merge: true }), true);
+await T('Mitglied trägt keinen Gast ein', setDoc(doc(max, 'teams/1/termine/g5'), { g: { gy: { name: 'Mein Kumpel' } } }, { merge: true }), false);
+await T('Mitglied entfernt keinen Gast', setDoc(doc(max, 'teams/1/termine/g5'), { g: { gx: deleteField() } }, { merge: true }), false);
+await T('Mitglied legt keinen Termin mit Gast an', setDoc(doc(max, 'teams/1/termine/t1_2026-12-29'), { d: '2026-12-29', a: { a: { status: 'y' } }, g: { gz: { name: 'X' } } }, { merge: true }), false);
+await T('Fremder liest Gäste nicht', getDoc(doc(fremd, 'teams/1/termine/g5')), false);
+await T('Trainer entfernt Gast', setDoc(doc(tom, 'teams/1/termine/g5'), { g: { gx: deleteField() } }, { merge: true }), true);
 await T('Antwortzeit t am Extra (Tage)', setDoc(doc(max, 'teams/1/extras/offen/tage/2026-12-20'), { a: { a: { status: 'n' } }, t: serverTimestamp() }, { merge: true }), true);
 await T('Keine erfundene Antwortzeit am Extra', setDoc(doc(max, 'teams/1/extras/offen/tage/2026-12-20'), { a: { a: { status: 'y' } }, t: 5 }, { merge: true }), false);
 await T('Mitglied: keine Zusatzfelder im Dokument', setDoc(doc(max, 'teams/1/termine/g5'), { x: 1 }, { merge: true }), false);
