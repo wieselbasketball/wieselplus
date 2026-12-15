@@ -83,7 +83,7 @@ function termine(team, doc, spiele, extras, bis, ab = heute, kgSpiele = []) {
   return out.filter(e => e.datum >= ab && e.datum <= bis).map(e => !e.xid && doc.kreis?.[e.id] ? { ...e, alle: false, personen: doc.kreis[e.id] } : e);
 }
 // Aufgaben-Plätze wie in der App (team.js: passtAufg, kgAuto)
-const passtAufg = (ty, e) => !e.abgesagt && e.alle !== false && (ty.fuer === 'alle' || (ty.fuer === e.typ && !(ty.fuer === 'extra' && e.art === 'kg'))
+const passtAufg = (ty, e) => !e.abgesagt && (e.alle !== false || e.art === 'kg') && (ty.fuer === 'alle' || (ty.fuer === e.typ && !(ty.fuer === 'extra' && e.art === 'kg'))
   || (ty.fuer === 'kg' && e.art === 'kg')
   || (ty.fuer === 'heim' && e.typ === 'spiel' && e.heimspiel) || (ty.fuer === 'aus' && e.typ === 'spiel' && !e.heimspiel));
 const aufgTypen = doc => [...(doc.aufgabenTypen || []), ...(doc.kgAuto === false || (doc.aufgabenTypen || []).some(t => t.fuer === 'kg') ? [] : [{ id: 'kg', titel: 'Kampfgericht', fuer: 'kg', anzahl: 3 }])];
@@ -211,9 +211,16 @@ for (const team of teams) {
         db.collection(`teams/${tid}/aufgaben`).where('datum', '>=', heute).where('datum', '<=', plus(31)).get(),
       ]);
       const belegt = {};
-      as.forEach(d => { if (d.data().mid) belegt[d.id] = true; });
+      as.forEach(d => { if (d.data().mid) belegt[d.id] = d.data().mid; });
       for (const { e, ty } of faellig) {
-        const frei = ty.map(t => [t.titel, Array.from({ length: t.anzahl || 1 }, (_, n) => `${e.id}__${t.id}__${n}`).filter(id => !belegt[id]).length]).filter(([, n]) => n > 0);
+        // Kampfgericht: Zusagen von vor der Umstellung belegen noch leere Plätze (wie in der App)
+        let alt = 0;
+        if (e.art === 'kg') {
+          const a = (await db.doc(`teams/${tid}/termine/${e.id}`).get()).data()?.a || {}, drin = new Set(Object.entries(belegt).filter(([id]) => id.startsWith(e.id + '__')).map(([, m]) => m));
+          alt = Object.entries(a).filter(([mid, x]) => x?.status === 'y' && !drin.has(mid) && mitglieder.some(m => m.id === mid)).length;
+        }
+        const frei = ty.map(t => [t.titel, Array.from({ length: t.anzahl || 1 }, (_, n) => `${e.id}__${t.id}__${n}`).filter(id => !belegt[id]).length])
+          .map(([t, n]) => { const weg = Math.min(n, alt); alt -= weg; return [t, n - weg]; }).filter(([, n]) => n > 0);
         if (!frei.length) continue;
         const v = { team: team.name, wann: [e.datum, e.von], aufgabe: frei.map(([t, n]) => `${n}× ${t}`).join(', ') };
         for (const mid of trainer) neu.push({ key: `o:${e.id}:${mid}`, art: 'aufgabenFrei', mid, e, v, url: url(e.id), tag: 'frei-' + e.id, still: erstLauf, trainer: true });
@@ -304,7 +311,9 @@ for (const team of teams) {
       const ab = [[saison, plus(-28)].sort()[0], plus(-400)].sort()[1];
       const spieleT = alleSpiele.filter(s => String(s.teamId) === tid);
       const kgSpiele = alleSpiele.filter(s => s.heimspiel && kgListe[s.id] && normName(kgListe[s.id]) === normName(team.name));
-      const tsAbz = [...termine(team, doc, spieleT, extras, plus(30), ab, kgSpiele),
+      // Kampfgericht-Dienste mit Aufgabe haben keine Zusagen mehr (Eintragen = Platz), zählen also nicht in Quote/Abzeichen
+      const istDienst = e => e.art === 'kg' && aufgTypen(doc).some(t => passtAufg(t, e));
+      const tsAbz = [...termine(team, doc, spieleT, extras, plus(30), ab, kgSpiele).filter(e => !istDienst(e)),
         // ältere Spiele (für „Siege in Folge“, die App kennt alle Spiele)
         ...spieleT.filter(s => s.datum < ab).map(s => ({ id: 'g' + s.id, typ: 'spiel', datum: s.datum, von: (!s.zeit || s.zeit === '23:59') ? '' : s.zeit, heimspiel: !!s.heimspiel, ergebnis: s.ergebnis && s.ergebnis !== '0:0' ? s.ergebnis : '', abgesagt: !!(s.abgesagt || s.verzicht) }))];
       const [alleT, alleA] = await Promise.all([db.collection(`teams/${tid}/termine`).get(), db.collection(`teams/${tid}/aufgaben`).get()]);
