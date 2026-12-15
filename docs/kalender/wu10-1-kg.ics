@@ -24,4 +24,44 @@ DTSTART:19701025T030000
 RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+UID:k2996911@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270116T110000
+DTEND;TZID=Europe/Berlin:20270116T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – BG Zehlendorf 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini wu10 Anfänger Rückr
+ unde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996929@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270220T110000
+DTEND;TZID=Europe/Berlin:20270220T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – FREIBEUTER 2010 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini wu10 Anfänger Rückr
+ unde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996942@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270306T110000
+DTEND;TZID=Europe/Berlin:20270306T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – USV Potsdam 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini wu10 Anfänger Rückr
+ unde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996953@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270417T090000
+DTEND;TZID=Europe/Berlin:20270417T110000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – SSV Lok Bernau 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini wu10 Anfänger Rückr
+ unde)
+END:VEVENT
 END:VCALENDAR

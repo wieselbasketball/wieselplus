@@ -26,12 +26,31 @@ END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:k2861109@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T155445Z
 DTSTART;TZID=Europe/Berlin:20261212T190000
 DTEND;TZID=Europe/Berlin:20261212T210000
 SUMMARY:Kampfgericht: Weddinger Wiesel – DBV Charlottenburg 2
 LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
 DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Herren Ost
  )
+END:VEVENT
+BEGIN:VEVENT
+UID:k2963167@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270117T160000
+DTEND;TZID=Europe/Berlin:20270117T180000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – Friedenauer TSC 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu16 Landesliga)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2963984@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270410T160000
+DTEND;TZID=Europe/Berlin:20270410T180000
+SUMMARY:ABGESAGT: Kampfgericht: Weddinger Wiesel 4 – TSV Rudow 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Kreisliga B)
+STATUS:CANCELLED
 END:VEVENT
 END:VCALENDAR

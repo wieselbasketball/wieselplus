@@ -24,4 +24,40 @@ DTSTART:19701025T030000
 RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+UID:k2996359@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270124T100000
+DTEND;TZID=Europe/Berlin:20270124T120000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – DBV Charlottenburg 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu12 Oberliga Rückrunde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996389@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270213T100000
+DTEND;TZID=Europe/Berlin:20270213T120000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – ALBA Berlin 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu12 Oberliga Rückrunde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996371@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270220T120000
+DTEND;TZID=Europe/Berlin:20270220T140000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – CITY Basket Berlin 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu12 Oberliga Rückrunde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996376@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270227T100000
+DTEND;TZID=Europe/Berlin:20270227T120000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – BASS Berlin 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu12 Oberliga Rückrunde)
+END:VEVENT
 END:VCALENDAR

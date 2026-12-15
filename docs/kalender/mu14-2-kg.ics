@@ -24,4 +24,31 @@ DTSTART:19701025T030000
 RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+UID:k2965429@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270110T100000
+DTEND;TZID=Europe/Berlin:20270110T120000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – TSV Rudow 1 (aK)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu13 Bezirksliga)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2995479@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270110T140000
+DTEND;TZID=Europe/Berlin:20270110T160000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – Friedenauer TSC 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu14 Oberliga 2)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2964685@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270227T140000
+DTEND;TZID=Europe/Berlin:20270227T160000
+SUMMARY:Kampfgericht: Weddinger Wiesel 3 – Berliner SC 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu14 Bezirksliga B)
+END:VEVENT
 END:VCALENDAR

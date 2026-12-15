@@ -24,4 +24,31 @@ DTSTART:19701025T030000
 RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+UID:k2995867@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270109T170000
+DTEND;TZID=Europe/Berlin:20270109T190000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – ALBA Berlin 5
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu16 Oberliga 2)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2995467@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270214T140000
+DTEND;TZID=Europe/Berlin:20270214T160000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – BC Lions Moabit 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu14 Oberliga 2)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2962151@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270314T190000
+DTEND;TZID=Europe/Berlin:20270314T210000
+SUMMARY:Kampfgericht: Weddinger Wiesel 3 – CITY Basket Berlin 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Damen Bezirksliga)
+END:VEVENT
 END:VCALENDAR

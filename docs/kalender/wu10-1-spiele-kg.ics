@@ -26,7 +26,7 @@ END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:g2996904@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T155445Z
 DTSTART;TZID=Europe/Berlin:20270109T100000
 DTEND;TZID=Europe/Berlin:20270109T120000
 SUMMARY:🏀 Türkiyemspor Berlin 1 – Weddinger Wiesel 1
@@ -36,7 +36,7 @@ DESCRIPTION:Mini wu10 Anfänger Rückrunde · 1. Spieltag · Auswärtsspie
 END:VEVENT
 BEGIN:VEVENT
 UID:g2996911@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T155445Z
 DTSTART;TZID=Europe/Berlin:20270116T110000
 DTEND;TZID=Europe/Berlin:20270116T130000
 SUMMARY:🏀 Weddinger Wiesel 1 – BG Zehlendorf 1
@@ -45,7 +45,7 @@ DESCRIPTION:Mini wu10 Anfänger Rückrunde · 2. Spieltag · Heimspiel
 END:VEVENT
 BEGIN:VEVENT
 UID:g2996917@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T155445Z
 DTSTART;TZID=Europe/Berlin:20270124T120000
 DTEND;TZID=Europe/Berlin:20270124T140000
 SUMMARY:🏀 Basket Dragons Marzahn 1 – Weddinger Wiesel 1
@@ -55,7 +55,7 @@ DESCRIPTION:Mini wu10 Anfänger Rückrunde · 3. Spieltag · Auswärtsspie
 END:VEVENT
 BEGIN:VEVENT
 UID:g2996920@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T155445Z
 DTSTART;TZID=Europe/Berlin:20270213T150000
 DTEND;TZID=Europe/Berlin:20270213T170000
 SUMMARY:🏀 BG Zehlendorf 2 – Weddinger Wiesel 1
@@ -65,7 +65,7 @@ DESCRIPTION:Mini wu10 Anfänger Rückrunde · 4. Spieltag · Auswärtsspie
 END:VEVENT
 BEGIN:VEVENT
 UID:g2996929@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T155445Z
 DTSTART;TZID=Europe/Berlin:20270220T110000
 DTEND;TZID=Europe/Berlin:20270220T130000
 SUMMARY:🏀 Weddinger Wiesel 1 – FREIBEUTER 2010 1
@@ -74,7 +74,7 @@ DESCRIPTION:Mini wu10 Anfänger Rückrunde · 5. Spieltag · Heimspiel
 END:VEVENT
 BEGIN:VEVENT
 UID:g2996942@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T155445Z
 DTSTART;TZID=Europe/Berlin:20270306T110000
 DTEND;TZID=Europe/Berlin:20270306T130000
 SUMMARY:🏀 Weddinger Wiesel 1 – USV Potsdam 1
@@ -83,7 +83,7 @@ DESCRIPTION:Mini wu10 Anfänger Rückrunde · 7. Spieltag · Heimspiel
 END:VEVENT
 BEGIN:VEVENT
 UID:g2996946@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T155445Z
 DTSTART;TZID=Europe/Berlin:20270314T100000
 DTEND;TZID=Europe/Berlin:20270314T120000
 SUMMARY:🏀 SV Empor Berlin 1 – Weddinger Wiesel 1
@@ -93,11 +93,51 @@ DESCRIPTION:Mini wu10 Anfänger Rückrunde · 8. Spieltag · Auswärtsspie
 END:VEVENT
 BEGIN:VEVENT
 UID:g2996953@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T155445Z
 DTSTART;TZID=Europe/Berlin:20270417T090000
 DTEND;TZID=Europe/Berlin:20270417T110000
 SUMMARY:🏀 Weddinger Wiesel 1 – SSV Lok Bernau 1
 LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
 DESCRIPTION:Mini wu10 Anfänger Rückrunde · 9. Spieltag · Heimspiel
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996911@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270116T110000
+DTEND;TZID=Europe/Berlin:20270116T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – BG Zehlendorf 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini wu10 Anfänger Rückr
+ unde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996929@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270220T110000
+DTEND;TZID=Europe/Berlin:20270220T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – FREIBEUTER 2010 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini wu10 Anfänger Rückr
+ unde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996942@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270306T110000
+DTEND;TZID=Europe/Berlin:20270306T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – USV Potsdam 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini wu10 Anfänger Rückr
+ unde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996953@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270417T090000
+DTEND;TZID=Europe/Berlin:20270417T110000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – SSV Lok Bernau 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini wu10 Anfänger Rückr
+ unde)
 END:VEVENT
 END:VCALENDAR

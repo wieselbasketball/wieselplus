@@ -24,4 +24,34 @@ DTSTART:19701025T030000
 RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+UID:k2996862@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270116T090000
+DTEND;TZID=Europe/Berlin:20270116T110000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – ALBA Phorms 4
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini u11 Fortgeschrittene 
+ 3 Rückrunde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996872@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270213T110000
+DTEND;TZID=Europe/Berlin:20270213T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – FREIBEUTER 2010 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini u11 Fortgeschrittene 
+ 3 Rückrunde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996897@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270417T110000
+DTEND;TZID=Europe/Berlin:20270417T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – BBC 90 Köpenick 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini u11 Fortgeschrittene 
+ 3 Rückrunde)
+END:VEVENT
 END:VCALENDAR

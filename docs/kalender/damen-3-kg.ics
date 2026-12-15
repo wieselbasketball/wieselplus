@@ -24,4 +24,40 @@ DTSTART:19701025T030000
 RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+UID:k2962624@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270110T160000
+DTEND;TZID=Europe/Berlin:20270110T180000
+SUMMARY:Kampfgericht: Weddinger Wiesel 3 – BC ASKA 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Bezirksliga A)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2963955@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270123T180000
+DTEND;TZID=Europe/Berlin:20270123T200000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – DBV Charlottenburg 5
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Landesliga A)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2963385@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270314T170000
+DTEND;TZID=Europe/Berlin:20270314T190000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – Basket Dragons Marzahn 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu18 Landesliga B)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2963808@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270403T140000
+DTEND;TZID=Europe/Berlin:20270403T160000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – RSV Eintracht 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Landesliga A)
+END:VEVENT
 END:VCALENDAR

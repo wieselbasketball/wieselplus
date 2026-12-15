@@ -24,4 +24,59 @@ DTSTART:19701025T030000
 RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+UID:k2962043@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270123T160000
+DTEND;TZID=Europe/Berlin:20270123T180000
+SUMMARY:Kampfgericht: Weddinger Wiesel 3 – Friedenauer TSC 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Damen Bezirksliga)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2963859@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270206T140000
+DTEND;TZID=Europe/Berlin:20270206T160000
+SUMMARY:Kampfgericht: Weddinger Wiesel 4 – ALBA Berlin 7
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Kreisliga B)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2860799@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270206T190000
+DTEND;TZID=Europe/Berlin:20270206T210000
+SUMMARY:Kampfgericht: Weddinger Wiesel – BASS BERLIN
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Damen Ost)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2861173@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270313T190000
+DTEND;TZID=Europe/Berlin:20270313T210000
+SUMMARY:Kampfgericht: Weddinger Wiesel – USV Halle Rhinos
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Herren Ost
+ )
+END:VEVENT
+BEGIN:VEVENT
+UID:k2860823@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270320T190000
+DTEND;TZID=Europe/Berlin:20270320T210000
+SUMMARY:Kampfgericht: Weddinger Wiesel – TuS Lichterfelde 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Damen Ost)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2962188@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270403T160000
+DTEND;TZID=Europe/Berlin:20270403T180000
+SUMMARY:Kampfgericht: Weddinger Wiesel 3 – BASS Berlin 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Damen Bezirksliga)
+END:VEVENT
 END:VCALENDAR

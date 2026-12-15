@@ -24,4 +24,41 @@ DTSTART:19701025T030000
 RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+UID:k2963794@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20261219T160000
+DTEND;TZID=Europe/Berlin:20261219T180000
+SUMMARY:Kampfgericht: Weddinger Wiesel 4 – Berliner SV 92 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Kreisliga B)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2860786@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270116T200000
+DTEND;TZID=Europe/Berlin:20270116T220000
+SUMMARY:Kampfgericht: Weddinger Wiesel – Berlin Dreams DBV Charlottenbur
+ g
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Damen Ost)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2963676@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270131T140000
+DTEND;TZID=Europe/Berlin:20270131T160000
+SUMMARY:Kampfgericht: Weddinger Wiesel 4 – SCB Friedrichsfelde 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Kreisliga B)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2964070@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270313T160000
+DTEND;TZID=Europe/Berlin:20270313T180000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – Berliner TSC 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Landesliga A)
+END:VEVENT
 END:VCALENDAR

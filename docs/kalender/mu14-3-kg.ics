@@ -24,4 +24,31 @@ DTSTART:19701025T030000
 RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+UID:k2963824@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270116T150000
+DTEND;TZID=Europe/Berlin:20270116T170000
+SUMMARY:Kampfgericht: Weddinger Wiesel 4 – BG Zehlendorf 5
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Kreisliga B)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2964271@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270213T120000
+DTEND;TZID=Europe/Berlin:20270213T140000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – BG Zehlendorf 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu13 Oberliga)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2966409@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270227T160000
+DTEND;TZID=Europe/Berlin:20270227T180000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – ALBA Berlin 6 (wbl.)
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu14 Landesliga B)
+END:VEVENT
 END:VCALENDAR

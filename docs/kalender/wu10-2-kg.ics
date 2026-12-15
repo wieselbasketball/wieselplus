@@ -24,4 +24,44 @@ DTSTART:19701025T030000
 RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+UID:k2996935@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270109T110000
+DTEND;TZID=Europe/Berlin:20270109T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – BASS Berlin 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini wu10 Anfänger Rückr
+ unde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996948@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270410T110000
+DTEND;TZID=Europe/Berlin:20270410T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – BG Zehlendorf 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini wu10 Anfänger Rückr
+ unde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996918@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270417T090000
+DTEND;TZID=Europe/Berlin:20270417T110000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – SV Empor Berlin 1
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini wu10 Anfänger Rückr
+ unde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996930@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270424T110000
+DTEND;TZID=Europe/Berlin:20270424T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – BG Zehlendorf 2
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini wu10 Anfänger Rückr
+ unde)
+END:VEVENT
 END:VCALENDAR

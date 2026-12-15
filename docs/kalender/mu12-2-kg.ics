@@ -24,4 +24,31 @@ DTSTART:19701025T030000
 RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+UID:k2964748@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270109T090000
+DTEND;TZID=Europe/Berlin:20270109T110000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – Berliner SC 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu12 Bezirksliga A)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2964769@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270123T110000
+DTEND;TZID=Europe/Berlin:20270123T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – DBV Charlottenburg 4
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu12 Bezirksliga A)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2964800@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270227T120000
+DTEND;TZID=Europe/Berlin:20270227T140000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – ALBA Thomas-Mann 8
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu12 Bezirksliga A)
+END:VEVENT
 END:VCALENDAR

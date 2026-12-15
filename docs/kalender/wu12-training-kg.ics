@@ -25,8 +25,44 @@ RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
+UID:k2996359@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270124T100000
+DTEND;TZID=Europe/Berlin:20270124T120000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – DBV Charlottenburg 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu12 Oberliga Rückrunde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996389@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270213T100000
+DTEND;TZID=Europe/Berlin:20270213T120000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – ALBA Berlin 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu12 Oberliga Rückrunde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996371@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270220T120000
+DTEND;TZID=Europe/Berlin:20270220T140000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – CITY Basket Berlin 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu12 Oberliga Rückrunde)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2996376@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270227T100000
+DTEND;TZID=Europe/Berlin:20270227T120000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – BASS Berlin 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu12 Oberliga Rückrunde)
+END:VEVENT
+BEGIN:VEVENT
 UID:owu12-2-1630-PutbusserStrae@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T155445Z
 DTSTART;TZID=Europe/Berlin:20261215T163000
 DTEND;TZID=Europe/Berlin:20261215T174500
 RRULE:FREQ=WEEKLY;BYDAY=TU
@@ -37,7 +73,7 @@ DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
 END:VEVENT
 BEGIN:VEVENT
 UID:owu12-4-1600-Wiesenstrae@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T155445Z
 DTSTART;TZID=Europe/Berlin:20261217T160000
 DTEND;TZID=Europe/Berlin:20261217T173000
 RRULE:FREQ=WEEKLY;BYDAY=TH

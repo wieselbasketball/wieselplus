@@ -1,6 +1,6 @@
 {
- "stand": "2026-12-12T13:45:08.147Z",
- "websiteStand": "2026-12-11T16:22:20",
+ "stand": "2026-12-15T15:54:43.359Z",
+ "websiteStand": "2026-12-15T14:07:08",
  "teams": [
   {
    "teamId": 262378,
@@ -521,7 +521,7 @@
   {
    "teamId": 262389,
    "slug": "mu12-1",
-   "name": "mU12",
+   "name": "mU12-1",
    "kategorie": "Jungen",
    "ligen": [
     "mu12 Oberliga C",
@@ -529,7 +529,7 @@
    ],
    "liga": "Oberliga",
    "quelle": "https://weddinger-wiesel.de/teams/mu12-1/",
-   "trainer": "Lucas, Paul & Jakob",
+   "trainer": "Lucas",
    "trainings": [
     {
      "tag": 1,
