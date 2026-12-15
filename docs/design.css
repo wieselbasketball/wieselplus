@@ -27,6 +27,17 @@ header nav a.on { background:rgba(255,255,255,.06); }
   header nav a .ic { width:28px; height:28px; }
   header nav a.on { color:var(--red); background:#fdecef; border:0; }
   main { padding-bottom:130px; }
+  /* Alles unter der Kopfleiste etwas größer, damit Knöpfe leichter zu treffen sind */
+  main, #dlg > * { zoom:var(--gross, 1.1); }
+  .ich-knopf { padding:4px; } .ich-knopf .ava { width:36px; height:36px; font-size:17px; }
+  a.zurueck { display:inline-flex; align-items:center; min-height:40px; }
+  .ansicht button, .chips .chip, .bar.arten .chip, .btn, select { min-height:40px; }
+  /* Tabellen passen in die Breite: Namen und Spaltenköpfe brechen um statt seitlich zu scrollen */
+  main table th, main table td { padding:9px 6px; }
+  main table th:first-child, main table td:first-child { padding-left:10px; }
+  main table th { letter-spacing:.2px; }
+  main td.mit, main table.qt td, main table.qt th, main .kabz { white-space:normal; overflow-wrap:anywhere; }
+  main td.mit .pb { display:none; }
   .ich-knopf #wer { display:none; }
   .ich-knopf { padding:3px; }
 }
