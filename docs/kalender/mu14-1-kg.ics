@@ -24,4 +24,58 @@ DTSTART:19701025T030000
 RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+UID:k2963645@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20261219T100000
+DTEND;TZID=Europe/Berlin:20261219T120000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – Berlin Baskets 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu14 Bezirksliga A)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2995473@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270109T130000
+DTEND;TZID=Europe/Berlin:20270109T150000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – SSV Lok Bernau 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu14 Oberliga 2)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2995877@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270122T183000
+DTEND;TZID=Europe/Berlin:20270122T203000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – BG Zehlendorf 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu16 Oberliga 2)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2972267@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270124T120000
+DTEND;TZID=Europe/Berlin:20270124T140000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – ALBA Berlin 4
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu16 Landesliga C)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2995347@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270124T140000
+DTEND;TZID=Europe/Berlin:20270124T160000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – Berlin Tiger 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu14 Oberliga 1)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2965479@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270221T120000
+DTEND;TZID=Europe/Berlin:20270221T140000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – VfB Hermsdorf 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu13 Bezirksliga)
+END:VEVENT
 END:VCALENDAR

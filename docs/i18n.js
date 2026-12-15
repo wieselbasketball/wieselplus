@@ -324,7 +324,7 @@ const W = {
   '– wählen –': '– choose –', 'Strafe': 'Fine',
   // Standardzusage und MVP-Abstimmung
   'Saisonstart, Zusagen & Fristen': 'Season start, replies & deadlines', 'Saisonstart, Zusagen &amp; Fristen': 'Season start, replies & deadlines', 'Saisonstart': 'Season start',
-  'Ab diesem Tag zählen Anwesenheitsquote, Statistik „ganze Saison“, Abzeichen, Serien, Preise und der Trend im Kader. Ohne eigene Einstellung gilt der 18.08.': 'From this day on, attendance rate, “whole season” statistics, badges, streaks, prizes and the squad trend are counted. Without your own setting, 18 Aug applies.',
+  'Ab diesem Tag zählen Anwesenheitsquote, Statistik „ganze Saison“, Abzeichen, Serien, Preise und der Trend im Kader. Jedes Jahr am selben Tag beginnt automatisch die nächste Saison. Ohne eigene Einstellung gilt der 18.08. Eine Änderung gilt für die laufende und alle folgenden Saisons, abgeschlossene Saisons im Profil bleiben, wie sie waren.': 'From this day on, attendance rate, “whole season” statistics, badges, streaks, prizes and the squad trend are counted. Every year on the same day the next season starts automatically. Without your own setting, 18 Aug applies. A change applies to the current and all following seasons; completed seasons in profiles stay as they were.',
   'Zusagen & Fristen': 'Replies & deadlines', 'Zusagen &amp; Fristen': 'Replies & deadlines', 'Standardzusage fürs Training:': 'Default yes for practice:', 'Trainings gelten als zugesagt, bis jemand absagt': 'practices count as yes until someone declines',
   'automatisch zugesagt – sag ab, wenn du nicht kannst': 'automatically yes – decline if you can’t make it', 'Automatisch zugesagt (Standardzusage im Team). Sag ab, wenn du nicht kannst.': 'Automatically yes (team default). Decline if you can’t make it.',
   '· automatisch': '· automatic', 'Standard (Zusage)': 'Default (yes)', 'Standardzusage: Trainings ohne Antwort zählen als Zusage.': 'Default yes: practices without a reply count as yes.',
@@ -354,9 +354,24 @@ const W = {
   '· Trainer': '· Coach', '· Co-Trainer': '· Assistant coach', '· Betreuer': '· Team manager',
   'Coach im Homeoffice': 'Coach working from home', 'Interimstrainer': 'Interim coach',
   'öfter beim Training als Trainer (Saison)': 'at practice more often than coaches (season)', 'öfter beim Training als alle Trainer (Saison)': 'at practice more often than all coaches (season)',
+  // Profil über alle Teams und Saisons
+  'Alle Teams & Saisons': 'All teams & seasons', 'deine Trainings, Spiele, MVPs und Abzeichen in allen Teams und Saisons': 'your practices, games, MVPs and badges across all teams and seasons',
+  'Im Kader bearbeiten': 'Edit in squad', 'Mein Profil bearbeiten': 'Edit my profile', 'Noch keine Zahlen.': 'No numbers yet.', 'Profil': 'Profile',
+  'Andere sehen in deinem Profil dieselben Zahlen (Stand der letzten Nacht für Teams außerhalb ihres eigenen).': 'Others see the same numbers in your profile (as of last night for teams other than their own).',
+  'Gezählt werden Zusagen zu vergangenen Terminen. Eine Saison läuft vom Saisonstart des Teams bis zum Tag vor demselben Datum im nächsten Jahr.': 'Counts yes replies to past events. A season runs from the team’s season start to the day before the same date next year.',
+  'Wird geladen …': 'Loading …', 'Quote': 'Rate', 'MVP': 'MVP', 'Du bist noch in keinem Team im Kader eingetragen.': 'You are not in any squad yet.',
+  'Das Profilbild stellst du in einem deiner Teams ein (Menü → Mein Profil), es gilt dann überall.': 'Set your profile picture in one of your teams (Menu → My profile); it then applies everywhere.',
+  'Das Bild gilt in allen deinen Teams und ist nur dort zu sehen. Es wird verkleinert gespeichert.': 'The picture applies in all your teams and is only visible there. It is stored downsized.',
+  'Name, Position, Geburtstag und Profilbild gelten in allen deinen Teams. Vom Geburtstag speichern wir nur Tag und Monat.': 'Name, position, birthday and profile picture apply in all your teams. We only store day and month of your birthday.',
   'in der Saison öfter beim Training als ein Trainer': 'at practice more often than a coach this season', 'in der Saison öfter beim Training als alle Trainer': 'at practice more often than all coaches this season',
 };
 const MUSTER = [
+  [/^Saison (\d{4}(?:\/\d{2})?)( · läuft)?$/, (m, j, l) => `Season ${j}${l ? ' · ongoing' : ''}`],
+  [/^Gesamt über (dein Team|1 Team|(?:deine )?(\d+) Teams) und (eine Saison|(\d+) Saisons)\.$/, (m, t, nt, sa, ns) => `Total across ${nt ? `${t.startsWith('deine') ? 'your ' : ''}${nt} teams` : t === '1 Team' ? '1 team' : 'your team'} and ${ns ? `${ns} seasons` : 'one season'}.`],
+  [/^Name, Position, Geburtstag und Profilbild gelten in allen deinen Teams, Trikotnummer und Banner nur in (.+)\. Vom Geburtstag speichern wir nur Tag und Monat\.$/, 'Name, position, birthday and profile picture apply in all your teams, jersey number and banner only in $1. We only store day and month of your birthday.'],
+  [/^ab (\w{2,3}, [\d./]+)$/, 'from $1'],
+  [/^Konnte nicht geladen werden \((.+)\)\.$/, 'Could not be loaded ($1).'],
+  [/^(🏀 \d+ (?:von|Trainings).*)$/, (m, t) => t.replace(/ von (\d+) Trainings/, ' of $1 practices').replace(/^🏀 (\d+) Trainings/, '🏀 $1 practices').replace(/(\d+) Spiele/, '$1 games').replace(/(\d+)× MVP/, '$1× MVP').replace(/(\d+) Aufgaben/, '$1 tasks').replace(/(\d+) in Folge \(Rekord\)/, '$1 in a row (record)')],
   [/^(\d+) von (\d+) Trainings der letzten 4 Wochen zugesagt(?:, davor (\d+) %)?$/, (m, a, b, c) => `${a} of ${b} practices in the last 4 weeks${c != null ? `, before ${c} %` : ''}`],
   [/^für (\d+) (Trainings in Folge|Trainings zugesagt)$/, (m, n, r) => `for ${n} ${r === 'Trainings in Folge' ? 'practices in a row' : 'practices'}`],
   [/^· (.+) Gutschrift in die Kasse$/, '· $1 credit to the team fund'],

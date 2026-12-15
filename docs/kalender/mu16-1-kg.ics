@@ -26,7 +26,7 @@ END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:k2963534@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T155445Z
 DTSTART;TZID=Europe/Berlin:20261212T120000
 DTEND;TZID=Europe/Berlin:20261212T140000
 SUMMARY:Kampfgericht: Weddinger Wiesel 2 – ALBA Berlin 4
@@ -35,11 +35,29 @@ DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu14 Bezirksliga A)
 END:VEVENT
 BEGIN:VEVENT
 UID:k2964614@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T155445Z
 DTSTART;TZID=Europe/Berlin:20261212T160000
 DTEND;TZID=Europe/Berlin:20261212T180000
 SUMMARY:Kampfgericht: Weddinger Wiesel 3 – BC ASKA 1
 LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
 DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu14 Bezirksliga B)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2963410@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270109T190000
+DTEND;TZID=Europe/Berlin:20270109T210000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – DBV Charlottenburg 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu18 Landesliga B)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2995335@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270120T174500
+DTEND;TZID=Europe/Berlin:20270120T194500
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – ALBA Berlin 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu14 Oberliga 1)
 END:VEVENT
 END:VCALENDAR

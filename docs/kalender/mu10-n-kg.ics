@@ -24,4 +24,31 @@ DTSTART:19701025T030000
 RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
+BEGIN:VEVENT
+UID:k2968324@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270109T110000
+DTEND;TZID=Europe/Berlin:20270109T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – BBC 90 Köpenick 2
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini u10 Neulinge)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2968338@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270123T090000
+DTEND;TZID=Europe/Berlin:20270123T110000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – DBV Charlottenburg 4
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini u10 Neulinge)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2968346@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270213T110000
+DTEND;TZID=Europe/Berlin:20270213T130000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – CITY Basket Berlin 2 (wbl.)
+LOCATION:Putbusser Straße\, Putbusser Straße 1\, 13355 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Mini u10 Neulinge)
+END:VEVENT
 END:VCALENDAR

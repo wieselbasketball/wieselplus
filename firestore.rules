@@ -234,6 +234,12 @@ service cloud.firestore {
           && (!('url' in request.resource.data) || (request.resource.data.url is string
               && request.resource.data.url.matches('https://[a-z0-9-]+[.]googleusercontent[.]com/.*')));
       }
+      // Profil über Saisons und Teams (Zahlen je Saison aus allen Teams der Person, ohne E-Mail-Adressen):
+      // schreibt nur die Cloud Function profilZeitplan (Dienstkonto); lesen darf jeder im Team
+      match /profile/{mid} {
+        allow read: if darfSehen(t);
+        allow write: if false;
+      }
       // Einladungslinks verwalten nur Trainer
       match /einladungen/{code} {
         allow read, write: if trainer(t);

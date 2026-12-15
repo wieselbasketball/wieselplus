@@ -26,12 +26,67 @@ END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:k2861109@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T174445Z
 DTSTART;TZID=Europe/Berlin:20261212T190000
 DTEND;TZID=Europe/Berlin:20261212T210000
 SUMMARY:Kampfgericht: Weddinger Wiesel – DBV Charlottenburg 2
 LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
 DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Herren Ost
  )
+END:VEVENT
+BEGIN:VEVENT
+UID:k2995491@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20261220T160000
+DTEND;TZID=Europe/Berlin:20261220T180000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – TuS Lichterfelde 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu14 Oberliga 2)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2963167@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270117T160000
+DTEND;TZID=Europe/Berlin:20270117T180000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – Friedenauer TSC 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu16 Landesliga)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2962682@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270124T160000
+DTEND;TZID=Europe/Berlin:20270124T180000
+SUMMARY:Kampfgericht: Weddinger Wiesel 3 – DBV Charlottenburg 7
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Bezirksliga A)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2963984@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270410T160000
+DTEND;TZID=Europe/Berlin:20270410T180000
+SUMMARY:ABGESAGT: Kampfgericht: Weddinger Wiesel 4 – TSV Rudow 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Kreisliga B)
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+UID:k2962644@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270412T203000
+DTEND;TZID=Europe/Berlin:20270412T223000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – Vgg. Adler 1912 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Damen Oberliga)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2964119@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270417T160000
+DTEND;TZID=Europe/Berlin:20270417T180000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – Basket Dragons Marzahn 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Landesliga A)
 END:VEVENT
 END:VCALENDAR

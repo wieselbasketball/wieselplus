@@ -26,11 +26,39 @@ END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:k2995861@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T155445Z
 DTSTART;TZID=Europe/Berlin:20261212T100000
 DTEND;TZID=Europe/Berlin:20261212T120000
 SUMMARY:Kampfgericht: Weddinger Wiesel 1 – ALBA Berlin 2
 LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
 DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu16 Oberliga 2)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2995341@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20261219T120000
+DTEND;TZID=Europe/Berlin:20261219T140000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – BG Zehlendorf 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu14 Oberliga 1)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2967980@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270213T160000
+DTEND;TZID=Europe/Berlin:20270213T180000
+SUMMARY:ABGESAGT: Kampfgericht: Weddinger Wiesel 3 – ALBA Friedensburg 7
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu16 Bezirksliga C)
+STATUS:CANCELLED
+END:VEVENT
+BEGIN:VEVENT
+UID:k2967920@wieselplus
+DTSTAMP:20261215T155445Z
+DTSTART;TZID=Europe/Berlin:20270307T120000
+DTEND;TZID=Europe/Berlin:20270307T140000
+SUMMARY:Kampfgericht: Weddinger Wiesel 3 – Berlin Tiger 5
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu16 Bezirksliga C)
 END:VEVENT
 END:VCALENDAR

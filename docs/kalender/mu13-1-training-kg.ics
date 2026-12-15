@@ -25,8 +25,53 @@ RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
+UID:k2964196@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20261219T140000
+DTEND;TZID=Europe/Berlin:20261219T160000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – SSV Lok Bernau 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu13 Oberliga)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2964657@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270213T140000
+DTEND;TZID=Europe/Berlin:20270213T160000
+SUMMARY:Kampfgericht: Weddinger Wiesel 3 – Pfeffersport 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu14 Bezirksliga B)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2964241@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270306T120000
+DTEND;TZID=Europe/Berlin:20270306T140000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – VfB Hermsdorf 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu13 Oberliga)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2964305@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270313T100000
+DTEND;TZID=Europe/Berlin:20270313T120000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – RedHawks Potsdam 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu13 Oberliga)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2964103@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270418T120000
+DTEND;TZID=Europe/Berlin:20270418T140000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – Rostock Seawolves 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu13 Oberliga)
+END:VEVENT
+BEGIN:VEVENT
 UID:omu13-1-1-1730-PutbusserStrae@wieselplus
-DTSTAMP:20261215T061933Z
+DTSTAMP:20261215T174445Z
 DTSTART;TZID=Europe/Berlin:20261221T173000
 DTEND;TZID=Europe/Berlin:20261221T190000
 RRULE:FREQ=WEEKLY;BYDAY=MO

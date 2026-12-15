@@ -25,8 +25,64 @@ RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
 END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
+UID:k2962490@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20261220T180000
+DTEND;TZID=Europe/Berlin:20261220T200000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – TuS Neukölln 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Damen Oberliga)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2861127@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270116T173000
+DTEND;TZID=Europe/Berlin:20270116T193000
+SUMMARY:Kampfgericht: Weddinger Wiesel – Rostock Seawolves 3
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Herren Ost
+ )
+END:VEVENT
+BEGIN:VEVENT
+UID:k2962337@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270207T160000
+DTEND;TZID=Europe/Berlin:20270207T180000
+SUMMARY:Kampfgericht: Weddinger Wiesel 3 – Pfeffersport 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Bezirksliga A)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2861152@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270220T200000
+DTEND;TZID=Europe/Berlin:20270220T220000
+SUMMARY:Kampfgericht: Weddinger Wiesel – RedHawks Potsdam
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Herren Ost
+ )
+END:VEVENT
+BEGIN:VEVENT
+UID:k2963917@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270307T180000
+DTEND;TZID=Europe/Berlin:20270307T200000
+SUMMARY:Kampfgericht: Weddinger Wiesel 4 – BC ASKA 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Kreisliga B)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2963732@wieselplus
+DTSTAMP:20261215T174445Z
+DTSTART;TZID=Europe/Berlin:20270320T160000
+DTEND;TZID=Europe/Berlin:20270320T180000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – Neukölln Minotaurs 1
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Landesliga A)
+END:VEVENT
+BEGIN:VEVENT
 UID:odamen-1-2-2000-Schulstrae@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T174445Z
 DTSTART;TZID=Europe/Berlin:20261215T200000
 DTEND;TZID=Europe/Berlin:20261215T214500
 RRULE:FREQ=WEEKLY;BYDAY=TU
@@ -37,7 +93,7 @@ DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
 END:VEVENT
 BEGIN:VEVENT
 UID:odamen-1-4-2030-Wiesenstrae@wieselplus
-DTSTAMP:20261214T164757Z
+DTSTAMP:20261215T174445Z
 DTSTART;TZID=Europe/Berlin:20261217T203000
 DTEND;TZID=Europe/Berlin:20261217T220000
 RRULE:FREQ=WEEKLY;BYDAY=TH

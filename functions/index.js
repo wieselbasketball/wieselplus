@@ -13,6 +13,7 @@
 // Wer was darf, regelt firestore.rules (nur Trainer, nur Adressen im eigenen Kader, 1× pro Tag, 5× je Adresse).
 // Rollen-Mails höchstens 1× pro Tag und Rolle je Person (intern/rollenmail-…, für die App nicht lesbar).
 // pushZeitplan   – alle 10 Minuten: alle Push-Nachrichten (Erinnerungen, MVP, zu wenige Zusagen …), Logik in push.mjs
+// profilZeitplan – jede Nacht 04:30: Profile über Saisons und Teams (profil.mjs, Rechnung in docs/profil.js)
 // pushTeam…      – sofort, wenn sich im Team etwas tut (Ausfall, Antwort, Aufgabe): derselbe Lauf nur für dieses Team.
 //                  push.mjs merkt sich in intern/pushlog-{team}, was raus ist; laufen zwei Durchgänge gleichzeitig, schickt nur einer.
 import { onDocumentWritten, onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
@@ -223,9 +224,9 @@ export const kontomail = onCall({ ...OPT, maxInstances: 5 }, async req => {
 // push.mjs (Repo-Wurzel) wird beim Deploy nach functions/push/ kopiert (push-kopieren.mjs, predeploy in firebase.json)
 // und hier als eigener Prozess gestartet: so gelten Datum/Uhrzeit wie in der App (Europe/Berlin) und jeder Lauf startet frisch.
 const PUSH_OPT = { region: 'europe-west3', maxInstances: 3, memory: '512MiB', timeoutSeconds: 120 };
-function pushLauf(nurTeam = '') {
+function pushLauf(nurTeam = '', skript = 'push.mjs') {
   return new Promise((ok, fehler) => {
-    const p = spawn(process.execPath, [fileURLToPath(new URL('./push/push.mjs', import.meta.url))], {
+    const p = spawn(process.execPath, [fileURLToPath(new URL(`./push/${skript}`, import.meta.url))], {
       env: { ...process.env, IN_FUNCTION: '1', TZ: 'Europe/Berlin', BASIS_URL: BASIS.value(), NUR_TEAM: nurTeam, TROCKEN: process.env.PUSH_TROCKEN || '' },
     });
     let aus = '';
@@ -233,11 +234,13 @@ function pushLauf(nurTeam = '') {
     p.on('error', fehler);
     p.on('close', code => {
       const t = ohneAdressen(aus.trim()).replace(/\(node:\d+\) MetadataLookupWarning[^\n]*\n?/g, '');
-      if (t) logger.info(`Push${nurTeam ? ' Team ' + nurTeam : ''}: ${t.slice(-3000)}`);
-      code ? fehler(new Error(`push.mjs Exit ${code}`)) : ok();
+      if (t) logger.info(`${skript === 'push.mjs' ? 'Push' : skript}${nurTeam ? ' Team ' + nurTeam : ''}: ${t.slice(-3000)}`);
+      code ? fehler(new Error(`${skript} Exit ${code}`)) : ok();
     });
   });
 }
+// Profile über Saisons und Teams (teams/{t}/profile/{mid}), einmal pro Nacht neu gerechnet (profil.mjs)
+export const profilZeitplan = onSchedule({ ...PUSH_OPT, timeoutSeconds: 300, schedule: 'every day 04:30', timeZone: 'Europe/Berlin', maxInstances: 1 }, () => pushLauf('', 'profil.mjs'));
 export const pushZeitplan = onSchedule({ ...PUSH_OPT, schedule: 'every 10 minutes', timeZone: 'Europe/Berlin', maxInstances: 1 }, () => pushLauf());
 // Nur bei Änderungen, aus denen eine Nachricht werden kann; sonst kein Lauf (spart Lesezugriffe)
 const anders = (vor, nach, felder) => felder.some(f => JSON.stringify(vor?.[f] ?? null) !== JSON.stringify(nach?.[f] ?? null));
