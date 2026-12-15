@@ -1432,9 +1432,11 @@ async function saveDoc(patch) {
   await setDoc(doc(fb.db, 'teams', TEAM), patch, { merge: true });
 }
 async function saveAnt(evId, mId, patch) {
-  const { setDoc, serverTimestamp } = fb.fs;
+  const { serverTimestamp } = fb.fs;
+  // geaendert = Zeitpunkt der letzten Statusänderung: nur den Kommentar ändern zählt nicht (sonst Push an Trainer)
+  const neuerStatus = 'status' in patch && patch.status !== (antRoh(S, evId, mId)?.status ?? null);
   antMerken(S, evId, mId, patch);
-  await antSchreiben(S, TEAM, evId, mId, { ...patch, geaendert: serverTimestamp() });
+  await antSchreiben(S, TEAM, evId, mId, neuerStatus ? { ...patch, geaendert: serverTimestamp() } : patch);
 }
 const fehler = e => { console.error(e); toast('Nicht gespeichert', true); alert('Speichern fehlgeschlagen: ' + (e.code || e.message)); };
 
