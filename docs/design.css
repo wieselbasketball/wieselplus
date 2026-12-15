@@ -308,12 +308,12 @@ dialog .kpi { background:#f6f6f8; }
 @media (max-width:440px) { table.stat th, table.stat td { padding:9px 5px; } table.stat td.mit { padding-left:8px; } table.stat .meter { min-width:28px; } table.stat .pz { font-size:13px; white-space:nowrap; } }
 @media (max-width:359px) { table.stat .meter { display:none; } table.stat td.mit { white-space:normal; overflow-wrap:anywhere; } }
 /* Trainer und Betreuer getrennt von den Spielern (Terminkarte, Statistik) */
-.cnt .stabp { background:#e0e7ff; color:#3730a3; margin-left:4px; }
+.cnt .stabp { background:#e0e7ff; color:#3730a3; }
 table.stat tr.trenn th { text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding-top:14px; background:none; }
 .grp.stab h3 { color:#3730a3; }
 /* Gastspieler (nur für einen Termin, zählen nicht mit) */
 .ev .cnt { flex-wrap:wrap; }
-.cnt .gastp { background:#fef3c7; color:#92400e; margin-left:4px; }
+.cnt .gastp { background:#fef3c7; color:#92400e; }
 .grp.gast h3 { color:#92400e; }
 .grp.gast .gav { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; background:#fef3c7; color:#92400e; font-weight:700; font-size:13px; margin-right:8px; flex:none; }
 .f.gastf { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px; }
