@@ -225,7 +225,8 @@ service cloud.firestore {
         allow read: if darfSehen(t);
         allow delete: if trainer(t) || (hat(t) && mid == meinMid(t));
         allow create, update: if (trainer(t) || (hat(t) && mid == meinMid(t)))
-          && request.resource.data.keys().hasOnly(['name', 'nr', 'pos', 'geb', 'bannerAbz'])
+          && request.resource.data.keys().hasOnly(['name', 'nr', 'pos', 'geb', 'bannerAbz', 'ohneLevel'])
+          && (!('ohneLevel' in request.resource.data) || request.resource.data.ohneLevel is bool)
           && (!('pos' in request.resource.data) || request.resource.data.pos in ['', 'PG', 'SG', 'SF', 'PF', 'C'])
           && (!('geb' in request.resource.data) || (request.resource.data.geb is string && request.resource.data.geb.matches('^([0-9]{2}-[0-9]{2})?$')))
           && (!('bannerAbz' in request.resource.data) || (request.resource.data.bannerAbz is string && request.resource.data.bannerAbz.size() <= 40))

@@ -365,3 +365,35 @@ input[type=date], input[type=time] { min-width:0; max-width:100%; box-sizing:bor
 .kteam .kt > .hint:last-child { margin-left:auto; }
 .kteam .kw { margin-top:4px; font-size:14px; }
 @media (max-width:359px) { main table td.mit { overflow-wrap:anywhere; } }
+/* Gamification über Saisons (karriere.js) */
+.lvl { display:flex; gap:12px; align-items:center; background:linear-gradient(135deg,#1a1a1a,#3a0d14); color:#fff; border-radius:14px; padding:12px 14px; margin:4px 0 10px; }
+.lvl-n { width:62px; height:62px; border-radius:50%; background:var(--red,#d20a2e); display:flex; flex-direction:column; align-items:center; justify-content:center; flex:none; box-shadow:0 0 0 3px rgba(255,255,255,.2); }
+.lvl-n span { font-size:10px; text-transform:uppercase; letter-spacing:1px; opacity:.85; }
+.lvl-n b { font-family:'Barlow Condensed',sans-serif; font-size:28px; line-height:1; }
+.lvl-r { flex:1; min-width:0; }
+.lvl-r > b { font-size:17px; }
+.lvl .hint { color:#ddd; font-size:13px; }
+.meter.lvm { background:rgba(255,255,255,.2); margin:6px 0 4px; }
+.meter.lvm i { background:#fbbf24; }
+.msn { display:grid; gap:6px; }
+.ms { display:flex; gap:10px; align-items:center; border:1px solid #e6e6ea; border-radius:12px; padding:8px 12px; }
+.ms > div { flex:1; } .ms .meter { margin:4px 0 2px; }
+.msi { font-size:24px; }
+.mse { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px; }
+.mse .chip { background:#fff7ed; border:1px solid #fed7aa; border-radius:999px; padding:4px 10px; font-size:13px; font-weight:600; }
+.abz.treue, .abz.samml { margin-bottom:6px; }
+.abz.samml .ab { position:relative; }
+.abz.samml .ab em { position:absolute; top:6px; right:8px; font-style:normal; font-weight:800; font-size:13px; color:#fff; background:#ea580c; border-radius:999px; padding:1px 7px; }
+.rek .rki { font-size:24px; width:34px; }
+.rek .rkw { text-align:right; display:flex; flex-direction:column; }
+.rek .mit { font-weight:700; }
+.abz.samml .ab b { overflow-wrap:anywhere; hyphens:auto; }
+.meter.lvm.zu i { background:#9ca3af; }
+.ms b + .hint { font-size:13px; }
+.hlk { display:flex; gap:12px; align-items:center; background:linear-gradient(135deg,#fff7ed,#fde68a); border-radius:var(--r); box-shadow:var(--shadow); padding:12px 14px; margin-bottom:10px; }
+.hlk .hlc { font-size:34px; }
+.erfolg .serie .hint { display:block; margin-top:4px; font-size:13px; }
+.konfetti { position:fixed; inset:0; pointer-events:none; z-index:9999; overflow:hidden; }
+.konfetti i { position:absolute; top:-12px; width:8px; height:14px; border-radius:2px; animation:konf 2.6s cubic-bezier(.2,.6,.4,1) forwards; }
+@keyframes konf { to { transform:translate(var(--dx), 105vh) rotate(var(--r)); } }
+.mse .chip { display:inline-block; line-height:1.35; }

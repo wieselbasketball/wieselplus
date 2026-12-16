@@ -384,7 +384,44 @@ const W = {
   'in der Saison öfter beim Training als ein Trainer': 'at practice more often than a coach this season', 'in der Saison öfter beim Training als alle Trainer': 'at practice more often than all coaches this season',
 };
 const WT_EN = { sonntags: 'Sundays', montags: 'Mondays', dienstags: 'Tuesdays', mittwochs: 'Wednesdays', donnerstags: 'Thursdays', freitags: 'Fridays', samstags: 'Saturdays' };
+// Level & Meilensteine (docs/karriere.js, Team-Option)
+Object.assign(W, {
+  'Level': 'Level', 'Nächste Meilensteine': 'Next milestones', 'Rekorde aller Zeiten': 'All-time records', 'Level & Meilensteine': 'Levels & milestones',
+  'Ballholer': 'Ball boy', 'Bankwärmer': 'Bench warmer', 'Hütchenaufsteller': 'Cone setter', 'Airball-Spezialist': 'Airball specialist', 'Korbleger-Lehrling': 'Layup apprentice',
+  'Brettschuss-Experte': 'Bank shot expert', 'Rebound-Staubsauger': 'Rebound vacuum', 'Dreierwerfer mit Gottvertrauen': 'Three-point optimist', 'Sechster Mann': 'Sixth man',
+  'Pick-and-Roll-Profi': 'Pick-and-roll pro', 'Kabinen-DJ': 'Locker room DJ', 'Hat einen Hallenschlüssel': 'Has a gym key', 'Stammspieler': 'Regular starter', 'Crunchtime-Kandidat': 'Crunch-time candidate',
+  'Kapitän der Herzen': "People's captain", 'Wieselflink': 'Quick as a weasel', 'Teil der Hallenausstattung': 'Part of the gym equipment', 'Ehrenmitglied der Umkleide': 'Honorary locker room member',
+  'Lebende Vereinschronik': 'Living club history', 'Wiesel-Legende': 'Weasel legend',
+  'Muskelkater überlebt': 'Survived the soreness', 'Hallenluft-Junkie': 'Gym air junkie', 'Kennt den Hausmeister beim Vornamen': 'On first-name terms with the caretaker', 'Fester Platz in der Kabine': 'Own spot in the locker room',
+  'Schuhe durchgelaufen': 'Wore out the shoes', 'Der Hallenboden kennt deinen Abdruck': 'The floor knows your footprint', 'Käme auch bei Stromausfall': 'Would come during a blackout',
+  'Die Halle sollte nach dir heißen': 'The gym should be named after you', 'Wohnt quasi in der Halle': 'Basically lives in the gym', 'Gehört zum Inventar': 'Part of the inventory',
+  'Matchday-Gefühl': 'Matchday feeling', 'Das Trikot riecht nach Arbeit': 'The jersey smells like work', 'Auswärtsfahrt-Veteran': 'Road trip veteran', 'Der Schiri grüßt dich schon': 'The referee says hi',
+  'Mehr Spiele als der Hallenwart': 'More games than the caretaker', 'Lebende Statistik': 'Living box score', 'Hat jede Halle Berlins gesehen': "Has seen every gym in Berlin",
+  'Kampfgericht-Azubi': 'Table official trainee', 'Uhr-Drücker': 'Clock operator', 'Shotclock-Flüsterer': 'Shot clock whisperer', 'Trikotwasch-Held': 'Jersey laundry hero', 'Ehrenamt in Person': 'Volunteer in person',
+  'Einmal Held': 'Hero once', 'Abo auf die Krone': 'Subscribed to the crown', 'Das Team ruft nach dir': 'The team calls your name', 'MVP in Serie': 'Serial MVP',
+  'Hat den Trainer überlebt': 'Outlasted the coach', 'Kennt noch die alte Halle': 'Remembers the old gym', 'Gehört ins Vereinswappen': 'Belongs in the club crest',
+  'Längste Trainingsserie': 'Longest practice streak', 'Meiste Trainings in einer Saison': 'Most practices in a season', 'Beste Trainingsquote einer Saison': 'Best practice rate in a season',
+  'Meiste Trainings aller Zeiten': 'Most practices of all time', 'Meiste Spiele aller Zeiten': 'Most games of all time', 'Meiste MVP-Titel': 'Most MVP titles', 'Meiste Dienste aller Zeiten': 'Most duties of all time',
+  'Hallen-Legende · meiste Trainings der letzten 90 Tage': 'Gym legend · most practices in the last 90 days', 'Hallen-Legende: meiste Trainings der letzten 90 Tage': 'Gym legend: most practices in the last 90 days',
+  'Level & Meilensteine in diesem Team zeigen': 'Show levels & milestones in this team', 'Serienschutz: Absage mit Grund bis 24 Std. vorher bricht die Serie nicht (2× pro Saison)': 'Streak shield: a “no” with a reason at least 24 h ahead does not break the streak (2× per season)',
+  'Level mit Punkten, Meilensteine (100. Training …), Treue-Stufen, Abzeichen-Sammlung, Rekorde aller Zeiten und die Hallen-Legende 👑. Alles wird aus Zusagen, Spielen, Diensten und MVP-Titeln berechnet; Ausschalten löscht nichts.': 'Levels with points, milestones (100th practice …), loyalty tiers, badge collection, all-time records and the gym legend 👑. Everything is calculated from replies, games, duties and MVP titles; turning it off deletes nothing.',
+  'Mein Level und meine Meilensteine ausblenden (für mich und für andere)': 'Hide my level and milestones (for me and for others)',
+});
 const MUSTER = [
+  // Level & Meilensteine
+  [/^(\d+)\. (Training|Spiel|Dienst|MVP-Titel)$/, (m, n, w) => `${n}${n.endsWith('1') && n !== '11' ? 'st' : n.endsWith('2') && n !== '12' ? 'nd' : n.endsWith('3') && n !== '13' ? 'rd' : 'th'} ${{ Training: 'practice', Spiel: 'game', Dienst: 'duty', 'MVP-Titel': 'MVP title' }[w]}`],
+  [/^· (\d+)\. (Training|Spiel|Dienst|MVP-Titel)$/, (m, n, w) => '· ' + tr(`${n}. ${w}`)],
+  [/^(\d+)\. (Training|Spiel|Dienst|MVP-Titel) · (\d{4}(?:\/\d{2})?)$/, (m, n, w, s) => `${tr(`${n}. ${w}`)} · ${s}`],
+  [/^Treue · (\d+) (Saison|Saisons) dabei(?: seit (.+))?$/, (m, n, x, s) => `Loyalty · ${n} season${n === '1' ? '' : 's'} in the club${s ? ` since ${s}` : ''}`],
+  [/^(Meilenstein|Treue) · (.+)$/, (m, a, x) => `${a === 'Meilenstein' ? 'Milestone' : 'Loyalty'} · ${/Saisons dabei/.test(x) ? x.replace(/(\d+) Saisons dabei/, '$1 seasons in the club') : tr(x)}`],
+  [/^([\d.]+) XP · noch ([\d.]+) bis Level (\d+)(.*)$/, (m, a, b, n, r) => `${a.replace(/\./g, ',')} XP · ${b.replace(/\./g, ',')} to level ${n}${r.replace(' · dafür auch nötig: ', ' · also needed: ').replace(/(\d+) Dienste\b/, '$1 duties').replace(/(\d+) MVP-Titel/, '$1 MVP titles').replace(/(\d+) Saisons dabei/, '$1 seasons in the club')}`],
+  [/^🔒 Level (\d+) erst mit (\d+) (Diensten|MVP-Titeln|Saisons im Verein) · noch (\d+)$/, (m, n, k, w, f) => `🔒 Level ${n} needs ${k} ${{ Diensten: 'duties', 'MVP-Titeln': 'MVP titles', 'Saisons im Verein': 'seasons in the club' }[w]} · ${f} to go`],
+  [/^noch (\d+)$/, '$1 to go'], [/^(\d+) Saisons$/, '$1 seasons'], [/^erreicht (.+)$/, 'reached $1'], [/^\+ (\d+) weitere$/, '+ $1 more'],
+  [/^Abzeichen-Sammlung · (\d+) verschiedene$/, 'Badge collection · $1 different'], [/^(\d+) in Folge$/, '$1 in a row'],
+  [/^· (\d+) von (\d+)$/, '· $1 of $2'], [/^Verfolger: (.+) mit (\d+) – der Titel wandert weiter$/, 'Runner-up: $1 with $2 – the title moves on'],
+  [/^🛡️ Serienschutz: noch (\d+) von (\d+) in dieser Saison – eine Absage mit Grund bis 24 Std\. vorher bricht die Serie nicht$/, '🛡️ Streak shield: $1 of $2 left this season – a “no” with a reason at least 24 h ahead does not break the streak'],
+  [/^Name, Position, Geburtstag, Profilbild und Level-Einstellung gelten in allen deinen Teams(?:, Trikotnummer und Banner nur in (.+))?\. Vom Geburtstag speichern wir nur Tag und Monat\.$/, (m, t) => `Name, position, birthday, profile picture and level setting apply in all your teams${t ? `, jersey number and banner only in ${t}` : ''}. We only store day and month of your birthday.`],
+  [/^(.+) \+(\d+)$/, (m, t, n) => W[t] ? `${W[t]} +${n}` : m],
   // dauerhafte Absage nach Wochentag (Zeitraum-Dialog)
   [/^nur (Sonntag|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag) \((.+)\)$/, (m, t, z) => `${W[t]} only (${z})`],
   [/^Trainings (sonntags|montags|dienstags|mittwochs|donnerstags|freitags|samstags)$/, (m, t) => `Practices on ${WT_EN[t]}`],
