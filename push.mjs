@@ -19,7 +19,7 @@
 // Was verschickt wurde, steht in intern/pushlog-{team} (für die App nicht lesbar), damit nichts doppelt kommt.
 // Ohne Secret beendet sich das Skript ohne Fehler. TROCKEN=1: nichts senden/schreiben, nur ausgeben.
 import { readFileSync, existsSync } from 'fs';
-import { nachricht, wann, terminName } from './docs/pushtexte.js';
+import { nachricht, wann, terminName, antwortTexte } from './docs/pushtexte.js';
 import { fristZeit, beginnVon } from './docs/frist.js';
 import { rechner as erfolgsRechner } from './docs/erfolge.js';
 import { aktuellerSaisonStart } from './docs/profil.js';
@@ -287,11 +287,9 @@ for (const team of teams) {
         }
         for (const tmid of neuA.length ? await trainerVon() : []) {
           const xs = neuA.filter(x => x.mid !== tmid); if (!xs.length) continue;
-          const zahl = lang => { const z = k => xs.filter(x => x.status === k).length, w = lang === 'en' ? ['yes', 'no', 'maybe'] : ['zu', 'ab', 'vielleicht'];
-            return [z('y') && `+${z('y')} ${w[0]}`, z('n') && `−${z('n')} ${w[1]}`, z('m') && `${z('m')} ${w[2]}`].filter(Boolean).join(', '); };
-          const wer = lang => ['y', 'n', 'm'].map(k => { const l = xs.filter(x => x.status === k); return l.length ? `${ST[lang][k]}: ${liste(l)}` : ''; }).filter(Boolean).join(' · ');
+          const de = antwortTexte(xs, 'de'), en = antwortTexte(xs, 'en');
           neu.push({ key: `j:${evId}:${tmid}:${laufStart.getTime()}`, art: 'antworten', mid: tmid, e, url: url(e.id), tag: 'antw-' + e.id, still: erstLauf, trainer: true, ohneLog: true,
-            v: { team: team.name, wann: [e.datum, e.von], anzahl: { de: zahl('de'), en: zahl('en') }, wer: { de: wer('de'), en: wer('en') } } });
+            v: { team: team.name, wann: [e.datum, e.von], anzahl: { de: de.anzahl, en: en.anzahl }, wer: { de: de.wer, en: en.wer } } });
         }
       }
     }

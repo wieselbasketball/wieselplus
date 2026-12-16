@@ -2742,11 +2742,11 @@ const KURZ_H = [1, 2, 3, 4, 6, 8, 12, 24];
 const mindestFeld = (k, t, r) => `<label>${t}: mindestens … Zusagen<input name="mn-${k}" type="number" min="0" max="60" value="${r?.n || 0}"></label>
   <label>${t}: prüfen<select name="mh-${k}">${MINDEST_H.map(h => `<option value="${h}"${(r?.h || 24) === h ? ' selected' : ''}>${h} Std. vorher</option>`).join('')}</select></label>`;
 async function dPushTeam() {
-  const P = await import('./pushtexte.js?v=6'), pe = S.doc.push || {}, vl = pe.vorlauf?.length ? pe.vorlauf : [24];
+  const P = await import('./pushtexte.js?v=7'), pe = S.doc.push || {}, vl = pe.vorlauf?.length ? pe.vorlauf : [24];
   const lang = SPRACHE(), bsp = { team: S.team.name, termin: lang === 'en' ? 'Game: Wiesel – Dragons' : 'Spiel: Wiesel – Dragons', wann: P.wann(plusTage(1), '18:00', lang), aufgabe: lang === 'en' ? 'Wash jerseys' : 'Trikots waschen', grund: lang === 'en' ? 'late' : 'zu spät', mvp: 'Jonas Becker', erfolg: lang === 'en' ? 'New badge: 🔥 On fire' : 'Neues Abzeichen: 🔥 Heiß gelaufen' };
   const bspArt = lang === 'en'
-    ? { kurzAbsage: { wer: 'Jonas Becker (sick)' }, voll: { anzahl: '12' }, wenige: { anzahl: '4', mindest: '6' }, antworten: { anzahl: '+2 yes, −1 no', wer: 'Yes: Jonas Becker, Ali Kaya · No: Tim Wolf (work)' } }
-    : { kurzAbsage: { wer: 'Jonas Becker (krank)' }, voll: { anzahl: '12' }, wenige: { anzahl: '4', mindest: '6' }, antworten: { anzahl: '+2 zu, −1 ab', wer: 'Zu: Jonas Becker, Ali Kaya · Ab: Tim Wolf (Arbeit)' } };
+    ? { kurzAbsage: { wer: 'Jonas Becker (sick)' }, voll: { anzahl: '12' }, wenige: { anzahl: '4', mindest: '6' }, antworten: P.antwortTexte([{ name: 'Jonas Becker', status: 'n', grund: 'work' }], 'en') }
+    : { kurzAbsage: { wer: 'Jonas Becker (krank)' }, voll: { anzahl: '12' }, wenige: { anzahl: '4', mindest: '6' }, antworten: P.antwortTexte([{ name: 'Jonas Becker', status: 'n', grund: 'Arbeit' }], 'de') };
   const opt = (h, sel) => [0, 1, 2, 3, 6, 12, 24, 48].map(x => `<option value="${x}"${x === sel ? ' selected' : ''}>${x ? x + ' Std. vorher' : 'keine'}</option>`).join('');
   zeige('Benachrichtigungen fürs Team', `<p class="hint">Welche Nachrichten jemand bekommt, entscheidet jede Person selbst unter „Benachrichtigungen“ im Profil-Menü. Hier legst du für ${esc(S.team.name)} nur Zeitpunkte, die Grenzen für kurzfristige Absagen und zu wenige Zusagen und eigene Texte fest.</p>
     <form id="ptf" class="f">

@@ -30,6 +30,21 @@ export const VORLAGEN = {
     abzeichen: { title: '{team}: Congratulations! 🎉', body: '{erfolg}' },
   },
 };
+// „Jede Zu-/Absage“ an Trainer: xs = [{ name, status: 'y'|'n'|'m', grund }].
+// Eine Antwort: Titel „Max sagt zu“, Text nur der Kommentar. Mehrere (im selben Lauf gebündelt): „2 Zusagen, 1 Absage“ und die Namen.
+const ANTW = {
+  de: { satz: { y: 'sagt zu', n: 'sagt ab', m: 'sagt vielleicht' }, zahl: { y: ['Zusage', 'Zusagen'], n: ['Absage', 'Absagen'], m: ['× Vielleicht', '× Vielleicht'] }, kurz: { y: 'Zu', n: 'Ab', m: 'Vielleicht' } },
+  en: { satz: { y: 'is in', n: 'is out', m: 'says maybe' }, zahl: { y: ['yes', 'yes'], n: ['no', 'no'], m: ['maybe', 'maybe'] }, kurz: { y: 'Yes', n: 'No', m: 'Maybe' } },
+};
+export function antwortTexte(xs, lang = 'de') {
+  const L = ANTW[lang] || ANTW.de, mitGrund = x => x.name + (x.grund ? ` (${x.grund})` : '');
+  if (xs.length === 1) { const x = xs[0]; return { anzahl: `${x.name} ${L.satz[x.status]}`, wer: x.grund ? `„${x.grund}“` : '' }; }
+  const st = ['y', 'n', 'm'].map(k => [k, xs.filter(x => x.status === k)]).filter(([, l]) => l.length);
+  return {
+    anzahl: st.map(([k, l]) => { const w = L.zahl[k][l.length === 1 ? 0 : 1]; return w.startsWith('×') ? `${l.length}${w}` : `${l.length} ${w}`; }).join(', '),
+    wer: st.map(([k, l]) => `${L.kurz[k]}: ${l.map(mitGrund).join(', ')}`).join(' · '),
+  };
+}
 export const ARTEN = ['erinnerung', 'ausfall', 'aufgaben', 'strafe', 'mvp', 'mvpErgebnis', 'aufgabenFrei', 'kurzAbsage', 'voll', 'wenige', 'antworten', 'abzeichen'];
 const TAGE = { de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
 export const wann = (datum, von, lang = 'de') => {
