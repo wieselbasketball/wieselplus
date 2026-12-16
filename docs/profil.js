@@ -89,3 +89,6 @@ export function profilTermine(offiziell, doc, spiele, ab, bis) {
   }
   return out.map(e => doc.kreis?.[e.id] ? { ...e, alle: false, personen: doc.kreis[e.id] } : e);
 }
+// Dauerhafte Absage nach Wochentag (teams/{t}/regeln/{id} {mid, tag, ab, bis?, grund}, Zeitraum-Dialog „Dauerhaft absagen“):
+// Trainings an diesem Wochentag zwischen ab und bis gelten ohne eigene Antwort als Absage. App, push.mjs und profil.mjs rechnen gleich.
+export const wtRegel = (regeln, mid, datum) => { const tag = new Date(datum + 'T12:00:00').getDay(); return (regeln || []).find(r => r.mid === mid && r.tag === tag && datum >= r.ab && (!r.bis || datum <= r.bis)); };

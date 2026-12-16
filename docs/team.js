@@ -12,12 +12,12 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=47';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=48';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
 import { rechner as erfolgsRechnen, istTeamAbz } from './erfolge.js?v=1';
-import { saisonName, saisonsVon, saisonZeilen, mitAltTerminen, erstesDatum, aktuellerSaisonStart, saisonAltNeu, aufgabenJeArt } from './profil.js?v=2';
+import { saisonName, saisonsVon, saisonZeilen, mitAltTerminen, erstesDatum, aktuellerSaisonStart, saisonAltNeu, aufgabenJeArt, wtRegel } from './profil.js?v=3';
 starteSprache();
 
 // Nachbar-Apps auf eigenen Subdomains von wieselplus.de (Repos wiesel-spielplan und sr-quittung)
@@ -50,7 +50,7 @@ const fmtDay = d => `${TAGE[pd(d).getDay()]}, ${pd(d).toLocaleDateString(LOCALE(
 const offen = h => !h || /^n\.?\s*n\.?$/i.test(h) || /terminabsprache/i.test(h);
 const maps = (halle, adr) => adr && !offen(halle) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(halle + ', ' + adr)}` : null;
 
-const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, namen: {}, einladungen: [], mails: {}, teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, tant: {}, tv: {}, tg: {}, extras: {}, xant: {}, kasse: {}, aufg: {}, bilder: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null, geladen: new Set() };
+const S = { kg: {}, art: 'alle', stat: { preset: 'v28', von: '', bis: '', art: 'alle', person: '' }, beitritte: {}, namen: {}, einladungen: [], mails: {}, teams: [], meine: {}, uebersicht: {}, team: null, email: '', istAdmin: false, zug: {}, zugFehler: null, spiele: [], offiziell: [], quelle: '', teamInfo: {}, stand: '', doc: { mitglieder: [], trainings: [], ausfall: {} }, ant: {}, tant: {}, tv: {}, tg: {}, extras: {}, xant: {}, regeln: [], kasse: {}, aufg: {}, bilder: {}, kkonf: {}, me: '', admin: false, vergangen: false, offenId: null, geladen: new Set() };
 let fb = null;
 
 // ---------- Termine ----------
@@ -179,10 +179,17 @@ const TRE = /^t.+_(\d{4}-\d{2}-\d{2})$/;
 const stdGilt = (c, datum) => (c.doc?.stdZusage || []).some(z => datum >= z.ab && (!z.bis || datum <= z.bis));
 const stdAn = (c = S) => (c.doc?.stdZusage || []).some(z => !z.bis);
 const stdTraining = (c, evId) => { const t = TRE.exec(evId); return !!t && stdGilt(c, t[1]); };
-// Antwort inkl. Standardzusage: ohne eigene Antwort {status:'y', auto:true}
+// Dauerhafte Absage nach Wochentag (Zeitraum-Dialog, Haken „Dauerhaft“): teams/{t}/regeln/{id} {mid, tag, ab, bis?, grund}
+// (wtRegel in profil.js, gleich in push.mjs/profil.mjs). Aufheben setzt bis = gestern, damit Vergangenes bleibt.
+const WT_ADV = ['sonntags', 'montags', 'dienstags', 'mittwochs', 'donnerstags', 'freitags', 'samstags'];
+const wtAktiv = mid => (S.regeln || []).filter(r => r.mid === mid && (!r.bis || r.bis >= heute)).sort((a, b) => (a.tag + 6) % 7 - (b.tag + 6) % 7);
+// Antwort: eigene Antwort > dauerhafte Absage (Training an dem Wochentag) > Standardzusage; die beiden letzten mit auto:true
 function antVon(c, evId, mid) {
   const a = antRoh(c, evId, mid);
-  return !a?.status && stdTraining(c, evId) ? { ...(a || {}), status: 'y', auto: true } : a;
+  if (a?.status) return a;
+  const t = TRE.exec(evId), r = t && wtRegel(c.regeln, mid, t[1]);
+  if (r) return { ...(a || {}), status: 'n', grund: a?.grund || r.grund || '', auto: true, regel: r };
+  return t && stdGilt(c, t[1]) ? { ...(a || {}), status: 'y', auto: true } : a;
 }
 const ant = (e, m) => antVon(S, e, m);
 const datumVon = (c, evId) => /_(\d{4}-\d{2}-\d{2})$/.exec(evId)?.[1] || alleTermine(c).find(e => e.id === evId)?.datum || '';
@@ -434,7 +441,7 @@ function evKarte(e) {
       <div class="meta">${e.typ === 'training' ? [`bis ${esc(e.bis)}`, ...extraMeta(e)].filter(Boolean).join(' · ') : e.typ === 'extra' ? [e.art === 'kg' ? `Spiel von ${esc(e.spielVon)}` : e.bis ? `bis ${esc(e.bis)}` : '', e.ort ? ort : '', ...extraMeta(e)].filter(Boolean).join(' · ') : [esc(e.liga ?? ''), ort, S.admin && e.kg && e.kg !== 'offen' ? `KG: ${esc(e.kg)}` : '', ...extraMeta(e)].filter(Boolean).join(' · ')}</div>
       ${aufgabenZeile(e)}
       ${istDienst(e) ? dienstZeile(e) : `<div class="cnt" title="Spieler: Zusagen · Vielleicht · Absagen · offen"><span class="y">✓ ${c.y}</span><span class="m">? ${c.m}</span><span class="n">✗ ${c.n}</span><span class="o">– ${c.o}</span>${stabPille(c)}${gastPille(e)}</div>
-      ${darf && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : '<span> Kommentar</span>'}</button></div>${myA.auto ? '<div class="auto">automatisch zugesagt – sag ab, wenn du nicht kannst</div>' : ''}${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}`}
+      ${darf && !e.abgesagt && e.datum >= heute ? `<div class="mine">${['y', 'm', 'n'].map(s => `<button class="${s}${my === s ? ' on' : ''}" data-rs="${s}" data-ev="${e.id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}<button class="kom" data-kom="${e.id}" title="Kommentar">💬${myA.grund ? '' : '<span> Kommentar</span>'}</button></div>${myA.regel ? `<div class="auto">automatisch: dauerhafte Absage ${WT_ADV[myA.regel.tag]}</div>` : myA.auto ? '<div class="auto">automatisch zugesagt – sag ab, wenn du nicht kannst</div>' : ''}${myA.grund ? `<div class="komtext">„${esc(myA.grund)}“</div>` : ''}` : ''}`}
       ${mv && darfMvp(e, mv) ? `<div class="mine"><button class="mvpk" data-mvp="${e.id}">🏅 MVP wählen</button></div>` : ''}
     </div>`;
   }
@@ -1301,7 +1308,7 @@ function dTermin(id) {
   const zeile = (m, mitStatus) => {
     const a = ant(id, m.id) || {}, roh = antRoh(S, id, m.id)?.status || '', st = a.status || 'o';
     return `<div class="row"><span class="nm mit">${pb(m.id, m.name)}${esc(m.name)}${mitStatus ? ` <span class="hint">· ${esc(m.rolle)}</span>` : ''}${a.auto ? ' <span class="hint">· automatisch</span>' : ''}${a.grund ? ` <span class="hint">– ${esc(a.grund)}</span>` : ''}</span>
-      ${mitStatus && !S.admin ? `<span class="cnt"><span class="${st}">${st === 'o' ? 'offen' : ST[st]}</span></span>` : ''}${S.admin ? `<select data-set="${esc(m.id)}">${['', 'y', 'm', 'n'].map(v => `<option value="${v}"${roh === v ? ' selected' : ''}>${v ? ST[v] : std ? 'Standard (Zusage)' : 'keine Antwort'}</option>`).join('')}</select>` : ''}
+      ${mitStatus && !S.admin ? `<span class="cnt"><span class="${st}">${st === 'o' ? 'offen' : ST[st]}</span></span>` : ''}${S.admin ? `<select data-set="${esc(m.id)}">${['', 'y', 'm', 'n'].map(v => `<option value="${v}"${roh === v ? ' selected' : ''}>${v ? ST[v] : a.regel ? 'Dauerhaft (Absage)' : std ? 'Standard (Zusage)' : 'keine Antwort'}</option>`).join('')}</select>` : ''}
 </div>`; };
   const spieler = teilnehmer(e).filter(m => !istStab(m)), stab = teilnehmer(e).filter(istStab);
   const grp = (s, t) => { const ms = spieler.filter(m => (ant(id, m.id)?.status || 'o') === s); return ms.length ? `<div class="grp"><h3>${t} (${ms.length})</h3>${ms.map(m => zeile(m)).join('')}</div>` : ''; };
@@ -1334,7 +1341,7 @@ function dTermin(id) {
     ${e.typ === 'spiel' ? '<div class="hint" style="margin-top:6px">Spieldaten automatisch von basketball-bund.net.</div>' : ''}
     ${S.admin && e.typ === 'spiel' && e.heimspiel ? `<p><a class="btn alt" href="${SR_QUITTUNG}" target="_blank" rel="noopener">${ICON.link} SR-Quittung</a></p>` : ''}
     ${e.typ === 'training' && e.spielAmTag ? '<div class="note" style="margin-top:8px">An diesem Tag ist auch ein Spiel.</div>' : ''}
-    ${my && !dienst && !e.abgesagt && !verg ? `<div class="f" style="margin-top:12px"><label class="w">Meine Antwort<span class="mine" style="margin:0">${['y', 'm', 'n'].map(s => `<button class="${s}${my.status === s ? ' on' : ''}" data-rs="${s}" data-ev="${id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}</span>${my.auto ? '<span class="hint">Automatisch zugesagt (Standardzusage im Team). Sag ab, wenn du nicht kannst.</span>' : ''}${zu ? '<span class="hint">Die Zusagefrist ist abgelaufen – Änderungen nur noch über den Trainer.</span>' : vl ? '<span class="hint">Alle Plätze sind vergeben.</span>' : ''}</label>
+    ${my && !dienst && !e.abgesagt && !verg ? `<div class="f" style="margin-top:12px"><label class="w">Meine Antwort<span class="mine" style="margin:0">${['y', 'm', 'n'].map(s => `<button class="${s}${my.status === s ? ' on' : ''}" data-rs="${s}" data-ev="${id}"${zu || (s === 'y' && vl) ? ' disabled' : ''}>${ST[s]}</button>`).join('')}</span>${my.regel ? `<span class="hint">Automatisch abgesagt (dauerhafte Absage ${WT_ADV[my.regel.tag]}). Für diesen Termin kannst du trotzdem zusagen.</span>` : my.auto ? '<span class="hint">Automatisch zugesagt (Standardzusage im Team). Sag ab, wenn du nicht kannst.</span>' : ''}${zu ? '<span class="hint">Die Zusagefrist ist abgelaufen – Änderungen nur noch über den Trainer.</span>' : vl ? '<span class="hint">Alle Plätze sind vergeben.</span>' : ''}</label>
       <label class="w">Kommentar zu meiner Antwort (optional)<textarea id="grund" rows="2" maxlength="200" placeholder="z. B. komme 15 Min. später, krank, bringe Bälle mit">${esc(my.grund)}</textarea><span class="saved" id="grund-ok"></span></label></div>` : ''}
     ${S.admin && e.typ === 'training' ? `<p><button class="btn alt small" data-act="ausfall">${e.abgesagt ? 'Training findet doch statt' : 'Training fällt aus'}</button></p>` : ''}
     ${S.admin && e.art !== 'eigen' ? `<p><button class="btn alt small" data-act="kreis" data-id="${esc(e.id)}">👥 Personenkreis${e.alle === false ? ` (${e.personen.length})` : ': alle'}</button></p>` : ''}
@@ -1348,22 +1355,58 @@ function dTermin(id) {
 // Für einen Zeitraum zu- oder absagen (z. B. Urlaub): setzt die Antwort für alle Termine darin
 function zeitraumTermine(f) {
   return alleTermine().filter(e => !e.abgesagt && e.datum >= heute && e.datum >= f.von && e.datum <= f.bis
-    && passtArt(e, f.art) && !istDienst(e) && fuer(e, f.mid) && (S.admin || !fristVorbei(e)) && !(f.status === 'y' && voll(S, e, f.mid)));
+    && passtArt(e, f.art) && (f.art !== 'training' || !f.tag || f.tag === 'alle' || pd(e.datum).getDay() === Number(f.tag)) && !istDienst(e) && fuer(e, f.mid) && (S.admin || !fristVorbei(e)) && !(f.status === 'y' && voll(S, e, f.mid)));
 }
 function dZeitraum() {
   const fuer = S.admin ? aktive() : aktive().filter(m => m.id === S.me);
-  zeige('Zeitraum zu-/absagen', `<form id="zf" class="f">
+  // Wochentage der aktuellen Trainingszeiten (Mo zuerst), je Tag alle Uhrzeiten
+  const tage = new Map();
+  for (const t of [...S.offiziell, ...(S.doc.trainings || [])].filter(t => !t.bis_datum || t.bis_datum >= heute)) (tage.get(Number(t.tag)) || tage.set(Number(t.tag), []).get(Number(t.tag))).push(`${t.von}–${t.bis}`);
+  const tagOpt = [...tage].sort(([a], [b]) => (a + 6) % 7 - (b + 6) % 7).map(([tag, z]) => `<option value="${tag}">nur ${WOCHENTAGE[tag]} (${esc([...new Set(z)].join(', '))})</option>`).join('');
+  zeige('Zeitraum zu-/absagen', `<div id="zf-wt"></div><form id="zf" class="f">
     ${S.admin ? `<label class="w">Für<select name="mid">${fuer.map(m => `<option value="${esc(m.id)}"${m.id === S.me ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>` : `<input type="hidden" name="mid" value="${esc(S.me)}">`}
     <label>von<input type="date" name="von" required value="${heute}" min="${heute}"></label>
-    <label>bis<input type="date" name="bis" required min="${heute}"></label>
+    <label id="zf-bis">bis<input type="date" name="bis" required min="${heute}"></label>
     <label>Termine<select name="art"><option value="alle">alle</option><option value="spiel">nur Spiele</option><option value="training">nur Trainings</option><option value="extra">nur Extras</option></select></label>
-    <label>Antwort<select name="status"><option value="n">Absage</option><option value="y">Zusage</option><option value="m">Vielleicht</option></select></label>
+    <label class="w" id="zf-tag" hidden>Wochentag<select name="tag"><option value="alle">alle Trainingstage</option>${tagOpt}</select></label>
+    <label class="w chk" id="zf-dauer" hidden><input type="checkbox" name="dauer"> Dauerhaft absagen: auch alle künftigen Trainings an diesem Tag, bis du es aufhebst</label>
+    <label id="zf-status">Antwort<select name="status"><option value="n">Absage</option><option value="y">Zusage</option><option value="m">Vielleicht</option></select></label>
     <label class="w">Kommentar (optional)<input name="grund" maxlength="200" placeholder="z. B. Urlaub"></label>
     <div class="w hint" id="zf-info">Zeitraum wählen.</div>
     <div class="w"><button class="btn">Übernehmen</button></div></form>
     <p class="hint">Gilt für alle Termine im Zeitraum, die schon im Plan stehen. Einzelne Termine kannst du danach wieder ändern.</p>`);
-  const info = () => { const f = Object.fromEntries(new FormData($('#zf'))); if (!f.bis) return; const n = zeitraumTermine(f).length; $('#zf-info').textContent = `${n} Termin${n === 1 ? '' : 'e'} betroffen.`; };
-  $('#zf').addEventListener('input', info);
+  const form = $('#zf');
+  const neu = () => {
+    const f = Object.fromEntries(new FormData(form)), tr = f.art === 'training', mitTag = tr && f.tag && f.tag !== 'alle', dauer = mitTag && !!f.dauer;
+    $('#zf-wt').innerHTML = wtListe(f.mid);
+    $('#zf-tag').hidden = !tr; $('#zf-dauer').hidden = !mitTag;
+    $('#zf-bis').hidden = $('#zf-status').hidden = dauer; form.bis.required = !dauer;
+    if (dauer) { $('#zf-info').textContent = `Alle Trainings ${WT_ADV[f.tag]} gelten ab ${fmtDay(f.von || heute)} als Absage, auch solche, die erst später in den Plan kommen. Einzelne kannst du trotzdem zusagen.`; return; }
+    if (!f.bis) return $('#zf-info').textContent = 'Zeitraum wählen.';
+    const n = zeitraumTermine(f).length; $('#zf-info').textContent = `${n} Termin${n === 1 ? '' : 'e'} betroffen.`;
+  };
+  form.addEventListener('input', neu); form.addEventListener('change', neu); neu();
+}
+// Liste der eingestellten dauerhaften Absagen einer Person (oben im Zeitraum-Dialog) mit „Aufheben“
+function wtListe(mid) {
+  const l = wtAktiv(mid); if (!l.length) return '';
+  return `<div class="note wtl"><b>Dauerhaft abgesagt</b>${l.map(r => `<div class="row"><span class="nm">Trainings ${WT_ADV[r.tag]}${r.ab > heute ? ` <span class="hint">ab ${fmtDay(r.ab)}</span>` : ''}${r.grund ? ` <span class="hint">– ${esc(r.grund)}</span>` : ''}</span><button type="button" class="btn alt small" data-wt-weg="${esc(r.id)}">Aufheben</button></div>`).join('')}</div>`;
+}
+// Dauerhafte Absage speichern; gilt ab „von“ (frühestens heute). Ohne Trainer-Recht erst nach Trainings, deren Zusagefrist
+// schon vorbei ist (wie bei einzelnen Antworten). Eine bestehende Regel für denselben Tag endet am Tag davor.
+const tagVor = d => ds(new Date(pd(d).getTime() - 864e5)), tagNach = d => ds(new Date(pd(d).getTime() + 864e5));
+function wtEnde(b, r, ab) {
+  const ref = fb.fs.doc(fb.db, 'teams', TEAM, 'regeln', r.id);
+  if (r.ab >= ab) b.delete(ref); else b.update(ref, { bis: tagVor(ab) });
+}
+async function speichereRegel(f) {
+  const tag = Number(f.tag), b = fb.fs.writeBatch(fb.db);
+  let ab = f.von > heute ? f.von : heute;
+  if (!S.admin) for (const e of alleTermine()) if (e.typ === 'training' && e.datum >= ab && pd(e.datum).getDay() === tag && fristVorbei(e)) ab = tagNach(e.datum);
+  for (const r of wtAktiv(f.mid).filter(r => r.tag === tag)) wtEnde(b, r, ab);
+  b.set(fb.fs.doc(fb.fs.collection(fb.db, 'teams', TEAM, 'regeln')), { mid: f.mid, tag, ab, ...(f.grund.trim() ? { grund: f.grund.trim() } : {}) });
+  await b.commit();
+  return ab;
 }
 async function speichereZeitraum(f) {
   const liste = zeitraumTermine(f).slice(0, 450);
@@ -1781,6 +1824,13 @@ async function klick(ev, t) {
     if (a === 'extra-neu') return dExtra('');
     if (a === 'extra-bearb') return dExtra(t.dataset.id);
     if (a === 'kreis') return dKreis(t.dataset.id);
+    if (t.dataset.wtWeg) {
+      const r = (S.regeln || []).find(x => x.id === t.dataset.wtWeg); if (!r) return;
+      const b = fb.fs.writeBatch(fb.db); wtEnde(b, r, heute);
+      try { await b.commit(); } catch (e) { console.warn('Regel', e.code); return alert('Aufheben hat nicht geklappt. Bitte später noch einmal versuchen.'); }
+      if (r.ab >= heute) S.regeln = S.regeln.filter(x => x !== r); else r.bis = tagVor(heute);
+      $('#zf-wt').innerHTML = wtListe(r.mid); render(); return toast(`Trainings ${WT_ADV[r.tag]}: dauerhafte Absage aufgehoben`);
+    }
     if (t.dataset.gastWeg && S.admin) {
       const ev = S.offenId; delete S.tg[ev]?.[t.dataset.gastWeg];
       await fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'termine', ev), { g: { [t.dataset.gastWeg]: fb.fs.deleteField() } }, { merge: true });
@@ -1892,6 +1942,10 @@ async function absenden(ev) {
       try { await kaderCall('kaderUebernehmen', { k: f.k, ...(f.name ? { name: f.name.trim() } : {}), nr: f.nr.trim(), rolle: f.rolle, trainer: !!f.trainer, kasse: !!f.kasse }); }
       catch (e) { return alert(e.code === 'functions/already-exists' ? `${p?.name || 'Die Person'} ist schon im Kader.` : 'Hinzufügen hat nicht geklappt. Bitte später noch einmal versuchen.'); }
       dlg.close(); render(); return toast(`${f.name?.trim() || p?.name || 'Person'} ist jetzt im Kader ✓`);
+    }
+    if (ev.target.id === 'zf' && f.dauer && f.art === 'training' && f.tag && f.tag !== 'alle') {
+      try { await speichereRegel(f); } catch (e) { console.warn('Regel', e.code); return alert('Speichern hat nicht geklappt. Bitte später noch einmal versuchen.'); }
+      dlg.close(); render(); return toast(`Trainings ${WT_ADV[f.tag]}: dauerhaft abgesagt ✓`);
     }
     if (ev.target.id === 'zf') {
       if (f.bis < f.von) return alert('„bis“ liegt vor „von“.');
@@ -2263,14 +2317,16 @@ function profilZeilen(o, mid, mitglieder) {
 }
 async function karriereTeam(id, z) {
   const { fs } = fb, t = teamVon(id), mid = z.mitglied;
-  const [d, tm, af, alt, nm] = await Promise.all([
+  const [d, tm, af, alt, rg] = await Promise.all([
     fs.getDoc(fs.doc(fb.db, 'teams', id)), fs.getDocs(fs.collection(fb.db, 'teams', id, 'termine')),
     fs.getDocs(fs.collection(fb.db, 'teams', id, 'aufgaben')).catch(() => null),
-    fs.getDocs(fs.query(fs.collection(fb.db, 'teams', id, 'antworten'), fs.limit(1))).catch(() => null)]);
+    fs.getDocs(fs.query(fs.collection(fb.db, 'teams', id, 'antworten'), fs.limit(1))).catch(() => null),
+    fs.getDocs(fs.collection(fb.db, 'teams', id, 'regeln')).catch(() => null)]);
   const o = { t, doc: { mitglieder: [], trainings: [], ausfall: {}, ...(d.data() || {}) }, tant: {}, tdat: {}, tv: {}, ant: {}, aufg: {}, extras: {}, xant: {},
     spiele: (S.alleSpiele || []).filter(s => String(s.teamId) === id), offiziell: t ? offizielleTrainings(t) : [], teamName: t?.name || id };
   tm.forEach(x => { const v = x.data(); o.tant[x.id] = v.a || {}; if (v.v) o.tv[x.id] = v.v; if (v.d) o.tdat[x.id] = v.d; });
   af?.forEach(x => { o.aufg[x.id] = x.data(); });
+  o.regeln = rg ? rg.docs.map(x => ({ id: x.id, ...x.data() })) : [];
   if (alt && !alt.empty) (await fs.getDocs(fs.collection(fb.db, 'teams', id, 'antworten'))).forEach(x => { o.ant[x.id] = x.data(); });
   let m = o.doc.mitglieder.find(x => x.id === mid);
   if (!m) { const b = await fs.getDoc(fs.doc(fb.db, 'teams', id, 'beitritte', mid)).catch(() => null); m = { id: mid, name: b?.data()?.name || '', rolle: b?.data()?.rolle || 'Spieler' }; o.doc.mitglieder = [...o.doc.mitglieder, m]; }
@@ -2530,6 +2586,9 @@ async function angemeldet(user) {
     S.tant = {}; S.tv = {}; S.tdat = {}; S.tg = {}; snap.forEach(d => { S.tant[d.id] = d.data().a || {}; if (d.data().v) S.tv[d.id] = d.data().v; if (d.data().d) S.tdat[d.id] = d.data().d; if (d.data().g) S.tg[d.id] = d.data().g; }); S.geladen.add('termine');
     neuZeichnen();
   }, keinZugang));
+  fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'regeln'), snap => {
+    S.regeln = snap.docs.map(d => ({ id: d.id, ...d.data() })); neuZeichnen();
+  }, e => console.warn('Regeln', e.code)));
   // alte Einzel-Antworten: 1 Lesezugriff zur Prüfung; Trainer überführen sie, alle anderen lesen sie bis dahin mit
   fs.getDocs(fs.query(fs.collection(fb.db, 'teams', TEAM, 'antworten'), fs.limit(1))).then(async snap => {
     if (snap.empty) return;

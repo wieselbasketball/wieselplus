@@ -283,6 +283,9 @@ const W = {
   'Weitere Termine laden': 'Load more events', 'Aufgaben, die regelmäßig anfallen (z. B. bei jedem Heimspiel), richtest du unter „Aufgaben & Dienste“ ein, dort auch „Reihum verteilen“.': 'Recurring tasks (e.g. at every home game) are set up under “Tasks & duties”, including “Rotate”.',
   '„Reihum verteilen“ besetzt die freien Plätze der nächsten 10 Termine nacheinander mit allen aktiven Spielern und überspringt, wer für den Termin abgesagt hat oder nicht eingeladen ist.': '“Rotate” fills the open spots of the next 10 events with all active players in turn and skips anyone who declined or is not invited.',
   'Gilt für alle Termine im Zeitraum, die schon im Plan stehen. Einzelne Termine kannst du danach wieder ändern.': 'Applies to all events in the period that are already scheduled. You can change single events afterwards.',
+  'alle Trainingstage': 'all practice days', 'Dauerhaft absagen: auch alle künftigen Trainings an diesem Tag, bis du es aufhebst': 'Permanently say no: also all future practices on this day, until you undo it',
+  'Dauerhaft abgesagt': 'Permanent “no”', 'Aufheben': 'Undo', 'Dauerhaft (Absage)': 'Permanent (no)',
+  'Speichern hat nicht geklappt. Bitte später noch einmal versuchen.': 'Saving did not work. Please try again later.', 'Aufheben hat nicht geklappt. Bitte später noch einmal versuchen.': 'Undo did not work. Please try again later.',
   'Antwort': 'Reply', 'nur Spiele': 'games only', 'nur Trainings': 'practices only', 'nur Extras': 'extras only', 'Im gewählten Zeitraum gibt es keine Termine.': 'There are no events in the chosen period.',
   'Deine Anwesenheit erfüllt die Regel': 'Your attendance does not meet the rule', 'gerade nicht.': 'right now.', 'Ziel: mindestens (Anzahl, % oder Tage; bei „manuell“: wie oft vergeben/gezählt)': 'Target: at least (count, % or days; for “manual”: how often awarded/counted)',
 
@@ -389,7 +392,16 @@ const W = {
   'verwaltet die Mannschaftskasse (Kassenwart)': 'manages the team fund (treasurer)',
   'Hinzufügen hat nicht geklappt. Bitte später noch einmal versuchen.': 'Adding didn’t work. Please try again later.',
 };
+const WT_EN = { sonntags: 'Sundays', montags: 'Mondays', dienstags: 'Tuesdays', mittwochs: 'Wednesdays', donnerstags: 'Thursdays', freitags: 'Fridays', samstags: 'Saturdays' };
 const MUSTER = [
+  // dauerhafte Absage nach Wochentag (Zeitraum-Dialog)
+  [/^nur (Sonntag|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag) \((.+)\)$/, (m, t, z) => `${W[t]} only (${z})`],
+  [/^Trainings (sonntags|montags|dienstags|mittwochs|donnerstags|freitags|samstags)$/, (m, t) => `Practices on ${WT_EN[t]}`],
+  [/^automatisch: dauerhafte Absage (\w+)$/, (m, t) => `automatic: permanent “no” on ${WT_EN[t] || t}`],
+  [/^Automatisch abgesagt \(dauerhafte Absage (\w+)\)\. Für diesen Termin kannst du trotzdem zusagen\.$/, (m, t) => `Automatic “no” (permanent “no” on ${WT_EN[t] || t}). You can still say yes to this event.`],
+  [/^Alle Trainings (\w+) gelten ab (.+) als Absage, auch solche, die erst später in den Plan kommen\. Einzelne kannst du trotzdem zusagen\.$/, (m, t, d) => `All practices on ${WT_EN[t] || t} count as “no” from ${d}, including ones added to the schedule later. You can still say yes to single ones.`],
+  [/^Trainings (\w+): dauerhaft abgesagt ✓$/, (m, t) => `Practices on ${WT_EN[t] || t}: permanent “no” ✓`],
+  [/^Trainings (\w+): dauerhafte Absage aufgehoben$/, (m, t) => `Practices on ${WT_EN[t] || t}: permanent “no” undone`],
   [/^(.+) sieht das Team sofort unter „Meine Teams“ und bekommt eine Push-Nachricht und eine Mail\. Name, Bild und Position bringt die Person aus ihrem Profil mit\.$/, '$1 sees the team right away under “My teams” and gets a push notification and an e-mail. Name, picture and position come from their profile.'],
   [/^(.+) ist jetzt im Kader ✓$/, '$1 is now in the squad ✓'], [/^(.+) ist schon im Kader\.$/, '$1 is already in the squad.'],
   [/^Suche gerade nicht möglich \((.+)\)\.$/, 'Search not possible right now ($1).'],
