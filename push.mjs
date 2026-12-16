@@ -9,7 +9,7 @@
 //   - Abzeichen: einmal am Tag ab 18 Uhr neue Abzeichen, Team-Erfolge und Preise (Rechnung wie in der App: docs/erfolge.js);
 //     schon Gemeldetes steht dauerhaft in intern/abz-{team}. Beim ersten Mal wird nur gemerkt.
 // Nur an Trainer (zugang rolle trainer), jede Art schaltet jeder Trainer am Gerät ab (push/{id}.kurzAbsage/.voll/.wenige/.antworten):
-//   - Kurzfristige Absage: Absage weniger als 24 Std. vor Beginn (je Person und Termin einmal, mehrere in einer Nachricht)
+//   - Kurzfristige Absage: Absage weniger als teams/{t}.push.kurzStd Std. (1–24, Standard 24) vor Beginn (je Person und Termin einmal, mehrere in einer Nachricht)
 //   - Voll: Extra mit Höchstzahl (max) ist voll (je Termin einmal, nächste 7 Tage)
 //   - Zu wenige: X Std. vor Spiel/Training weniger als N Spieler zugesagt (teams/{t}.push.mindest {spiel|training: {n, h}}, je Termin einmal)
 //   - Jede Zu-/Absage (am Gerät standardmäßig aus): alle Antworten seit dem letzten Lauf, gebündelt je Termin.
@@ -229,12 +229,14 @@ for (const team of teams) {
   }
   // --- Nachrichten an Trainer ---
   const merkenExtra = {}, loeschenExtra = new Set();
-  // Kurzfristige Absage: Absage, die weniger als 24 Std. vor Beginn kam (Antworten der nächsten Tage sind schon geladen)
+  // Kurzfristige Absage: Absage, die weniger als kurzStd Std. vor Beginn kam (teams/{t}.push.kurzStd, Standard 24, höchstens 24:
+  // die Antworten der nächsten zwei Tage sind schon geladen)
+  const kurzH = [1, 2, 3, 4, 6, 8, 12, 24].includes(Number(pe.kurzStd)) ? Number(pe.kurzStd) : 24;
   if (an('kurzAbsage')) for (const e of ts) {
     const b = start(e).getTime();
-    if (e.abgesagt || b < jetzt.getTime() - 6 * 36e5 || b - jetzt.getTime() > 24 * 36e5) continue;
+    if (e.abgesagt || b < jetzt.getTime() - 6 * 36e5 || b - jetzt.getTime() > kurzH * 36e5) continue;
     const wer = mitglieder.filter(m => { const a = ant[e.id]?.[m.id], g = ms(a?.geaendert);
-      return fuer(e, m.id) && a?.status === 'n' && g != null && g < b && b - g <= 24 * 36e5 && !log[`ka:${e.id}:${m.id}`]; });
+      return fuer(e, m.id) && a?.status === 'n' && g != null && g < b && b - g <= kurzH * 36e5 && !log[`ka:${e.id}:${m.id}`]; });
     if (!wer.length) continue;
     wer.forEach(m => { merkenExtra[`ka:${e.id}:${m.id}`] = heute; });
     for (const mid of await trainerVon()) {
