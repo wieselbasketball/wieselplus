@@ -280,7 +280,7 @@ const W = {
   'Spieldaten automatisch von basketball-bund.net.': 'Game data automatically from basketball-bund.net.', 'Mit + und − zählst du, wie oft jemand es bekommen hat.': 'Use + and − to count how often someone got it.',
   'Wird täglich automatisch von': 'Taken over daily from', 'übernommen. Ändern bitte dort.': '. Please change it there.', 'der Teamseite': 'the team page',
   'Weitere Termine laden': 'Load more events', 'Aufgaben, die regelmäßig anfallen (z. B. bei jedem Heimspiel), richtest du unter „Aufgaben & Dienste“ ein, dort auch „Reihum verteilen“.': 'Recurring tasks (e.g. at every home game) are set up under “Tasks & duties”, including “Rotate”.',
-  '„Reihum verteilen“ besetzt die freien Plätze der nächsten 10 Termine nacheinander mit allen aktiven Spielern und überspringt, wer für den Termin abgesagt hat.': '“Rotate” fills the open spots of the next 10 events with all active players in turn and skips anyone who declined.',
+  '„Reihum verteilen“ besetzt die freien Plätze der nächsten 10 Termine nacheinander mit allen aktiven Spielern und überspringt, wer für den Termin abgesagt hat oder nicht eingeladen ist.': '“Rotate” fills the open spots of the next 10 events with all active players in turn and skips anyone who declined or is not invited.',
   'Gilt für alle Termine im Zeitraum, die schon im Plan stehen. Einzelne Termine kannst du danach wieder ändern.': 'Applies to all events in the period that are already scheduled. You can change single events afterwards.',
   'Antwort': 'Reply', 'nur Spiele': 'games only', 'nur Trainings': 'practices only', 'nur Extras': 'extras only', 'Im gewählten Zeitraum gibt es keine Termine.': 'There are no events in the chosen period.',
   'Deine Anwesenheit erfüllt die Regel': 'Your attendance does not meet the rule', 'gerade nicht.': 'right now.', 'Ziel: mindestens (Anzahl, % oder Tage; bei „manuell“: wie oft vergeben/gezählt)': 'Target: at least (count, % or days; for “manual”: how often awarded/counted)',
@@ -380,6 +380,7 @@ const W = {
   'in der Saison öfter beim Training als ein Trainer': 'at practice more often than a coach this season', 'in der Saison öfter beim Training als alle Trainer': 'at practice more often than all coaches this season',
 };
 const MUSTER = [
+  [/^(.+) ist zu diesem Termin nicht eingeladen\.$/, '$1 is not invited to this event.'],
   [/^\+(\d+) (Gast|Gäste)$/, (m, n) => `+${n} ${n === '1' ? 'guest' : 'guests'}`],
   [/^Gastspieler \((\d+)\)$/, 'Guest players ($1)'],
   [/^(\d+) Gastspieler$/, (m, n) => `${n} guest player${n === '1' ? '' : 's'}`],
