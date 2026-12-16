@@ -107,7 +107,7 @@ Login und installierte App gelten je Adresse: nach dem Umzug meldet sich jeder e
 - In der App: Menü → **Benachrichtigungen** → aktivieren (iPhone: nur in der installierten App, iOS 16.4+).
 - **Versand per Cloud Function** (`functions/index.js`, Region europe-west3), Logik in `push.mjs`:
   **sofort**, wenn im Team ein Termin ausfällt, jemand antwortet oder eine Aufgabe zugeteilt wird (`pushTeamDoc`, `pushAntwort`, `pushExtra`, `pushExtraAntwort`, `pushAufgabe`, jeweils nur für dieses Team),
-  und **alle 10 Minuten** für alles Zeitgesteuerte (`pushZeitplan`, ein Cloud-Scheduler-Job). `push.mjs` wird beim Deploy nach `functions/push/` kopiert (`functions/push-kopieren.mjs`).
+  und **alle 20 Minuten** für alles Zeitgesteuerte (`pushZeitplan`, ein Cloud-Scheduler-Job). `push.mjs` wird beim Deploy nach `functions/push/` kopiert (`functions/push-kopieren.mjs`).
   Was raus ist, merkt sich `intern/pushlog-{team}` per Transaktion vor dem Senden; laufen zwei Durchgänge gleichzeitig, schickt nur einer. Findet ein Termin doch statt, wird der Ausfall-Merker gelöscht.
   Protokoll: Firebase-Konsole → Functions → Logs (bzw. Google Cloud → Logging), mit dem Grund, falls eine Meldung bei keinem Gerät ankommt.
 - Verschickt werden: Erinnerung ~24 Std. vor einem Termin ohne Antwort oder mit „Vielleicht“, „fällt aus“-Meldungen, neu zugeteilte Aufgaben, MVP-Abstimmung startet / MVP steht fest (nur an die, die zugesagt hatten). Trainings mit Standardzusage bekommen keine Erinnerung.

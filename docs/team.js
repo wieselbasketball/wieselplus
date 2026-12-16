@@ -2760,7 +2760,7 @@ async function start() {
 }
 // ---------- Push-Benachrichtigungen ----------
 // Firebase Cloud Messaging: das Gerät bekommt ein Token, das unter push/{id} {email, token, ziele:["team:mitglied"], erinnerung, ausfall, aufgaben}
-// gespeichert wird (nur die Person selbst darf es lesen/schreiben). push.mjs (Cloud Function, sofort bei Änderungen und alle 10 Minuten) verschickt:
+// gespeichert wird (nur die Person selbst darf es lesen/schreiben). push.mjs (Cloud Function, sofort bei Änderungen und alle 20 Minuten) verschickt:
 // Erinnerung ~24 h vor Terminen ohne Antwort, Ausfall-Meldungen und neu zugeteilte Aufgaben.
 const VAPID = 'BJWLOVrwe4xmbTrobKfTqQ3vm_eScS2Q50tzVGctZlQujpjDQ-Awp_JNEfBc_s72CNRryHciDG3xQuY4tfhAP8c';
 const PUSH_ARTEN = { erinnerung: 'Erinnerung, wenn du vor einem Termin noch nicht geantwortet oder „Vielleicht“ gesagt hast', ausfall: 'Termin fällt aus', aufgaben: 'Dir wurde eine Aufgabe zugeteilt', mvp: 'MVP-Abstimmung startet und MVP steht fest (wenn du zugesagt hattest)', abzeichen: 'Neues Abzeichen oder Preis erreicht (einmal am Tag, abends)' };
