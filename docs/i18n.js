@@ -378,8 +378,20 @@ const W = {
   'In dieser Saison wurde noch keine Aufgabe als erledigt abgehakt.': 'No task has been ticked off as done this season yet.',
   'Andere sehen in deinem Profil dieselben Zahlen (Stand der letzten Nacht für Teams außerhalb ihres eigenen), die erledigten Aufgaben nur aus der laufenden Saison.': 'Others see the same numbers in your profile (as of last night for teams other than their own), and completed tasks only for the current season.',
   'in der Saison öfter beim Training als ein Trainer': 'at practice more often than a coach this season', 'in der Saison öfter beim Training als alle Trainer': 'at practice more often than all coaches this season',
+  // Vorhandene Konten in den Kader holen
+  'Schon bei WieselPlus? Name oder E-Mail suchen': 'Already on WieselPlus? Search by name or e-mail', 'Name (mind. 3 Buchstaben) oder E-Mail': 'Name (at least 3 letters) or e-mail',
+  'Findet alle mit Konto aus den Teams im Verein, mit vollständiger E-Mail-Adresse auch Konten ohne Team. Sie sind sofort im Kader, ohne Einladung.': 'Finds everyone with an account from the club’s teams, and with a full e-mail address also accounts without a team. They join the squad right away, without an invitation.',
+  'Diese Person ist schon im Kader.': 'This person is already in the squad.', 'Konto ohne Team': 'Account without a team', 'ohne Namen': 'no name',
+  'Die Person sieht das Team sofort unter „Meine Teams“ und bekommt eine Push-Nachricht und eine Mail.': 'They see the team right away under “My teams” and get a push notification and an e-mail.',
+  'oder neu anlegen': 'or add someone new', 'sucht …': 'searching …', 'Zurück': 'Back', 'Zum Kader hinzufügen': 'Add to squad',
+  'Niemand mit Konto gefunden. Unten neu anlegen – mit E-Mail bekommt die Person eine Einladung.': 'Nobody with an account found. Add them below – with an e-mail address they get an invitation.',
+  'verwaltet die Mannschaftskasse (Kassenwart)': 'manages the team fund (treasurer)',
+  'Hinzufügen hat nicht geklappt. Bitte später noch einmal versuchen.': 'Adding didn’t work. Please try again later.',
 };
 const MUSTER = [
+  [/^(.+) sieht das Team sofort unter „Meine Teams“ und bekommt eine Push-Nachricht und eine Mail\. Name, Bild und Position bringt die Person aus ihrem Profil mit\.$/, '$1 sees the team right away under “My teams” and gets a push notification and an e-mail. Name, picture and position come from their profile.'],
+  [/^(.+) ist jetzt im Kader ✓$/, '$1 is now in the squad ✓'], [/^(.+) ist schon im Kader\.$/, '$1 is already in the squad.'],
+  [/^Suche gerade nicht möglich \((.+)\)\.$/, 'Search not possible right now ($1).'],
   [/^(.+) ist zu diesem Termin nicht eingeladen\.$/, '$1 is not invited to this event.'],
   [/^\+(\d+) (Gast|Gäste)$/, (m, n) => `+${n} ${n === '1' ? 'guest' : 'guests'}`],
   [/^Gastspieler \((\d+)\)$/, 'Guest players ($1)'],

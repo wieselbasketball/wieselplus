@@ -128,6 +128,41 @@ export function rollePush({ rolle, team, sprache = 'de' }) {
     : { title: 'WieselPlus', body: `Du bist jetzt ${r.de}${team ? ` bei ${team}` : ''}. ${r.tunDe}` };
 }
 
+// Mail, wenn ein Trainer jemanden mit vorhandenem Konto in seinen Kader holt (kaderUebernehmen)
+export function kaderMail({ team, appLink }) {
+  const betreff = `Du bist jetzt im Kader von ${team} · You are now in the squad of ${team}`;
+  const text = `Hallo,
+
+dein Trainer hat dich in WieselPlus in den Kader von ${team} (Weddinger Wiesel) geholt. Du findest das Team ab sofort unter „Meine Teams“ und kannst dort zu- oder absagen:
+${appLink}
+
+----
+
+Hi,
+
+your coach added you to the squad of ${team} (Weddinger Wiesel) in WieselPlus. You'll find the team under “My teams” right away and can reply there:
+${appLink}
+
+WieselPlus · Weddinger Wiesel Basketball
+`;
+  const block = (hallo, a, b, k, fuss) => P(hallo) + P(a) + P(b, ';margin-bottom:18px') + k + klein(fuss);
+  const html = rahmen(
+    block('Hallo,', `dein Trainer hat dich in WieselPlus in den Kader von <b>${esc(team)}</b> (Weddinger Wiesel) geholt.`,
+      'Du findest das Team ab sofort unter „Meine Teams“ und kannst dort zu- oder absagen.', knopf(appLink, 'Team öffnen'),
+      'Du bist dort falsch? Dann sag bitte deinem Trainer Bescheid.'),
+    block('Hi,', `your coach added you to the squad of <b>${esc(team)}</b> (Weddinger Wiesel) in WieselPlus.`,
+      'You’ll find the team under “My teams” right away and can reply there.', knopf(appLink, 'Open team'),
+      'Not your team? Please let your coach know.'));
+  return { betreff, text, html };
+}
+
+// Push, wenn ein Trainer jemanden mit vorhandenem Konto in seinen Kader holt
+export function kaderPush({ team, sprache = 'de' }) {
+  return sprache === 'en'
+    ? { title: 'WieselPlus', body: `You are now in the squad${team ? ` of ${team}` : ''}. You'll find the team under “My teams”.` }
+    : { title: 'WieselPlus', body: `Du bist jetzt im Kader${team ? ` von ${team}` : ''}. Das Team findest du unter „Meine Teams“.` };
+}
+
 // Konto-Mails: art 'bestaetigen' (neues Konto) oder 'passwort' (Passwort vergessen)
 export function kontoMail({ art, email, link }) {
   const T = art === 'bestaetigen'
