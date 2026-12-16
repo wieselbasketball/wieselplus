@@ -386,7 +386,7 @@ const W = {
 const WT_EN = { sonntags: 'Sundays', montags: 'Mondays', dienstags: 'Tuesdays', mittwochs: 'Wednesdays', donnerstags: 'Thursdays', freitags: 'Fridays', samstags: 'Saturdays' };
 // Level & Meilensteine (docs/karriere.js, Team-Option)
 Object.assign(W, {
-  'Level': 'Level', 'Nächste Meilensteine': 'Next milestones', 'Rekorde aller Zeiten': 'All-time records', 'Level & Meilensteine': 'Levels & milestones',
+  'Level': 'Level', 'Dein Fortschritt': 'Your progress', 'Level, Meilensteine & Statistik': 'Levels, milestones & stats', 'dein Fortschritt über alle Teams und Saisons: Level, Meilensteine, Treue, Sammlung und alle Zahlen': 'your progress across all teams and seasons: level, milestones, loyalty, collection and all numbers', 'Nächste Meilensteine': 'Next milestones', 'Rekorde aller Zeiten': 'All-time records', 'Level & Meilensteine': 'Levels & milestones',
   'Ballholer': 'Ball boy', 'Bankwärmer': 'Bench warmer', 'Hütchenaufsteller': 'Cone setter', 'Airball-Spezialist': 'Airball specialist', 'Korbleger-Lehrling': 'Layup apprentice',
   'Brettschuss-Experte': 'Bank shot expert', 'Rebound-Staubsauger': 'Rebound vacuum', 'Dreierwerfer mit Gottvertrauen': 'Three-point optimist', 'Sechster Mann': 'Sixth man',
   'Pick-and-Roll-Profi': 'Pick-and-roll pro', 'Kabinen-DJ': 'Locker room DJ', 'Hat einen Hallenschlüssel': 'Has a gym key', 'Stammspieler': 'Regular starter', 'Crunchtime-Kandidat': 'Crunch-time candidate',
@@ -416,6 +416,7 @@ const MUSTER = [
   [/^(Meilenstein|Treue) · (.+)$/, (m, a, x) => `${a === 'Meilenstein' ? 'Milestone' : 'Loyalty'} · ${/Saisons dabei/.test(x) ? x.replace(/(\d+) Saisons dabei/, '$1 seasons in the club') : tr(x)}`],
   [/^([\d.]+) XP · noch ([\d.]+) bis Level (\d+)(.*)$/, (m, a, b, n, r) => `${a.replace(/\./g, ',')} XP · ${b.replace(/\./g, ',')} to level ${n}${r.replace(' · dafür auch nötig: ', ' · also needed: ').replace(/(\d+) Dienste\b/, '$1 duties').replace(/(\d+) MVP-Titel/, '$1 MVP titles').replace(/(\d+) Saisons dabei/, '$1 seasons in the club')}`],
   [/^🔒 Level (\d+) erst mit (\d+) (Diensten|MVP-Titeln|Saisons im Verein) · noch (\d+)$/, (m, n, k, w, f) => `🔒 Level ${n} needs ${k} ${{ Diensten: 'duties', 'MVP-Titeln': 'MVP titles', 'Saisons im Verein': 'seasons in the club' }[w]} · ${f} to go`],
+  [/^Nächster Meilenstein: (.+) · noch (\d+)$/, (m, t, n) => `Next milestone: ${W[t] || t} · ${n} to go`], [/^Lv (\d+)$/, 'Lv $1'],
   [/^noch (\d+)$/, '$1 to go'], [/^(\d+) Saisons$/, '$1 seasons'], [/^erreicht (.+)$/, 'reached $1'], [/^\+ (\d+) weitere$/, '+ $1 more'],
   [/^Abzeichen-Sammlung · (\d+) verschiedene$/, 'Badge collection · $1 different'], [/^(\d+) in Folge$/, '$1 in a row'],
   [/^· (\d+) von (\d+)$/, '· $1 of $2'], [/^Verfolger: (.+) mit (\d+) – der Titel wandert weiter$/, 'Runner-up: $1 with $2 – the title moves on'],
