@@ -26,7 +26,7 @@ END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:k2967937@wieselplus
-DTSTAMP:20261216T072041Z
+DTSTAMP:20261216T131759Z
 DTSTART;TZID=Europe/Berlin:20261220T120000
 DTEND;TZID=Europe/Berlin:20261220T140000
 SUMMARY:Kampfgericht: Weddinger Wiesel 3 – Pfeffersport 3
@@ -35,7 +35,7 @@ DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu16 Bezirksliga C)
 END:VEVENT
 BEGIN:VEVENT
 UID:k2967959@wieselplus
-DTSTAMP:20261216T072041Z
+DTSTAMP:20261216T131759Z
 DTSTART;TZID=Europe/Berlin:20270117T120000
 DTEND;TZID=Europe/Berlin:20270117T140000
 SUMMARY:Kampfgericht: Weddinger Wiesel 3 – VfL Lichtenrade 2
@@ -43,26 +43,26 @@ LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
 DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu16 Bezirksliga C)
 END:VEVENT
 BEGIN:VEVENT
-UID:k2995887@wieselplus
-DTSTAMP:20261216T072041Z
-DTSTART;TZID=Europe/Berlin:20270220T100000
-DTEND;TZID=Europe/Berlin:20270220T120000
-SUMMARY:Kampfgericht: Weddinger Wiesel 1 – RSV Eintracht 1
+UID:k2966378@wieselplus
+DTSTAMP:20261216T131759Z
+DTSTART;TZID=Europe/Berlin:20270123T120000
+DTEND;TZID=Europe/Berlin:20270123T140000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – TuS Lichterfelde 3
 LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
-DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu16 Oberliga 2)
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu14 Landesliga B)
 END:VEVENT
 BEGIN:VEVENT
-UID:k2995485@wieselplus
-DTSTAMP:20261216T072041Z
-DTSTART;TZID=Europe/Berlin:20270220T140000
-DTEND;TZID=Europe/Berlin:20270220T160000
-SUMMARY:Kampfgericht: Weddinger Wiesel 1 – Einheit Pankow 1
+UID:k2995347@wieselplus
+DTSTAMP:20261216T131759Z
+DTSTART;TZID=Europe/Berlin:20270124T140000
+DTEND;TZID=Europe/Berlin:20270124T160000
+SUMMARY:Kampfgericht: Weddinger Wiesel 1 – Berlin Tiger 1
 LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
-DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu14 Oberliga 2)
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu14 Oberliga 1)
 END:VEVENT
 BEGIN:VEVENT
 UID:k2963049@wieselplus
-DTSTAMP:20261216T072041Z
+DTSTAMP:20261216T131759Z
 DTSTART;TZID=Europe/Berlin:20270307T160000
 DTEND;TZID=Europe/Berlin:20270307T180000
 SUMMARY:Kampfgericht: Weddinger Wiesel 1 – VfB Hermsdorf 2
@@ -71,7 +71,7 @@ DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (wu16 Landesliga)
 END:VEVENT
 BEGIN:VEVENT
 UID:omu16-2-2-1900-Wiesenstrae@wieselplus
-DTSTAMP:20261216T072041Z
+DTSTAMP:20261216T131759Z
 DTSTART;TZID=Europe/Berlin:20261222T190000
 DTEND;TZID=Europe/Berlin:20261222T203000
 RRULE:FREQ=WEEKLY;BYDAY=TU
@@ -82,7 +82,7 @@ DESCRIPTION:Trainingszeit laut Vereinsseite. Einzelne Ausfälle stehen nur
 END:VEVENT
 BEGIN:VEVENT
 UID:omu16-2-4-1700-Schulstrae@wieselplus
-DTSTAMP:20261216T072041Z
+DTSTAMP:20261216T131759Z
 DTSTART;TZID=Europe/Berlin:20261217T170000
 DTEND;TZID=Europe/Berlin:20261217T180000
 RRULE:FREQ=WEEKLY;BYDAY=TH

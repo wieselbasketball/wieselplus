@@ -26,7 +26,7 @@ END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:k2963794@wieselplus
-DTSTAMP:20261215T174445Z
+DTSTAMP:20261216T131759Z
 DTSTART;TZID=Europe/Berlin:20261219T160000
 DTEND;TZID=Europe/Berlin:20261219T180000
 SUMMARY:Kampfgericht: Weddinger Wiesel 4 – Berliner SV 92 1
@@ -34,8 +34,17 @@ LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
 DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Kreisliga B)
 END:VEVENT
 BEGIN:VEVENT
+UID:k2963824@wieselplus
+DTSTAMP:20261216T131759Z
+DTSTART;TZID=Europe/Berlin:20270116T150000
+DTEND;TZID=Europe/Berlin:20270116T170000
+SUMMARY:Kampfgericht: Weddinger Wiesel 4 – BG Zehlendorf 5
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Kreisliga B)
+END:VEVENT
+BEGIN:VEVENT
 UID:k2860786@wieselplus
-DTSTAMP:20261215T174445Z
+DTSTAMP:20261216T131759Z
 DTSTART;TZID=Europe/Berlin:20270116T200000
 DTEND;TZID=Europe/Berlin:20270116T220000
 SUMMARY:Kampfgericht: Weddinger Wiesel – Berlin Dreams DBV Charlottenbur
@@ -45,7 +54,7 @@ DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Damen Ost)
 END:VEVENT
 BEGIN:VEVENT
 UID:k2963676@wieselplus
-DTSTAMP:20261215T174445Z
+DTSTAMP:20261216T131759Z
 DTSTART;TZID=Europe/Berlin:20270131T140000
 DTEND;TZID=Europe/Berlin:20270131T160000
 SUMMARY:Kampfgericht: Weddinger Wiesel 4 – SCB Friedrichsfelde 1
@@ -54,7 +63,7 @@ DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Kreisliga B)
 END:VEVENT
 BEGIN:VEVENT
 UID:k2860801@wieselplus
-DTSTAMP:20261215T174445Z
+DTSTAMP:20261216T131759Z
 DTSTART;TZID=Europe/Berlin:20270220T173000
 DTEND;TZID=Europe/Berlin:20270220T193000
 SUMMARY:Kampfgericht: Weddinger Wiesel – SSV Lok Bernau
@@ -63,11 +72,20 @@ DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Damen Ost)
 END:VEVENT
 BEGIN:VEVENT
 UID:k2964070@wieselplus
-DTSTAMP:20261215T174445Z
+DTSTAMP:20261216T131759Z
 DTSTART;TZID=Europe/Berlin:20270313T160000
 DTEND;TZID=Europe/Berlin:20270313T180000
 SUMMARY:Kampfgericht: Weddinger Wiesel 2 – Berliner TSC 1
 LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
 DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Landesliga A)
+END:VEVENT
+BEGIN:VEVENT
+UID:k2962343@wieselplus
+DTSTAMP:20261216T131759Z
+DTSTART;TZID=Europe/Berlin:20270404T190000
+DTEND;TZID=Europe/Berlin:20270404T210000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – DBV Charlottenburg 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Damen Oberliga)
 END:VEVENT
 END:VCALENDAR
