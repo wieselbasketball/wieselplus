@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=43';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=44';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -1884,10 +1884,10 @@ async function absenden(ev) {
       const fd = new FormData(ev.target), texte = {};
       for (const k of Object.keys(PUSH_TEAM_ARTEN)) { const t = (fd.get('t-' + k) || '').trim(), b = (fd.get('b-' + k) || '').trim(); if (t || b) texte[k] = { ...(t ? { title: t } : {}), ...(b ? { body: b } : {}) }; }
       const vorlauf = [...new Set([Number(f.v1), Number(f.v2)].filter(h => h > 0))].sort((a, b) => a - b);
-      const mindest = {};
+      const mindest = {}, kurzStd = KURZ_H.includes(Number(f.kh)) ? Number(f.kh) : 24;
       for (const k of ['training', 'spiel']) { const n = Math.round(Number(f['mn-' + k])), h = Number(f['mh-' + k]); if (n > 0 && n <= 60 && MINDEST_H.includes(h)) mindest[k] = { n, h }; }
       // push.aus (früher: Arten fürs ganze Team abschalten) entfällt: das entscheidet jede Person selbst am Gerät
-      S.doc.push = { vorlauf: vorlauf.length ? vorlauf : [24], texte, mindest };
+      S.doc.push = { vorlauf: vorlauf.length ? vorlauf : [24], texte, mindest, kurzStd };
       await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM), { push: S.doc.push }); return dPushTeam();
     }
     if (ev.target.id === 'af1' && !f.ev) {
@@ -2538,7 +2538,7 @@ const PUSH_ARTEN = { erinnerung: 'Erinnerung, wenn du vor einem Termin noch nich
 // Für welche Terminarten Erinnerungen, Ausfälle und MVP-Meldungen kommen (Aufgaben kommen immer)
 const PUSH_TERMINE = { spiele: 'Spiele', training: 'Training', kg: 'Kampfgericht' };
 // Nur für Trainer: Nachrichten über die Antworten im eigenen Team. „Jede Zu-/Absage“ ist standardmäßig aus, die anderen an.
-const PUSH_TRAINER = { kurzAbsage: 'Kurzfristige Absage (weniger als 24 Std. vorher)', voll: 'Extra-Termin ist voll (Höchstzahl erreicht)',
+const PUSH_TRAINER = { kurzAbsage: 'Kurzfristige Absage (Zeitraum legt der Trainer im Team fest)', voll: 'Extra-Termin ist voll (Höchstzahl erreicht)',
   wenige: 'Zu wenige Zusagen vor Spiel oder Training', antworten: 'Jede Zu- und Absage (nur wenn sich der Status ändert)', aufgabenFrei: 'Dienste nach der Eintragefrist noch frei' };
 const pushStd = k => k !== 'antworten';
 const pushArtAn = (g, k) => pushStd(k) ? g?.[k] !== false : g?.[k] === true;
@@ -2650,6 +2650,8 @@ const PUSH_TEAM_ARTEN = { erinnerung: 'Erinnerung an offene Antworten und „Vie
   kurzAbsage: 'Kurzfristige Absage (an Trainer)', voll: 'Extra-Termin ist voll (an Trainer)', wenige: 'Zu wenige Zusagen (an Trainer)', antworten: 'Jede Zu-/Absage (an Trainer, die es einschalten)', abzeichen: 'Neues Abzeichen oder Preis (täglich ab 18 Uhr)' };
 // teams/{t}.push.mindest {spiel|training: {n, h}}: Trainer bekommen h Std. vorher eine Nachricht, wenn weniger als n Spieler zugesagt haben
 const MINDEST_H = [2, 3, 6, 12, 24, 48];
+// teams/{t}.push.kurzStd: eine Absage gilt als kurzfristig, wenn sie weniger als so viele Stunden vor Beginn kommt (Standard 24)
+const KURZ_H = [1, 2, 3, 4, 6, 8, 12, 24];
 const mindestFeld = (k, t, r) => `<label>${t}: mindestens … Zusagen<input name="mn-${k}" type="number" min="0" max="60" value="${r?.n || 0}"></label>
   <label>${t}: prüfen<select name="mh-${k}">${MINDEST_H.map(h => `<option value="${h}"${(r?.h || 24) === h ? ' selected' : ''}>${h} Std. vorher</option>`).join('')}</select></label>`;
 async function dPushTeam() {
@@ -2659,12 +2661,14 @@ async function dPushTeam() {
     ? { kurzAbsage: { wer: 'Jonas Becker (sick)' }, voll: { anzahl: '12' }, wenige: { anzahl: '4', mindest: '6' }, antworten: { anzahl: '+2 yes, −1 no', wer: 'Yes: Jonas Becker, Ali Kaya · No: Tim Wolf (work)' } }
     : { kurzAbsage: { wer: 'Jonas Becker (krank)' }, voll: { anzahl: '12' }, wenige: { anzahl: '4', mindest: '6' }, antworten: { anzahl: '+2 zu, −1 ab', wer: 'Zu: Jonas Becker, Ali Kaya · Ab: Tim Wolf (Arbeit)' } };
   const opt = (h, sel) => [0, 1, 2, 3, 6, 12, 24, 48].map(x => `<option value="${x}"${x === sel ? ' selected' : ''}>${x ? x + ' Std. vorher' : 'keine'}</option>`).join('');
-  zeige('Benachrichtigungen fürs Team', `<p class="hint">Welche Nachrichten jemand bekommt, entscheidet jede Person selbst unter „Benachrichtigungen“ im Profil-Menü. Hier legst du für ${esc(S.team.name)} nur Zeitpunkte, die Grenze für zu wenige Zusagen und eigene Texte fest.</p>
+  zeige('Benachrichtigungen fürs Team', `<p class="hint">Welche Nachrichten jemand bekommt, entscheidet jede Person selbst unter „Benachrichtigungen“ im Profil-Menü. Hier legst du für ${esc(S.team.name)} nur Zeitpunkte, die Grenzen für kurzfristige Absagen und zu wenige Zusagen und eigene Texte fest.</p>
     <form id="ptf" class="f">
       <label>Erinnerung<select name="v1">${opt(0, Number(vl[vl.length - 1]))}</select></label>
       <label>zweite Erinnerung<select name="v2">${opt(0, vl.length > 1 ? Number(vl[0]) : 0)}</select></label>
       <p class="w hint" style="margin-top:8px"><b>Zu wenige Zusagen:</b> Die Trainer bekommen eine Nachricht, wenn zum gewählten Zeitpunkt weniger Spieler zugesagt haben. Trainer und Betreuer im Kader zählen nicht mit. 0 = aus.</p>
       ${mindestFeld('training', 'Training', pe.mindest?.training)}${mindestFeld('spiel', 'Spiel', pe.mindest?.spiel)}
+      <p class="w hint" style="margin-top:8px"><b>Kurzfristige Absage:</b> Die Trainer bekommen eine Nachricht, wenn jemand weniger als so viele Stunden vor Beginn absagt.</p>
+      <label>Kurzfristig ist eine Absage weniger als …<select name="kh">${KURZ_H.map(h => `<option value="${h}"${Number(pe.kurzStd || 24) === h ? ' selected' : ''}>${h} Std. vorher</option>`).join('')}</select></label>
       <p class="w hint">Eigene Texte (leer = Standard). Platzhalter: {team} {termin} {wann} {aufgabe} {grund} {mvp}, bei Trainer-Nachrichten auch {wer} {anzahl} {mindest}. MVP-Nachrichten gehen nur an die, die zugesagt hatten.</p>
       ${Object.entries(PUSH_TEAM_ARTEN).map(([k, t]) => { const std = P.VORLAGEN[lang][k], e = pe.texte?.[k] || {}, n = P.nachricht(k, { ...bsp, ...bspArt[k] }, lang, pe.texte || {});
         return `<fieldset class="w kreis"><legend>${t}</legend>
