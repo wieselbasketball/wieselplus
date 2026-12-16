@@ -8,7 +8,7 @@ const env = await initializeTestEnvironment({ projectId: 'demo-wp', firestore: {
 await env.withSecurityRulesDisabled(async c => {
   const db = c.firestore();
   await setDoc(doc(db, 'admins/boss@x.de'), { name: 'B' });
-  await setDoc(doc(db, 'teams/1'), { mitglieder: [{ id: 'a' }, { id: 'c' }] });
+  await setDoc(doc(db, 'teams/1'), { mitglieder: [{ id: 'a' }, { id: 'c' }], kreis: { g7: ['c'] } });
   await setDoc(doc(db, 'teams/2'), { mitglieder: [] });
   await setDoc(doc(db, 'teams/1/zugang/max@x.de'), { email: 'max@x.de', rolle: 'mitglied', mitglied: 'a' });
   await setDoc(doc(db, 'teams/1/zugang/tom@x.de'), { email: 'tom@x.de', rolle: 'trainer', mitglied: 'c' });
@@ -24,6 +24,8 @@ await env.withSecurityRulesDisabled(async c => {
   await setDoc(doc(db, 'teams/1/kassenkonfig/main'), { strafen: [{ id: 's1', text: 'zu spät', betrag: 500 }] });
   await setDoc(doc(db, 'teams/1/aufgaben/frei'), { evId: 'g5', typ: 'f', titel: 'Fahrdienst', datum: '2026-12-20', mid: null, erledigt: false });
   await setDoc(doc(db, 'teams/1/aufgaben/vonc'), { evId: 'g5', typ: 'w', titel: 'Trikots', datum: '2026-12-20', mid: 'c', erledigt: false });
+  await setDoc(doc(db, 'teams/1/aufgaben/kreis7'), { evId: 'g7', typ: 'f', titel: 'Fahrdienst', datum: '2026-12-27', mid: null, erledigt: false });
+  await setDoc(doc(db, 'teams/1/aufgaben/geheimx'), { evId: 'xgeheim_2026-12-20', typ: 'e1', titel: 'Bälle', datum: '2026-12-20', mid: null, erledigt: false });
   await setDoc(doc(db, 'teams/1/termine/g5'), { d: '2026-12-20', a: { c: { status: 'y' } } });
   await setDoc(doc(db, 'teams/1/extras/geheim/tage/2026-12-20'), { a: { c: { status: 'y' } } });
   await setDoc(doc(db, 'teams/1/einladungen/gut'), { aktiv: true, ablauf: Timestamp.fromMillis(Date.now() + 864e5) });
@@ -181,6 +183,13 @@ await T('Mitglied trägt andere nicht ein', setDoc(doc(max, 'teams/1/aufgaben/ne
 await T('Mitglied übernimmt freien Platz (neu)', setDoc(doc(max, 'teams/1/aufgaben/neu2'), { evId: 'g6', typ: 'f', titel: 'Fahrdienst', datum: '2026-12-27', mid: 'a', erledigt: false }), true);
 await T('Mitglied löscht Aufgabe nicht', deleteDoc(doc(max, 'teams/1/aufgaben/vonc')), false);
 await T('Trainer verteilt Aufgabe', setDoc(doc(tom, 'teams/1/aufgaben/vonc'), { mid: 'a' }, { merge: true }), true);
+await T('Nicht Eingeladener übernimmt Aufgabe nicht (Kreis)', setDoc(doc(max, 'teams/1/aufgaben/kreis7'), { mid: 'a' }, { merge: true }), false);
+await T('Eingeladener übernimmt Aufgabe (Kreis)', setDoc(doc(tom, 'teams/1/aufgaben/kreis7'), { mid: 'c' }, { merge: true }), true);
+await T('Nicht Eingeladener legt Platz nicht an (Kreis)', setDoc(doc(max, 'teams/1/aufgaben/neu7'), { evId: 'g7', typ: 'f', titel: 'Fahrdienst', datum: '2026-12-27', mid: 'a', erledigt: false }), false);
+await T('Nicht Eingeladener übernimmt Extra-Aufgabe nicht', setDoc(doc(max, 'teams/1/aufgaben/geheimx'), { mid: 'a' }, { merge: true }), false);
+await T('Nicht Eingeladener legt Extra-Platz nicht an', setDoc(doc(max, 'teams/1/aufgaben/xgeheim_2026-12-20__w__0'), { evId: 'xgeheim_2026-12-20', typ: 'w', titel: 'W', datum: '2026-12-20', mid: 'a', erledigt: false }), false);
+await T('Mitglied übernimmt Platz bei offenem Extra', setDoc(doc(max, 'teams/1/aufgaben/xoffen_2026-12-20__w__0'), { evId: 'xoffen_2026-12-20', typ: 'w', titel: 'W', datum: '2026-12-20', mid: 'a', erledigt: false }), true);
+await T('Mitglied übernimmt Aufgabe ohne Termin', setDoc(doc(max, 'teams/1/aufgaben/fohne'), { evId: '', typ: 'frei', titel: 'X', datum: '2026-12-20', mid: 'a', erledigt: false }), true);
 await T('Fremder liest Aufgaben nicht', getDocs(collection(fremd, 'teams/1/aufgaben')), false);
 // Profile (schreibt nur die Cloud Function)
 await T('Mitglied liest Profil im Team', getDoc(doc(max, 'teams/1/profile/c')), true);
