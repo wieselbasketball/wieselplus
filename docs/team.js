@@ -1347,22 +1347,26 @@ function dTermin(id) {
 // Für einen Zeitraum zu- oder absagen (z. B. Urlaub): setzt die Antwort für alle Termine darin
 function zeitraumTermine(f) {
   return alleTermine().filter(e => !e.abgesagt && e.datum >= heute && e.datum >= f.von && e.datum <= f.bis
-    && passtArt(e, f.art) && !istDienst(e) && fuer(e, f.mid) && (S.admin || !fristVorbei(e)) && !(f.status === 'y' && voll(S, e, f.mid)));
+    && passtArt(e, f.art) && (f.art !== 'training' || !f.tag || f.tag === 'alle' || pd(e.datum).getDay() === Number(f.tag)) && !istDienst(e) && fuer(e, f.mid) && (S.admin || !fristVorbei(e)) && !(f.status === 'y' && voll(S, e, f.mid)));
 }
 function dZeitraum() {
   const fuer = S.admin ? aktive() : aktive().filter(m => m.id === S.me);
-  zeige('Zeitraum zu-/absagen', `<form id="zf" class="f">
+  const da = window.ENTWURF_B_AKTIV ? `<div class="note">Dauerhaft abgesagt: <b>Trainings freitags</b> (seit 16.12.2026, „Freitags nie da“) <button type="button" class="btn alt small">Aufheben</button></div>` : '';
+  zeige('Zeitraum zu-/absagen', `${da}<form id="zf" class="f">
     ${S.admin ? `<label class="w">Für<select name="mid">${fuer.map(m => `<option value="${esc(m.id)}"${m.id === S.me ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>` : `<input type="hidden" name="mid" value="${esc(S.me)}">`}
     <label>von<input type="date" name="von" required value="${heute}" min="${heute}"></label>
     <label>bis<input type="date" name="bis" required min="${heute}"></label>
     <label>Termine<select name="art"><option value="alle">alle</option><option value="spiel">nur Spiele</option><option value="training">nur Trainings</option><option value="extra">nur Extras</option></select></label>
+    <label class="w" id="zf-tag" hidden>Wochentag<select name="tag"><option value="alle">alle Trainingstage</option>${[...new Map([...S.offiziell, ...(S.doc.trainings || [])].map(t => [Number(t.tag), t])).values()].sort((a, b) => ((+a.tag + 6) % 7) - ((+b.tag + 6) % 7)).map(t => `<option value="${t.tag}">nur ${WOCHENTAGE[t.tag]} (${esc(t.von)}–${esc(t.bis)})</option>`).join('')}</select></label>
+    ${window.ENTWURF_B ? `<label class="w chk" id="zf-dauer" hidden><input type="checkbox" name="dauer"> Dauerhaft: auch alle künftigen Trainings an diesem Tag, bis ich es wieder aufhebe</label>` : ''}
     <label>Antwort<select name="status"><option value="n">Absage</option><option value="y">Zusage</option><option value="m">Vielleicht</option></select></label>
     <label class="w">Kommentar (optional)<input name="grund" maxlength="200" placeholder="z. B. Urlaub"></label>
     <div class="w hint" id="zf-info">Zeitraum wählen.</div>
     <div class="w"><button class="btn">Übernehmen</button></div></form>
     <p class="hint">Gilt für alle Termine im Zeitraum, die schon im Plan stehen. Einzelne Termine kannst du danach wieder ändern.</p>`);
   const info = () => { const f = Object.fromEntries(new FormData($('#zf'))); if (!f.bis) return; const n = zeitraumTermine(f).length; $('#zf-info').textContent = `${n} Termin${n === 1 ? '' : 'e'} betroffen.`; };
-  $('#zf').addEventListener('input', info);
+  const sicht = () => { const f = Object.fromEntries(new FormData($('#zf'))); $('#zf-tag').hidden = f.art !== 'training'; const d = $('#zf-dauer'); if (d) { d.hidden = f.art !== 'training' || !f.tag || f.tag === 'alle'; const an = !d.hidden && f.dauer; $('#zf [name=bis]').closest('label').hidden = !!an; $('#zf [name=bis]').required = !an; if (an) $('#zf-info').textContent = `Alle Trainings ${WOCHENTAGE[f.tag].toLowerCase()}s ab ${new Date(f.von).toLocaleDateString('de-DE')} gelten als Absage, auch neu hinzukommende. Einzelne kannst du trotzdem zusagen.`; } };
+  $('#zf').addEventListener('input', () => { info(); sicht(); });
 }
 async function speichereZeitraum(f) {
   const liste = zeitraumTermine(f).slice(0, 450);
