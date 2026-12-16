@@ -2212,7 +2212,18 @@ function ueTermineAbo(o, id) {
 }
 S.ueTage = 21;
 S.ueAnsicht = 'liste'; S.ueTag = heute;
-const kurzTeam = t => t.name.replace(/^Herren /, 'H').replace(/^Damen /, 'D').replace(/\s+/g, '');
+// Team-Kürzel: Herren 2 → H2, Damen 1 → D1, mU14-1 → mU14 (Zusatz „-1“ nur, wenn man in mehreren mU14-Teams ist)
+const kurzTeam = t => {
+  const nm = x => x.name.replace(/^Herren /, 'H').replace(/^Damen /, 'D').replace(/\s+/g, '');
+  const andere = Object.keys(S.meine || {}).map(teamVon).filter(x => x && x !== t).map(nm);
+  let k = nm(t);
+  if (!andere.some(a => a.replace(/-\d+$/, '') === k.replace(/-\d+$/, ''))) k = k.replace(/-\d+$/, '');  // mU14-1 → mU14
+  if (/^[mw]U/.test(k) && !andere.some(a => a.slice(1).startsWith(k.slice(1)))) k = k.slice(1);         // mU14 → U14
+  return k;
+};
+const UE_FARBEN = ['#d0102b', '#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777'];
+const teamFarbe = id => UE_FARBEN[Object.keys(S.meine).filter(teamVon).indexOf(String(id)) % UE_FARBEN.length];
+S.ueVar = QS.get('v') === 'b' ? 'b' : 'a';
 function ueKarte(e) {
   const kl = e.typ === 'training' ? 'tr' : e.typ === 'extra' ? 'ex' : e.heimspiel ? '' : 'aus';
   return `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-geh="${esc(e.team.slug)}" data-eid="${esc(e.id)}">
@@ -2238,10 +2249,11 @@ function ueKalender(alle) {
     const d = new Date(start); d.setDate(start.getDate() + i); const k = ds(d);
     if (i === 35 && k.slice(0, 7) !== monat) break;
     const evs = proTag[k] || [];
-    const marken = evs.slice(0, 3).map(e => { const st = stat(e); return `<span class="km ${kl(e)}${e.abgesagt ? ' ab' : ''}${st ? ' s-' + st : ''}"><i>${KAL_GL[st] || ''}</i><span class="kt">${e.von ? esc(e.von) + ' ' : ''}${esc(kurz(e))}</span></span>`; }).join('');
+    const marken = evs.slice(0, 3).map(e => { const st = stat(e); return `<span class="km ${kl(e)}${S.ueVar === 'b' ? ' tf' : ' tk'}${e.abgesagt ? ' ab' : ''}${st ? ' s-' + st : ''}" style="--tf:${teamFarbe(e.teamId)}"><i>${KAL_GL[st] || ''}</i>${S.ueVar === 'a' ? `<b class="kk">${esc(kurzTeam(e.team))}</b>` : ''}<span class="kt">${e.von ? esc(e.von) + ' ' : ''}${esc(kurz(e))}</span></span>`; }).join('');
     h += `<button class="kal-tag${k.slice(0, 7) !== monat ? ' fremd' : ''}${k === heute ? ' heute' : ''}${k === sel ? ' gew' : ''}${k < heute ? ' verg' : ''}" data-uekaltag="${k}"><span class="kn">${d.getDate()}</span>${marken}${evs.length > 3 ? `<span class="kmehr">+${evs.length - 3}</span>` : ''}</button>`;
   }
-  h += `</div><div class="kal-legende"><span><i class="lg sp"></i>Heimspiel</span><span><i class="lg aus"></i>Auswärts</span><span><i class="lg tr"></i>Training</span><span><i class="lg ex"></i>Extra</span><span><b class="kz s-y">✓</b>zugesagt</span><span><b class="kz s-m">?</b>vielleicht</span><span><b class="kz s-n">✗</b>abgesagt</span><span><b class="kz s-o">!</b>offen</span></div></div>`;
+  const teamLeg = Object.keys(S.meine).filter(teamVon).map(id => `<span><i class="lg" style="background:${teamFarbe(id)}"></i>${esc(teamVon(id).name)}</span>`).join('');
+  h += `</div><div class="kal-legende">${S.ueVar === 'b' ? teamLeg : `<span><i class="lg sp"></i>Heimspiel</span><span><i class="lg aus"></i>Auswärts</span><span><i class="lg tr"></i>Training</span><span><i class="lg ex"></i>Extra</span>`}<span><b class="kz s-y">✓</b>zugesagt</span><span><b class="kz s-m">?</b>vielleicht</span><span><b class="kz s-n">✗</b>abgesagt</span><span><b class="kz s-o">!</b>offen</span></div></div>`;
   const tag = proTag[sel] || [];
   h += `<h3 class="hall">${fmtDay(sel)}${sel === heute ? ' · heute' : ''}</h3>`;
   return h + (tag.length ? tag.map(ueKarte).join('') : `<div class="empty">Keine Termine an diesem Tag.</div>`);
@@ -2254,7 +2266,7 @@ function showUebersicht() {
   if ($('#assistr')) $('#assistr').hidden = !(S.istAdmin || Object.values(S.meine).some(x => x.rolle === 'trainer'));
   const ids = Object.keys(S.meine).filter(teamVon);
   let h = '<h2 class="day">Meine Teams</h2><div class="picker">';
-  h += ids.map(id => { const t = teamVon(id); return `<a href="?team=${encodeURIComponent(t.slug)}">${esc(t.name)}<small>${S.meine[id].rolle === 'trainer' ? 'Trainer · ' : ''}${esc(t.ligen?.[0] ?? t.liga ?? t.kategorie ?? '')}</small></a>`; }).join('')
+  h += ids.map(id => { const t = teamVon(id); return `<a href="?team=${encodeURIComponent(t.slug)}"${S.ueVar === 'b' ? ` style="--tf:${teamFarbe(id)}" class="tf"` : ''}>${esc(t.name)}<small>${S.meine[id].rolle === 'trainer' ? 'Trainer · ' : ''}${esc(t.ligen?.[0] ?? t.liga ?? t.kategorie ?? '')}</small></a>`; }).join('')
     || (S.diagnose ? `<div class="note"><b>Firestore-Regeln fehlen oder sind veraltet</b> (${esc(S.diagnose)}).<br>Bitte den Inhalt von <a href="https://github.com/wieselbasketball/wieselplus/blob/main/firestore.rules" target="_blank" rel="noopener">firestore.rules</a> in Firebase unter Firestore → Regeln einfügen und veröffentlichen, dann neu laden.</div>`
       : S.istAdmin ? '<div class="hint">Du bist selbst in keinem Team eingetragen – als Admin siehst du unten alle Teams.</div>'
       : `<div class="note">Du bist mit <b>${esc(S.email)}</b> angemeldet, aber noch in keinem Team eingetragen. Bitte deinen Trainer, genau diese Adresse bei dir im Kader einzutragen.</div>`);
