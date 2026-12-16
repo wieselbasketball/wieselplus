@@ -2203,15 +2203,27 @@ function uebersichtAbo() {
   }, e => { console.error(e); showUebersicht(); }));
 }
 // Antworten der Übersicht: nur das angezeigte Zeitfenster laden („Weitere Termine“ vergrößert es)
+// Im Kalender reicht das Fenster bis zum Ende des angezeigten Monats; es wächst nur (zurückblättern lädt nichts neu).
+function ueBis() {
+  const liste = ds(new Date(Date.now() + (S.ueTage + 1) * 864e5));
+  if (S.ueAnsicht !== 'kalender') return liste;
+  const d = pd(S.ueTag.slice(0, 7) + '-01'); d.setMonth(d.getMonth() + 1); d.setDate(6); // inkl. der ersten Tage des Folgemonats im Gitter
+  return ds(d) > liste ? ds(d) : liste;
+}
+function ueBisAnpassen() {
+  const b = ueBis(); if (b <= (S.ueBisGeladen || '')) return;
+  for (const [id, o] of Object.entries(S.uebersicht)) ueTermineAbo(o, id);
+}
 function ueTermineAbo(o, id) {
   const { fs } = fb;
   o.tAbo?.();
-  o.tAbo = fs.onSnapshot(fs.query(fs.collection(fb.db, 'teams', id, 'termine'), fs.where('d', '>=', heute), fs.where('d', '<=', ds(new Date(Date.now() + (S.ueTage + 1) * 864e5)))),
+  const bis = S.ueBisGeladen = ueBis() > (S.ueBisGeladen || '') ? ueBis() : S.ueBisGeladen;
+  o.tAbo = fs.onSnapshot(fs.query(fs.collection(fb.db, 'teams', id, 'termine'), fs.where('d', '>=', heute), fs.where('d', '<=', bis)),
     snap => { o.tant = {}; snap.forEach(x => { o.tant[x.id] = x.data().a || {}; }); showUebersicht(); }, e => console.warn(id, e.code));
   if (!o.unsubs.includes(o.tAboEnde)) o.unsubs.push(o.tAboEnde = () => o.tAbo?.());
 }
 S.ueTage = 21;
-S.ueAnsicht = 'liste'; S.ueTag = heute;
+S.ueAnsicht = localStorage.getItem('wp-ue-ansicht') === 'kalender' ? 'kalender' : 'liste'; S.ueTag = heute;
 // Team-Kürzel: Herren 2 → H2, Damen 1 → D1, mU14-1 → mU14 (Zusatz „-1“ nur, wenn man in mehreren mU14-Teams ist)
 const kurzTeam = t => {
   const nm = x => x.name.replace(/^Herren /, 'H').replace(/^Damen /, 'D').replace(/\s+/g, '');
@@ -2222,9 +2234,6 @@ const kurzTeam = t => {
   if (/^[mw]U/.test(k) && !andere.some(a => basis(a) === basis(k))) k = k.slice(1);                     // mU14 → U14, wenn kein wU14 dabei
   return k;
 };
-const UE_FARBEN = ['#d0102b', '#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777'];
-const teamFarbe = id => UE_FARBEN[Object.keys(S.meine).filter(teamVon).indexOf(String(id)) % UE_FARBEN.length];
-S.ueVar = ['a', 'b', 'c'].includes(QS.get('v')) ? QS.get('v') : 'auto';
 function ueKarte(e) {
   const kl = e.typ === 'training' ? 'tr' : e.typ === 'extra' ? 'ex' : e.heimspiel ? '' : 'aus';
   return `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-geh="${esc(e.team.slug)}" data-eid="${esc(e.id)}">
@@ -2234,7 +2243,8 @@ function ueKarte(e) {
         ${e.mid && !e.abgesagt && e.datum >= heute && fuer(e, e.mid) ? `<div class="mine">${['y', 'm', 'n'].map(x => `<button class="${x}${e.my === x ? ' on' : ''}" data-urs="${x}" data-team="${e.teamId}" data-ev="${e.id}" data-mid="${esc(e.mid)}"${e.zu || (x === 'y' && e.vl) ? ' disabled' : ''}>${ST[x]}</button>`).join('')}</div>` : ''}
       </div>`;
 }
-// Entwurf: Monatskalender über alle eigenen Teams (wie im Team, Marke = Teamkürzel + Art)
+// Monatskalender über alle eigenen Teams (wie im Team-Kalender). Am Handy steht in jeder Marke das Team-Kürzel;
+// ist eines der eigenen Kürzel länger als 3 Zeichen, steht im ganzen Kalender das Status-Zeichen darüber (zweizeilig).
 function ueKalender(alle) {
   const sel = S.ueTag, monat = sel.slice(0, 7), erster = pd(monat + '-01'), proTag = {};
   for (const e of alle) (proTag[e.datum] ||= []).push(e);
@@ -2245,19 +2255,17 @@ function ueKalender(alle) {
   const stat = e => { if (!e.mid || !fuer(e, e.mid)) return ''; return e.my || (e.abgesagt || e.datum < heute ? '' : 'o'); };
   // ein Kürzel länger als 3 Zeichen → ganzer Kalender mit Symbol über dem Kürzel, sonst flach daneben
   const lang = Object.keys(S.meine).map(teamVon).filter(Boolean).some(t => kurzTeam(t).length > 3);
-  const v = S.ueVar === 'auto' ? (lang ? 'c' : 'a') : S.ueVar;
-  const kurz = e => `${kurzTeam(e.team)} ${e.typ === 'training' ? 'Tr.' : e.art === 'kg' ? 'KG' : e.typ === 'spiel' ? (e.heimspiel ? e.gast : '@ ' + e.heim) : e.titel}`;
+  const kurz = e => e.typ === 'training' ? 'Training' : e.art === 'kg' ? 'Kampfgericht' : e.typ === 'spiel' ? (e.heimspiel ? e.gast : '@ ' + e.heim) : e.titel;
   let h = `<div class="kal"><div class="kal-kopf"><button class="kal-nav" data-uekalmon="-1" aria-label="Voriger Monat">‹</button><b>${esc(mname)}</b><button class="kal-nav" data-uekalmon="1" aria-label="Nächster Monat">›</button>${sel !== heute ? `<button class="btn alt small kal-heute" data-uekalmon="0">Heute</button>` : ''}</div>
     <div class="kal-gitter">${[1, 2, 3, 4, 5, 6, 0].map(i => `<div class="kal-wt">${TAGE[i]}</div>`).join('')}`;
   for (let i = 0; i < 42; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i); const k = ds(d);
     if (i === 35 && k.slice(0, 7) !== monat) break;
     const evs = proTag[k] || [];
-    const marken = evs.slice(0, 3).map(e => { const st = stat(e); return `<span class="km ${kl(e)}${v === 'b' ? ' tf' : v === 'c' ? ' tk tk2' : ' tk'}${e.abgesagt ? ' ab' : ''}${st ? ' s-' + st : ''}" style="--tf:${teamFarbe(e.teamId)}"><i>${KAL_GL[st] || ''}</i>${v !== 'b' ? `<b class="kk">${esc(kurzTeam(e.team))}</b>` : ''}<span class="kt">${e.von ? esc(e.von) + ' ' : ''}${esc(kurz(e))}</span></span>`; }).join('');
+    const marken = evs.slice(0, 3).map(e => { const st = stat(e); return `<span class="km ${kl(e)}${lang ? ' tk tk2' : ' tk'}${e.abgesagt ? ' ab' : ''}${st ? ' s-' + st : ''}"><i>${KAL_GL[st] || ''}</i><b class="kk">${esc(kurzTeam(e.team))}</b><span class="kt">${e.von ? esc(e.von) + ' ' : ''}<b>${esc(kurzTeam(e.team))}</b> <span>${esc(kurz(e))}</span></span></span>`; }).join('');
     h += `<button class="kal-tag${k.slice(0, 7) !== monat ? ' fremd' : ''}${k === heute ? ' heute' : ''}${k === sel ? ' gew' : ''}${k < heute ? ' verg' : ''}" data-uekaltag="${k}"><span class="kn">${d.getDate()}</span>${marken}${evs.length > 3 ? `<span class="kmehr">+${evs.length - 3}</span>` : ''}</button>`;
   }
-  const teamLeg = Object.keys(S.meine).filter(teamVon).map(id => `<span><i class="lg" style="background:${teamFarbe(id)}"></i>${esc(teamVon(id).name)}</span>`).join('');
-  h += `</div><div class="kal-legende">${S.ueVar === 'b' ? teamLeg : `<span><i class="lg sp"></i>Heimspiel</span><span><i class="lg aus"></i>Auswärts</span><span><i class="lg tr"></i>Training</span><span><i class="lg ex"></i>Extra</span>`}<span><b class="kz s-y">✓</b>zugesagt</span><span><b class="kz s-m">?</b>vielleicht</span><span><b class="kz s-n">✗</b>abgesagt</span><span><b class="kz s-o">!</b>offen</span></div></div>`;
+  h += `</div><div class="kal-legende"><span><i class="lg sp"></i>Heimspiel</span><span><i class="lg aus"></i>Auswärts</span><span><i class="lg tr"></i>Training</span><span><i class="lg ex"></i>Extra</span><span><b class="kz s-y">✓</b>zugesagt</span><span><b class="kz s-m">?</b>vielleicht</span><span><b class="kz s-n">✗</b>abgesagt</span><span><b class="kz s-o">!</b>offen</span></div></div>`;
   const tag = proTag[sel] || [];
   h += `<h3 class="hall">${fmtDay(sel)}${sel === heute ? ' · heute' : ''}</h3>`;
   return h + (tag.length ? tag.map(ueKarte).join('') : `<div class="empty">Keine Termine an diesem Tag.</div>`);
@@ -2270,7 +2278,7 @@ function showUebersicht() {
   if ($('#assistr')) $('#assistr').hidden = !(S.istAdmin || Object.values(S.meine).some(x => x.rolle === 'trainer'));
   const ids = Object.keys(S.meine).filter(teamVon);
   let h = '<h2 class="day">Meine Teams</h2><div class="picker">';
-  h += ids.map(id => { const t = teamVon(id); return `<a href="?team=${encodeURIComponent(t.slug)}"${S.ueVar === 'b' ? ` style="--tf:${teamFarbe(id)}" class="tf"` : ''}>${esc(t.name)}<small>${S.meine[id].rolle === 'trainer' ? 'Trainer · ' : ''}${esc(t.ligen?.[0] ?? t.liga ?? t.kategorie ?? '')}</small></a>`; }).join('')
+  h += ids.map(id => { const t = teamVon(id); return `<a href="?team=${encodeURIComponent(t.slug)}">${esc(t.name)}<small>${S.meine[id].rolle === 'trainer' ? 'Trainer · ' : ''}${esc(t.ligen?.[0] ?? t.liga ?? t.kategorie ?? '')}</small></a>`; }).join('')
     || (S.diagnose ? `<div class="note"><b>Firestore-Regeln fehlen oder sind veraltet</b> (${esc(S.diagnose)}).<br>Bitte den Inhalt von <a href="https://github.com/wieselbasketball/wieselplus/blob/main/firestore.rules" target="_blank" rel="noopener">firestore.rules</a> in Firebase unter Firestore → Regeln einfügen und veröffentlichen, dann neu laden.</div>`
       : S.istAdmin ? '<div class="hint">Du bist selbst in keinem Team eingetragen – als Admin siehst du unten alle Teams.</div>'
       : `<div class="note">Du bist mit <b>${esc(S.email)}</b> angemeldet, aber noch in keinem Team eingetragen. Bitte deinen Trainer, genau diese Adresse bei dir im Kader einzutragen.</div>`);
@@ -2309,10 +2317,10 @@ function showUebersicht() {
   $('#app').innerHTML = h;
 }
 document.addEventListener('click', async ev => {
-  const ua = ev.target.closest('[data-ueansicht]'); if (ua) { S.ueAnsicht = ua.dataset.ueansicht; showUebersicht(); return; }
+  const ua = ev.target.closest('[data-ueansicht]'); if (ua) { S.ueAnsicht = ua.dataset.ueansicht; localStorage.setItem('wp-ue-ansicht', S.ueAnsicht); ueBisAnpassen(); showUebersicht(); return; }
   const ut = ev.target.closest('[data-uekaltag]'); if (ut) { S.ueTag = ut.dataset.uekaltag; showUebersicht(); return; }
-  const um = ev.target.closest('[data-uekalmon]'); if (um) { const n = +um.dataset.uekalmon; if (!n) S.ueTag = heute; else { const d = pd(S.ueTag.slice(0, 7) + '-01'); d.setMonth(d.getMonth() + n); S.ueTag = ds(d); } showUebersicht(); return; }
-  if (ev.target.closest('[data-uemehr]')) { S.ueTage += 28; for (const [id, o] of Object.entries(S.uebersicht)) ueTermineAbo(o, id); showUebersicht(); return; }
+  const um = ev.target.closest('[data-uekalmon]'); if (um) { const n = +um.dataset.uekalmon; if (!n) S.ueTag = heute; else { const d = pd(S.ueTag.slice(0, 7) + '-01'); d.setMonth(d.getMonth() + n); const k = ds(d).slice(0, 7); S.ueTag = k === heute.slice(0, 7) ? heute : k + '-01'; } ueBisAnpassen(); showUebersicht(); return; }
+  if (ev.target.closest('[data-uemehr]')) { S.ueTage += 28; ueBisAnpassen(); showUebersicht(); return; }
   const t = ev.target.closest('[data-urs],[data-geh]'); if (!t) return;
   ev.stopImmediatePropagation();
   if (t.dataset.geh && !ev.target.closest('button')) { location.href = `?team=${encodeURIComponent(t.dataset.geh)}#termin=${encodeURIComponent(t.dataset.eid)}`; return; }

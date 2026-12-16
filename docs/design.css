@@ -89,7 +89,6 @@ th { background:#fafafb; }
 .kpi b { color:var(--ink); }
 .picker a { border:0; border-radius:var(--r); box-shadow:var(--shadow); padding:14px 16px; position:relative; padding-left:20px; }
 .picker a::before { content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--red); border-radius:var(--r) 0 0 var(--r); }
-.picker a.tf::before { background:var(--tf); }
 .banner { border-radius:var(--r); box-shadow:0 8px 24px rgba(208,16,43,.25); }
 .filters select, .f input, .f select, .f textarea, textarea { border-radius:10px; }
 
@@ -317,16 +316,12 @@ dialog .kpi { background:#f6f6f8; }
   .km { justify-content:center; padding:1px; border-left-width:0; border-top:3px solid var(--red); border-radius:3px; min-height:14px; }
   .km.aus { border-color:#9a9aa2; } .km.tr { border-color:var(--green); } .km.ex { border-color:#7c3aed; }
   .km .kt { display:none; }
-  /* Startseite, Entwurf A: Team-Kürzel im Balken */
+  /* Meine Teams: Team-Kürzel im Balken; .tk2 = Zeichen darüber, wenn ein Kürzel länger als 3 Zeichen ist */
   .km.tk { justify-content:flex-start; gap:2px; padding:1px 2px; }
   .km .kk { display:inline; font-size:10px; font-weight:700; overflow:hidden; text-overflow:clip; }
-  /* Entwurf C: Status-Symbol über dem Kürzel, Kürzel ganze Breite */
   .km.tk2 { flex-direction:column; align-items:center; padding:2px 1px; gap:1px; line-height:12px; }
   .km.tk2 .kk { font-size:9.5px; letter-spacing:-.2px; max-width:100%; }
-  /* Startseite, Entwurf B: Balkenfarbe = Team */
-  .km.tf { border-top-color:var(--tf) !important; background:color-mix(in srgb, var(--tf) 13%, #fff); }
 }
-.km.tf { border-left-color:var(--tf) !important; background:color-mix(in srgb, var(--tf) 13%, #fff); }
 /* Statistik-Tabelle auf schmalen Handys (iPhone 390/393 px): enger, damit „offen“ nicht abgeschnitten wird */
 @media (max-width:440px) { table.stat th, table.stat td { padding:9px 5px; } table.stat td.mit { padding-left:8px; } table.stat .meter { min-width:28px; } table.stat .pz { font-size:13px; white-space:nowrap; } }
 @media (max-width:359px) { table.stat .meter { display:none; } table.stat td.mit { white-space:normal; overflow-wrap:anywhere; } }
