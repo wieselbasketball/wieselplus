@@ -23,6 +23,8 @@ do {
   if (d.error) { console.error('Kampfgericht: Lesen fehlgeschlagen', d.error.message); process.exit(1); }
   for (const doc of d.documents ?? []) {
     const v = doc.fields?.kg?.stringValue;
+    // „Auf Vorbehalt“ (vom Admin im Portal noch nicht bestätigt): für Teams noch kein Kampfgericht-Dienst
+    if (doc.fields?.vorbehalt?.booleanValue) continue;
     if (v) kg[doc.name.split('/').pop()] = v;
   }
   token = d.nextPageToken ?? '';
