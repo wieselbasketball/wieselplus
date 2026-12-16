@@ -28,10 +28,12 @@ for (const team of teams) {
   const tid = String(team.teamId), d = await db.doc(`teams/${tid}`).get();
   if (!d.exists) continue;
   const doc = { mitglieder: [], trainings: [], ausfall: {}, ...d.data() };
-  const [tm, af, zg, bt] = await Promise.all(['termine', 'aufgaben', 'zugang', 'beitritte'].map(c => db.collection(`teams/${tid}/${c}`).get()));
+  const [tm, af, zg, bt, xs] = await Promise.all(['termine', 'aufgaben', 'zugang', 'beitritte', 'extras'].map(c => db.collection(`teams/${tid}/${c}`).get()));
+  const extras = new Set(xs.docs.map(x => x.id));
   const tant = {}, tv = {}, datum = {}, aufg = {}, email = {};
   tm.forEach(x => { const v = x.data(); tant[x.id] = v.a || {}; if (v.v) tv[x.id] = v.v; if (v.d) datum[x.id] = v.d; });
-  af.forEach(x => { aufg[x.id] = x.data(); });
+  // Aufgaben an gelöschten Extras (evId x<xid>_<datum>) nicht mehr zählen
+  af.forEach(x => { const v = x.data(), m = /^x(.+)_\d{4}-\d{2}-\d{2}$/.exec(v.evId || ''); if (!m || extras.has(m[1])) aufg[x.id] = v; });
   zg.forEach(x => { if (x.data().mitglied) email[x.data().mitglied] = x.id; });
   const ids = new Set(doc.mitglieder.map(m => m.id));
   const mitglieder = [...doc.mitglieder, ...bt.docs.filter(x => !ids.has(x.id)).map(x => ({ id: x.id, name: x.data().name, rolle: x.data().rolle || 'Spieler' }))];

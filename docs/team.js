@@ -1459,13 +1459,37 @@ async function speichereExtra(form, f) {
 }
 async function loescheExtra(id) {
   const { doc, writeBatch } = fb.fs;
-  if (!S.extras[id]) { S.doc.extras = (S.doc.extras || []).filter(x => x.id !== id); return saveDoc({ extras: S.doc.extras }); }
+  if (!S.extras[id]) {
+    for (const [aid, a] of Object.entries(S.aufg)) if (a.evId === id) { fb.fs.deleteDoc(doc(fb.db, 'teams', TEAM, 'aufgaben', aid)).catch(() => {}); delete S.aufg[aid]; }
+    S.doc.extras = (S.doc.extras || []).filter(x => x.id !== id); return saveDoc({ extras: S.doc.extras });
+  }
   const b = writeBatch(fb.db);
   for (const k of Object.keys(S.xant[id] || {}).slice(0, 240)) b.delete(doc(fb.db, 'teams', TEAM, 'extras', id, 'tage', k));
   for (const k of Object.keys(S.xantAlt?.[id] || {}).slice(0, 240)) b.delete(doc(fb.db, 'teams', TEAM, 'extras', id, 'antworten', k));
   b.delete(doc(fb.db, 'teams', TEAM, 'extras', id));
+  // Aufgaben/Dienste an den Tagen des Extras gleich mit löschen, sonst zählen sie weiter in Kader und Profil
+  for (const [aid, a] of Object.entries(S.aufg)) if ((a.evId || '').startsWith(`x${id}_`)) { b.delete(doc(fb.db, 'teams', TEAM, 'aufgaben', aid)); delete S.aufg[aid]; }
   await b.commit();
   const { [id]: _, ...rest } = S.extras; S.extras = rest;
+}
+// Aufgaben an Extras, die es nicht mehr gibt (Extra gelöscht oder Reihe gekürzt). Nur sicher für Trainer:
+// alle anderen sehen nur die Extras, zu denen sie eingeladen sind.
+function verwaisteAufg(c = S) {
+  if (!c.xGeladen || !S.geladen.has('aufg')) return [];
+  const tage = {};
+  return Object.entries(S.aufg).filter(([, a]) => {
+    const m = /^x(.+)_(\d{4}-\d{2}-\d{2})$/.exec(a.evId || ''); if (!m) return false;
+    const x = c.extras[m[1]]; if (!x) return true;
+    return !(tage[m[1]] ??= new Set(serienDaten(x))).has(m[2]);
+  }).map(([id]) => id);
+}
+const aufgWegLaeuft = new Set();
+async function aufgAufraeumen() {
+  if (!S.xTrainer) return;
+  const ids = verwaisteAufg().filter(id => !aufgWegLaeuft.has(id)).slice(0, 400); if (!ids.length) return;
+  const { doc, writeBatch } = fb.fs, b = writeBatch(fb.db);
+  for (const id of ids) { aufgWegLaeuft.add(id); b.delete(doc(fb.db, 'teams', TEAM, 'aufgaben', id)); }
+  await b.commit().catch(e => console.warn('Aufgaben aufräumen', e.code));
 }
 
 // alte Extra-Antworten (extras/{x}/antworten/{datum__mid}) einmal je Browser und Extra in /tage überführen (nur Trainer)
@@ -2452,7 +2476,8 @@ async function angemeldet(user) {
     const z = S.zug[S.email], tr = S.istAdmin || z?.rolle === 'trainer', k = `${tr}|${z?.mitglied || ''}`;
     if (k === xKey || (!z && !S.istAdmin)) return;
     xKey = k; xStop?.();
-    xStop = extrasAbo(S, TEAM, tr, z?.mitglied, () => { neuZeichnen(); });
+    S.xTrainer = tr;
+    xStop = extrasAbo(S, TEAM, tr, z?.mitglied, () => { neuZeichnen(); aufgAufraeumen(); });
   };
   fb.unsubs.push(() => { xStop?.(); xKey = null; });
   adminCheck.then(extrasStart);
@@ -2473,7 +2498,7 @@ async function angemeldet(user) {
   adminCheck.then(kasseStart);
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'aufgaben'), snap => {
     S.aufg = {}; snap.forEach(d => { S.aufg[d.id] = d.data(); }); S.geladen.add('aufg');
-    neuZeichnen();
+    neuZeichnen(); aufgAufraeumen();
   }, e => console.warn('Aufgaben', e.code)));
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'bilder'), snap => {
     S.bilder = {}; snap.forEach(d => { S.bilder[d.id] = d.data(); }); S.geladen.add('bilder');
