@@ -1214,40 +1214,65 @@ new MutationObserver(() => {
   if (offen && sperrY == null) { sperrY = scrollY; document.body.style.top = `-${sperrY}px`; document.body.classList.add('dlg-offen'); }
   else if (!offen && sperrY != null) { document.body.classList.remove('dlg-offen'); document.body.style.top = ''; scrollTo(0, sperrY); sperrY = null; }
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+// Schließen mit Animation (X, Tippen daneben, Zurück/Esc, Wischen): erst rausgleiten, dann close().
+// Am Handy gleitet das Blatt nach unten, am Desktop blendet der Dialog aus. Programmgesteuertes dlg.close() bleibt sofort.
+const handyDlg = () => matchMedia('(max-width:640px)').matches;
+const ruhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let gehtTimer = null;
+const gehtAus = d => { clearTimeout(gehtTimer); gehtTimer = null; d.classList.remove('geht'); d.style.transform = d.style.transition = ''; d.style.removeProperty('--zieh'); };
+function zuAnimiert(d = dlg, ms = 200) {
+  if (!d.open || d.classList.contains('geht')) return;
+  if (ruhig()) return d.close();
+  d.classList.add('geht');
+  if (handyDlg()) {
+    d.style.transition = `transform ${ms}ms cubic-bezier(.3,.6,.4,1)`;
+    d.style.transform = 'translateY(100%)'; d.style.setProperty('--zieh', 1);
+  }
+  gehtTimer = setTimeout(() => { gehtAus(d); d.close(); }, ms);
+}
+// Tippen auf den abgedunkelten Rand schließt (nur wenn Drücken und Loslassen dort waren, damit Markieren mit der Maus nicht schließt)
+{
+  let draussen = false;
+  const aussen = (d, e) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  dlg.addEventListener('pointerdown', e => { draussen = e.target === dlg && aussen(dlg, e); });
+  dlg.addEventListener('click', e => { if (draussen && e.target === dlg && aussen(dlg, e)) zuAnimiert(); draussen = false; });
+  dlg.addEventListener('cancel', e => { e.preventDefault(); zuAnimiert(); }); // Esc bzw. Zurück-Geste
+}
 // Am Handy (Bottom-Sheet) schließt Wischen nach unten den Dialog: am Griff/Kopf immer, sonst nur, wenn der Inhalt ganz oben steht.
-// Seitliches Wischen, Textfelder und Schieberegler bleiben unberührt.
+// Seitliches Wischen, Textfelder, Schieberegler und der X-Knopf bleiben unberührt (sonst verschluckt ein leichtes Verrutschen den Tipp aufs X).
 {
   let w = null;
-  const handy = () => matchMedia('(max-width:640px)').matches;
   document.addEventListener('touchstart', e => {
     const d = e.target.closest?.('dialog[open]');
-    if (!d || !handy() || e.touches.length > 1 || e.target.closest('textarea, select, input[type=range]')) { w = null; return; }
-    const kopf = !!e.target.closest('.dh');
-    w = { d, y: e.touches[0].clientY, x: e.touches[0].clientX, t: Date.now(), kopf, oben: d.scrollTop <= 0, dy: 0, an: null };
+    if (!d || d.classList.contains('geht') || !handyDlg() || e.touches.length > 1 || e.target.closest('textarea, select, input[type=range], .x')) { w = null; return; }
+    const kopf = !!e.target.closest('.dh'), y = e.touches[0].clientY;
+    w = { d, y, x: e.touches[0].clientX, kopf, oben: d.scrollTop <= 0, dy: 0, an: null, spur: [[Date.now(), y]] };
   }, { passive: true });
   document.addEventListener('touchmove', e => {
     if (!w) return;
-    const dy = e.touches[0].clientY - w.y, dx = e.touches[0].clientX - w.x;
+    const y = e.touches[0].clientY, dy = y - w.y, dx = e.touches[0].clientX - w.x;
     if (w.an === null) {
-      if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+      if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
       w.an = dy > 0 && Math.abs(dy) > Math.abs(dx) && (w.kopf || (w.oben && w.d.scrollTop <= 0));
       if (!w.an) { w = null; return; }
-      w.d.style.transition = 'none';
+      w.y = y; w.d.style.transition = 'none'; w.d.style.willChange = 'transform'; // ab hier folgt das Blatt dem Finger ohne Sprung
     }
     e.preventDefault();
-    w.dy = Math.max(0, dy); w.d.style.transform = `translateY(${w.dy}px)`;
+    w.dy = Math.max(0, y - w.y); w.spur.push([Date.now(), y]); if (w.spur.length > 5) w.spur.shift();
+    w.d.style.transform = `translateY(${w.dy}px)`; w.d.style.setProperty('--zieh', Math.min(1, w.dy / w.d.offsetHeight).toFixed(3));
   }, { passive: false });
   const ende = () => {
     if (!w?.an) { w = null; return; }
-    const { d, dy, t } = w; w = null;
-    const zu = dy > Math.min(140, d.offsetHeight * .25) || (dy > 40 && dy / (Date.now() - t) > .5);
-    d.style.transition = 'transform .18s ease-out';
-    if (zu) { d.style.transform = 'translateY(100%)'; setTimeout(() => { d.close(); d.style.transform = d.style.transition = ''; }, 180); }
-    else { d.style.transform = ''; setTimeout(() => { d.style.transition = ''; }, 180); }
+    const { d, dy, spur } = w; w = null; d.style.willChange = '';
+    const [t0, y0] = spur[0], [t1, y1] = spur[spur.length - 1], v = (y1 - y0) / Math.max(1, t1 - t0); // px/ms der letzten Bewegung
+    const zu = (v > .35 && dy > 30) || (dy > Math.min(120, d.offsetHeight * .22) && v > -.2);
+    if (zu) return zuAnimiert(d, Math.round(Math.max(120, Math.min(220, (d.offsetHeight - dy) / Math.max(v, 1.2)))));
+    d.style.transition = 'transform .24s cubic-bezier(.2,.9,.3,1.15)'; d.style.transform = ''; d.style.setProperty('--zieh', 0);
+    setTimeout(() => { if (!d.classList.contains('geht')) { d.style.transition = ''; d.style.removeProperty('--zieh'); } }, 260);
   };
   document.addEventListener('touchend', ende); document.addEventListener('touchcancel', ende);
 }
-const zeige = (titel, body) => { delete dlg.dataset.ansicht; dlg.innerHTML = `<div class="dh"><h2>${esc(titel)}</h2><button class="x" data-act="zu">✕</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); };
+const zeige = (titel, body) => { if (dlg.classList.contains('geht')) gehtAus(dlg); delete dlg.dataset.ansicht; dlg.innerHTML = `<div class="dh"><h2>${esc(titel)}</h2><button class="x" data-act="zu">✕</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); };
 
 function dTermin(id) {
   const e = alleTermine().find(x => x.id === id); if (!e) return;
@@ -1582,7 +1607,7 @@ async function klick(ev, t) {
     }
     if (t.dataset.dienst) { ev.stopPropagation(); await dienstKlick(t.dataset.ev, t.dataset.dienst === 'ein'); render(); if (dlg.open) dTermin(t.dataset.ev); return; }
     const a = t.dataset.act;
-    if (a === 'zu') return dlg.close();
+    if (a === 'zu') return t.matches('.x') ? zuAnimiert() : dlg.close();
     if (a === 'trainings') return dTrainings();
     if (a === 'neu') return dMitglied('');
     if (a === 'selbst') return dMitglied('', { name: fb.authObj.currentUser?.displayName || '', email: S.email, trainer: true, rolle: S.istAdmin ? 'Trainer' : 'Spieler' });
