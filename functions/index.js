@@ -12,7 +12,7 @@
 //                   statt der festen Firebase-Vorlagen. Begrenzt je Adresse und insgesamt (intern/kontomail-…).
 // Wer was darf, regelt firestore.rules (nur Trainer, nur Adressen im eigenen Kader, 1× pro Tag, 5× je Adresse).
 // Rollen-Mails höchstens 1× pro Tag und Rolle je Person (intern/rollenmail-…, für die App nicht lesbar).
-// pushZeitplan   – alle 10 Minuten: alle Push-Nachrichten (Erinnerungen, MVP, zu wenige Zusagen …), Logik in push.mjs
+// pushZeitplan   – alle 20 Minuten: alle Push-Nachrichten (Erinnerungen, MVP, zu wenige Zusagen …), Logik in push.mjs
 // profilZeitplan – jede Nacht 04:30: Profile über Saisons und Teams (profil.mjs, Rechnung in docs/profil.js)
 // pushTeam…      – sofort, wenn sich im Team etwas tut (Ausfall, Antwort, Aufgabe): derselbe Lauf nur für dieses Team.
 //                  push.mjs merkt sich in intern/pushlog-{team}, was raus ist; laufen zwei Durchgänge gleichzeitig, schickt nur einer.
@@ -241,7 +241,7 @@ function pushLauf(nurTeam = '', skript = 'push.mjs') {
 }
 // Profile über Saisons und Teams (teams/{t}/profile/{mid}), einmal pro Nacht neu gerechnet (profil.mjs)
 export const profilZeitplan = onSchedule({ ...PUSH_OPT, timeoutSeconds: 300, schedule: 'every day 04:30', timeZone: 'Europe/Berlin', maxInstances: 1 }, () => pushLauf('', 'profil.mjs'));
-export const pushZeitplan = onSchedule({ ...PUSH_OPT, schedule: 'every 10 minutes', timeZone: 'Europe/Berlin', maxInstances: 1 }, () => pushLauf());
+export const pushZeitplan = onSchedule({ ...PUSH_OPT, schedule: 'every 20 minutes', timeZone: 'Europe/Berlin', maxInstances: 1 }, () => pushLauf());
 // Nur bei Änderungen, aus denen eine Nachricht werden kann; sonst kein Lauf (spart Lesezugriffe)
 const anders = (vor, nach, felder) => felder.some(f => JSON.stringify(vor?.[f] ?? null) !== JSON.stringify(nach?.[f] ?? null));
 export const pushTeamDoc = onDocumentUpdated({ ...PUSH_OPT, document: 'teams/{t}' }, async ev => {
