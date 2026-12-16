@@ -320,6 +320,9 @@ dialog .kpi { background:#f6f6f8; }
   /* Startseite, Entwurf A: Team-Kürzel im Balken */
   .km.tk { justify-content:flex-start; gap:2px; padding:1px 2px; }
   .km .kk { display:inline; font-size:10px; font-weight:700; overflow:hidden; text-overflow:clip; }
+  /* Entwurf C: Status-Symbol über dem Kürzel, Kürzel ganze Breite */
+  .km.tk2 { flex-direction:column; align-items:center; padding:2px 1px; gap:1px; line-height:12px; }
+  .km.tk2 .kk { font-size:9.5px; letter-spacing:-.2px; max-width:100%; }
   /* Startseite, Entwurf B: Balkenfarbe = Team */
   .km.tf { border-top-color:var(--tf) !important; background:color-mix(in srgb, var(--tf) 13%, #fff); }
 }

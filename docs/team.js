@@ -2218,12 +2218,13 @@ const kurzTeam = t => {
   const andere = Object.keys(S.meine || {}).map(teamVon).filter(x => x && x !== t).map(nm);
   let k = nm(t);
   if (!andere.some(a => a.replace(/-\d+$/, '') === k.replace(/-\d+$/, ''))) k = k.replace(/-\d+$/, '');  // mU14-1 → mU14
-  if (/^[mw]U/.test(k) && !andere.some(a => a.slice(1).startsWith(k.slice(1)))) k = k.slice(1);         // mU14 → U14
+  const basis = x => x.replace(/-\d+$/, '').replace(/^[mw](?=U)/, '');
+  if (/^[mw]U/.test(k) && !andere.some(a => basis(a) === basis(k))) k = k.slice(1);                     // mU14 → U14, wenn kein wU14 dabei
   return k;
 };
 const UE_FARBEN = ['#d0102b', '#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777'];
 const teamFarbe = id => UE_FARBEN[Object.keys(S.meine).filter(teamVon).indexOf(String(id)) % UE_FARBEN.length];
-S.ueVar = QS.get('v') === 'b' ? 'b' : 'a';
+S.ueVar = ['b', 'c'].includes(QS.get('v')) ? QS.get('v') : 'a';
 function ueKarte(e) {
   const kl = e.typ === 'training' ? 'tr' : e.typ === 'extra' ? 'ex' : e.heimspiel ? '' : 'aus';
   return `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-geh="${esc(e.team.slug)}" data-eid="${esc(e.id)}">
@@ -2249,7 +2250,7 @@ function ueKalender(alle) {
     const d = new Date(start); d.setDate(start.getDate() + i); const k = ds(d);
     if (i === 35 && k.slice(0, 7) !== monat) break;
     const evs = proTag[k] || [];
-    const marken = evs.slice(0, 3).map(e => { const st = stat(e); return `<span class="km ${kl(e)}${S.ueVar === 'b' ? ' tf' : ' tk'}${e.abgesagt ? ' ab' : ''}${st ? ' s-' + st : ''}" style="--tf:${teamFarbe(e.teamId)}"><i>${KAL_GL[st] || ''}</i>${S.ueVar === 'a' ? `<b class="kk">${esc(kurzTeam(e.team))}</b>` : ''}<span class="kt">${e.von ? esc(e.von) + ' ' : ''}${esc(kurz(e))}</span></span>`; }).join('');
+    const marken = evs.slice(0, 3).map(e => { const st = stat(e); return `<span class="km ${kl(e)}${S.ueVar === 'b' ? ' tf' : S.ueVar === 'c' ? ' tk tk2' : ' tk'}${e.abgesagt ? ' ab' : ''}${st ? ' s-' + st : ''}" style="--tf:${teamFarbe(e.teamId)}"><i>${KAL_GL[st] || ''}</i>${S.ueVar !== 'b' ? `<b class="kk">${esc(kurzTeam(e.team))}</b>` : ''}<span class="kt">${e.von ? esc(e.von) + ' ' : ''}${esc(kurz(e))}</span></span>`; }).join('');
     h += `<button class="kal-tag${k.slice(0, 7) !== monat ? ' fremd' : ''}${k === heute ? ' heute' : ''}${k === sel ? ' gew' : ''}${k < heute ? ' verg' : ''}" data-uekaltag="${k}"><span class="kn">${d.getDate()}</span>${marken}${evs.length > 3 ? `<span class="kmehr">+${evs.length - 3}</span>` : ''}</button>`;
   }
   const teamLeg = Object.keys(S.meine).filter(teamVon).map(id => `<span><i class="lg" style="background:${teamFarbe(id)}"></i>${esc(teamVon(id).name)}</span>`).join('');
