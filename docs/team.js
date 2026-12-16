@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=46';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=47';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -385,6 +385,7 @@ function rTermine() {
   if (!S.me && !S.admin) h += `<div class="note">Deine E-Mail-Adresse ist noch keinem Spieler zugeordnet. Bitte den Trainer, sie bei dir im Kader einzutragen.</div>`;
   if (!S.me && S.admin) h += `<div class="note">Du bist in diesem Team noch nicht im Kader – deshalb siehst du keine Zu-/Absage- und Kommentar-Knöpfe. <button class="btn small" data-act="selbst">Mich in den Kader eintragen</button></div>`;
   const ich = S.me && alleMitglieder().find(m => m.id === S.me);
+  if (ich?.inaktiv) h += `<div class="note">Du bist in diesem Team gerade inaktiv: Deine Zu-/Absagen zählen nicht mit und du bekommst keine Erinnerungen. Zurück auf aktiv stellt dich der Trainer.</div>`;
   const balken = (a, ich) => { if (!a || a.aus) return ''; const x = istTeamAbz(a) ? teamErfolge().find(y => y.id === a.id) : ich && erfolge(ich.id).abz.find(y => y.id === a.id);
     if (!x) return ''; const pct = x.ok ? 100 : x.ist == null ? 0 : Math.min(100, Math.round(100 * x.ist / x.wert));
     return `<a class="banner balken" href="#erfolge"><span>${esc(x.icon)} ${esc(x.name)}${istTeamAbz(x) ? ' · Team' : ''}</span><span class="bw">${x.ok ? 'geschafft! ✓' : x.ist == null ? 'noch nicht' : `${x.ist} / ${x.wert}${['quote', 'teamQuote'].includes(x.art) ? ' %' : ''}`}</span><div class="bm"><i style="width:${pct}%"></i></div></a>`; };
@@ -1582,7 +1583,7 @@ function dMitglied(id, vorlage = null) {
     ${m.id ? `<label class="w chk"><input type="checkbox" name="inaktiv"${m.inaktiv ? ' checked' : ''}> inaktiv (taucht nicht mehr in Listen auf, Statistik bleibt)</label>` : ''}
     <div class="w"><button class="btn">Speichern</button></div>
     <input type="hidden" name="mid" value="${esc(m.id)}"></form>
-    <p class="hint">Die E-Mail-Adresse sehen nur Trainer. Inaktive verlieren ihren Zugang.</p>
+    <p class="hint">Die E-Mail-Adresse sehen nur Trainer. Inaktive behalten ihren Zugang, werden aber nicht mehr gezählt und nicht erinnert.</p>
     ${m.id ? `<p><button class="btn alt" data-act="m-weg" data-id="${esc(m.id)}">Aus dem Kader entfernen</button></p><p class="hint">Entfernen nimmt der Person sofort den Zugang zum Team. Ihre bisherigen Zu-/Absagen bleiben gespeichert, tauchen aber in Listen nicht mehr auf. Wer nur pausiert, besser „inaktiv“ setzen.</p>` : ''}`);
 }
 
@@ -1873,7 +1874,8 @@ async function absenden(ev) {
       if (S.namen[m.id]) { fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'namen', m.id), { name: m.name, nr: m.nr }, { merge: true }).catch(() => {}); S.namen[m.id] = { ...S.namen[m.id], name: m.name, nr: m.nr }; }
       // Kader, Teamzugang und „Meine Teams“ der Person in einem Schritt speichern
       const { doc, writeBatch } = fb.fs, b = writeBatch(fb.db);
-      const alt = zugVon(m.id), email = m.inaktiv ? '' : (f.email || '').trim().toLowerCase();
+      // Inaktive behalten Zugang und E-Mail (David, 16.12.): inaktiv blendet nur aus Listen, Zählung und Erinnerungen aus
+      const alt = zugVon(m.id), email = (f.email || '').trim().toLowerCase();
       const rolle = f.trainer ? 'trainer' : 'mitglied';
       b.set(doc(fb.db, 'teams', TEAM), { mitglieder: S.doc.mitglieder }, { merge: true });
       if (alt && alt.email !== email) {
