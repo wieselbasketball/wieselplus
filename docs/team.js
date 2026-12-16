@@ -2211,6 +2211,41 @@ function ueTermineAbo(o, id) {
   if (!o.unsubs.includes(o.tAboEnde)) o.unsubs.push(o.tAboEnde = () => o.tAbo?.());
 }
 S.ueTage = 21;
+S.ueAnsicht = 'liste'; S.ueTag = heute;
+const kurzTeam = t => t.name.replace(/^Herren /, 'H').replace(/^Damen /, 'D').replace(/\s+/g, '');
+function ueKarte(e) {
+  const kl = e.typ === 'training' ? 'tr' : e.typ === 'extra' ? 'ex' : e.heimspiel ? '' : 'aus';
+  return `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-geh="${esc(e.team.slug)}" data-eid="${esc(e.id)}">
+        <div class="time">${esc(e.von || 'offen')}</div>
+        <div class="match"><span class="badge ${kl}">${esc(e.team.name)}</span>${e.typ === 'training' ? 'Training · ' : ''}${esc(e.titel)}${e.abgesagt ? ' (fällt aus)' : ''}</div>
+        <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : e.typ === 'extra' ? [esc(e.ort ?? ''), e.meta].filter(Boolean).join(' · ') : esc(e.liga ?? '') + (e.ort ? ' · ' + esc(offen(e.ort) ? 'Halle offen' : e.ort) : '')}</div>
+        ${e.mid && !e.abgesagt && e.datum >= heute && fuer(e, e.mid) ? `<div class="mine">${['y', 'm', 'n'].map(x => `<button class="${x}${e.my === x ? ' on' : ''}" data-urs="${x}" data-team="${e.teamId}" data-ev="${e.id}" data-mid="${esc(e.mid)}"${e.zu || (x === 'y' && e.vl) ? ' disabled' : ''}>${ST[x]}</button>`).join('')}</div>` : ''}
+      </div>`;
+}
+// Entwurf: Monatskalender über alle eigenen Teams (wie im Team, Marke = Teamkürzel + Art)
+function ueKalender(alle) {
+  const sel = S.ueTag, monat = sel.slice(0, 7), erster = pd(monat + '-01'), proTag = {};
+  for (const e of alle) (proTag[e.datum] ||= []).push(e);
+  for (const l of Object.values(proTag)) l.sort((a, b) => (a.von || '').localeCompare(b.von || ''));
+  const start = new Date(erster); start.setDate(1 - ((erster.getDay() + 6) % 7));
+  const mname = erster.toLocaleDateString(LOCALE(), { month: 'long', year: 'numeric' });
+  const kl = e => e.typ === 'training' ? 'tr' : e.typ === 'extra' ? 'ex' : e.heimspiel ? 'sp' : 'aus';
+  const stat = e => { if (!e.mid || !fuer(e, e.mid)) return ''; return e.my || (e.abgesagt || e.datum < heute ? '' : 'o'); };
+  const kurz = e => `${kurzTeam(e.team)} ${e.typ === 'training' ? 'Tr.' : e.art === 'kg' ? 'KG' : e.typ === 'spiel' ? (e.heimspiel ? e.gast : '@ ' + e.heim) : e.titel}`;
+  let h = `<div class="kal"><div class="kal-kopf"><button class="kal-nav" data-uekalmon="-1" aria-label="Voriger Monat">‹</button><b>${esc(mname)}</b><button class="kal-nav" data-uekalmon="1" aria-label="Nächster Monat">›</button>${sel !== heute ? `<button class="btn alt small kal-heute" data-uekalmon="0">Heute</button>` : ''}</div>
+    <div class="kal-gitter">${[1, 2, 3, 4, 5, 6, 0].map(i => `<div class="kal-wt">${TAGE[i]}</div>`).join('')}`;
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i); const k = ds(d);
+    if (i === 35 && k.slice(0, 7) !== monat) break;
+    const evs = proTag[k] || [];
+    const marken = evs.slice(0, 3).map(e => { const st = stat(e); return `<span class="km ${kl(e)}${e.abgesagt ? ' ab' : ''}${st ? ' s-' + st : ''}"><i>${KAL_GL[st] || ''}</i><span class="kt">${e.von ? esc(e.von) + ' ' : ''}${esc(kurz(e))}</span></span>`; }).join('');
+    h += `<button class="kal-tag${k.slice(0, 7) !== monat ? ' fremd' : ''}${k === heute ? ' heute' : ''}${k === sel ? ' gew' : ''}${k < heute ? ' verg' : ''}" data-uekaltag="${k}"><span class="kn">${d.getDate()}</span>${marken}${evs.length > 3 ? `<span class="kmehr">+${evs.length - 3}</span>` : ''}</button>`;
+  }
+  h += `</div><div class="kal-legende"><span><i class="lg sp"></i>Heimspiel</span><span><i class="lg aus"></i>Auswärts</span><span><i class="lg tr"></i>Training</span><span><i class="lg ex"></i>Extra</span><span><b class="kz s-y">✓</b>zugesagt</span><span><b class="kz s-m">?</b>vielleicht</span><span><b class="kz s-n">✗</b>abgesagt</span><span><b class="kz s-o">!</b>offen</span></div></div>`;
+  const tag = proTag[sel] || [];
+  h += `<h3 class="hall">${fmtDay(sel)}${sel === heute ? ' · heute' : ''}</h3>`;
+  return h + (tag.length ? tag.map(ueKarte).join('') : `<div class="empty">Keine Termine an diesem Tag.</div>`);
+}
 function showUebersicht() {
   zeigeBereich('app'); $('#nav').hidden = true;
   $('#teamName').textContent = '';
@@ -2234,20 +2269,23 @@ function showUebersicht() {
   }
   liste.sort((a, b) => (a.datum + a.von).localeCompare(b.datum + b.von));
   if (ids.length) {
-    h += `<h2 class="day">Nächste Termine</h2>`;
+    const kal = S.ueAnsicht === 'kalender';
+    h += `<h2 class="day">Nächste Termine</h2><div class="ansicht" role="group" aria-label="Ansicht"><button class="${kal ? '' : 'on'}" data-ueansicht="liste">${ICON.liste} Liste</button><button class="${kal ? 'on' : ''}" data-ueansicht="kalender">${ICON.kal} Kalender</button></div>`;
+    if (kal) {
+      // alle Termine aller eigenen Teams im gewählten Monat
+      const alle = [];
+      for (const id of ids) { const o = S.uebersicht[id]; if (!o) continue; const mid = S.meine[id].mitglied;
+        for (const e of alleTermine(o)) alle.push({ ...e, team: o.t, teamId: id, my: mid ? antVon(o, e.id, mid)?.status : null, mid, zu: fristVorbei(e), vl: mid && voll(o, e, mid), meta: extraMeta(e, o).filter(Boolean).join(' · ') }); }
+      h += ueKalender(alle);
+    } else {
     let tag = '';
     for (const e of liste) {
       if (e.datum !== tag) { h += `<h3 class="hall">${fmtDay(e.datum)}${e.datum === heute ? ' · heute' : ''}</h3>`; tag = e.datum; }
-      const kl = e.typ === 'training' ? 'tr' : e.typ === 'extra' ? 'ex' : e.heimspiel ? '' : 'aus';
-      h += `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-geh="${esc(e.team.slug)}" data-eid="${esc(e.id)}">
-        <div class="time">${esc(e.von || 'offen')}</div>
-        <div class="match"><span class="badge ${kl}">${esc(e.team.name)}</span>${e.typ === 'training' ? 'Training · ' : ''}${esc(e.titel)}${e.abgesagt ? ' (fällt aus)' : ''}</div>
-        <div class="meta">${e.typ === 'training' ? `bis ${esc(e.bis)}` : e.typ === 'extra' ? [esc(e.ort ?? ''), e.meta].filter(Boolean).join(' · ') : esc(e.liga ?? '') + (e.ort ? ' · ' + esc(offen(e.ort) ? 'Halle offen' : e.ort) : '')}</div>
-        ${e.mid && !e.abgesagt && fuer(e, e.mid) ? `<div class="mine">${['y', 'm', 'n'].map(x => `<button class="${x}${e.my === x ? ' on' : ''}" data-urs="${x}" data-team="${e.teamId}" data-ev="${e.id}" data-mid="${esc(e.mid)}"${e.zu || (x === 'y' && e.vl) ? ' disabled' : ''}>${ST[x]}</button>`).join('')}</div>` : ''}
-      </div>`;
+      h += ueKarte(e);
     }
     if (!liste.length) h += `<div class="empty">Keine Termine in den nächsten ${S.ueTage / 7} Wochen.</div>`;
     h += `<p class="mehr"><button class="btn alt" data-uemehr>Weitere Termine laden (bis ${fmtDay(ds(new Date(Date.now() + (S.ueTage + 28) * 864e5)))})</button></p>`;
+    }
   }
   if (S.istAdmin) {
     h += '<h2 class="day">Alle Teams (Admin)</h2><div class="picker">' + S.teams.map(t => `<a href="?team=${encodeURIComponent(t.slug)}">${esc(t.name)}<small>${esc(t.ligen?.[0] ?? t.liga ?? t.kategorie ?? '')}</small></a>`).join('') + '</div>';
@@ -2255,6 +2293,9 @@ function showUebersicht() {
   $('#app').innerHTML = h;
 }
 document.addEventListener('click', async ev => {
+  const ua = ev.target.closest('[data-ueansicht]'); if (ua) { S.ueAnsicht = ua.dataset.ueansicht; showUebersicht(); return; }
+  const ut = ev.target.closest('[data-uekaltag]'); if (ut) { S.ueTag = ut.dataset.uekaltag; showUebersicht(); return; }
+  const um = ev.target.closest('[data-uekalmon]'); if (um) { const n = +um.dataset.uekalmon; if (!n) S.ueTag = heute; else { const d = pd(S.ueTag.slice(0, 7) + '-01'); d.setMonth(d.getMonth() + n); S.ueTag = ds(d); } showUebersicht(); return; }
   if (ev.target.closest('[data-uemehr]')) { S.ueTage += 28; for (const [id, o] of Object.entries(S.uebersicht)) ueTermineAbo(o, id); showUebersicht(); return; }
   const t = ev.target.closest('[data-urs],[data-geh]'); if (!t) return;
   ev.stopImmediatePropagation();
