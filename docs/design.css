@@ -398,3 +398,6 @@ input[type=date], input[type=time] { min-width:0; max-width:100%; box-sizing:bor
 @keyframes konf { to { transform:translate(var(--dx), 105vh) rotate(var(--r)); } }
 .mse .chip { display:inline-block; line-height:1.35; }
 .menu.gruppe .mp small { display:block; font-size:13px; font-weight:400; color:var(--muted); text-transform:none; letter-spacing:0; margin-top:2px; }
+.lvp { display:inline-block; font:inherit; font-size:12px; font-weight:800; color:#92400e; background:#fde68a; border:0; border-radius:999px; padding:2px 9px; margin-top:4px; }
+button.lvl-knopf { width:100%; border:0; font:inherit; text-align:left; cursor:pointer; }
+.lvl-pf { font-size:26px; opacity:.7; padding-left:4px; }
