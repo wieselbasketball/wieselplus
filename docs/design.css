@@ -401,3 +401,12 @@ input[type=date], input[type=time] { min-width:0; max-width:100%; box-sizing:bor
 .rek .rkw { text-align:right; display:flex; flex-direction:column; }
 .rek .mit { font-weight:700; }
 .abz.samml .ab b { overflow-wrap:anywhere; hyphens:auto; }
+.meter.lvm.zu i { background:#9ca3af; }
+.ms b + .hint { font-size:13px; }
+.hlk { display:flex; gap:12px; align-items:center; background:linear-gradient(135deg,#fff7ed,#fde68a); border-radius:var(--r); box-shadow:var(--shadow); padding:12px 14px; margin-bottom:10px; }
+.hlk .hlc { font-size:34px; }
+.erfolg .serie .hint { display:block; margin-top:4px; font-size:13px; }
+.konfetti { position:fixed; inset:0; pointer-events:none; z-index:9999; overflow:hidden; }
+.konfetti i { position:absolute; top:-12px; width:8px; height:14px; border-radius:2px; animation:konf 2.6s cubic-bezier(.2,.6,.4,1) forwards; }
+@keyframes konf { to { transform:translate(var(--dx), 105vh) rotate(var(--r)); } }
+.mse .chip { display:inline-block; line-height:1.35; }

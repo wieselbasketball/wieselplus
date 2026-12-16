@@ -14,6 +14,7 @@ export const ABZ_STANDARD = [
 export const MVP_ABZ = [{ id: 'mvp1', icon: '🏅', name: 'MVP', art: 'mvp', wert: 1 }, { id: 'mvpt1', icon: '⭐', name: 'Trainings-MVP', art: 'mvpTraining', wert: 1 }];
 // Ebenso automatisch: „öfter beim Training als der Trainer“, sobald Trainer/Co-Trainer im Kader stehen (ab 2 auch „als alle Trainer“).
 export const TRAINER_ABZ = [{ id: 'trn1', icon: '🛋️', name: 'Coach im Homeoffice', art: 'trainer', wert: 1 }, { id: 'trnalle', icon: '📋', name: 'Interimstrainer', art: 'trainerAlle', wert: 1 }];
+export const SCHUTZ_MAX = 2;
 export const istTeamAbz = a => ['teamQuote', 'siege', 'teamManuell'].includes(a.art);
 export const istCoach = m => m.rolle === 'Trainer' || m.rolle === 'Co-Trainer';
 const ds = d => d.toLocaleDateString('sv-SE');
@@ -49,11 +50,16 @@ export function rechner(c) {
   function werte(mid) {
     const verg = c.termine.filter(e => !e.abgesagt && e.datum < heute && e.datum >= sz && fuer(e, mid));
     const tr = verg.filter(e => e.typ === 'training'), j = e => ja(e, mid);
-    let serieJetzt = 0; for (let i = tr.length - 1; i >= 0 && j(tr[i]); i--) serieJetzt++;
-    let serie = 0, cur = 0; for (const e of tr) { cur = j(e) ? cur + 1 : 0; serie = Math.max(serie, cur); }
+    // ENTWURF Serienschutz (wie Streak Freeze bei Duolingo): Absage mit Grund, mind. 24 Std. vor Beginn, bricht die Serie nicht
+    // (zählt aber nicht mit). Höchstens SCHUTZ_MAX-mal je Saison. Zeit der Antwort: geaendert (Firestore-Timestamp oder ms).
+    let schutzRest = SCHUTZ_MAX; const geschuetzt = new Set();
+    for (const e of tr) { const a = c.ant(e.id, mid), g = a?.geaendert, ms = g?.toMillis ? g.toMillis() : typeof g === 'number' ? g : null;
+      if (schutzRest > 0 && a?.status === 'n' && !a.auto && String(a.grund || '').trim() && ms != null && ms <= new Date(`${e.datum}T${e.von || '18:00'}:00`).getTime() - 864e5) { geschuetzt.add(e.id); schutzRest--; } }
+    let serieJetzt = 0; for (let i = tr.length - 1; i >= 0 && (j(tr[i]) || geschuetzt.has(tr[i].id)); i--) if (j(tr[i])) serieJetzt++;
+    let serie = 0, cur = 0; for (const e of tr) { if (geschuetzt.has(e.id)) continue; cur = j(e) ? cur + 1 : 0; serie = Math.max(serie, cur); }
     const tr4 = tr.filter(e => e.datum >= plusTage(-28));
     const trJa = tr.filter(j).length, coaches = coachTrainings().filter(x => x.id !== mid), geschlagen = trJa ? coaches.filter(x => x.n < trJa).length : 0;
-    return { serieJetzt, serie, trainings: trJa, trainer: geschlagen, trainerAlle: geschlagen, coaches: coaches.length, spiele: verg.filter(e => e.typ === 'spiel' && j(e)).length, termine: verg.filter(j).length,
+    return { serieJetzt, serie, schutz: SCHUTZ_MAX - schutzRest, trainings: trJa, trainer: geschlagen, trainerAlle: geschlagen, coaches: coaches.length, spiele: verg.filter(e => e.typ === 'spiel' && j(e)).length, termine: verg.filter(j).length,
       quote: tr4.length ? Math.round(100 * tr4.filter(j).length / tr4.length) : 0, mvp: mvpZahl(mid, 'spiel', sz), mvpTraining: mvpZahl(mid, 'training', sz),
       aufgaben: Object.values(c.aufg).filter(a => a.mid === mid && a.erledigt && (!a.datum || a.datum >= sz)).length,
       bereitBis: tage => { const b = c.termine.filter(e => !e.abgesagt && e.datum >= heute && e.datum <= plusTage(tage) && fuer(e, mid)); return b.length > 0 && b.every(e => c.ant(e.id, mid)?.status); } };
@@ -67,7 +73,7 @@ export function rechner(c) {
       if (a.art === 'trainerAlle') return { ...a, wert: Math.max(1, w.coaches), ok: w.coaches > 0 && ist >= w.coaches, ist };
       return { ...a, ok: a.art === 'bereit' ? w.bereitBis(a.wert) : ist >= a.wert, ist };
     });
-    return erfolgeC[mid] = { serie: w.serieJetzt, best: w.serie, trJa: w.trainings, mvp: w.mvp, mvpTraining: w.mvpTraining, abz };
+    return erfolgeC[mid] = { schutz: w.schutz, serie: w.serieJetzt, best: w.serie, trJa: w.trainings, mvp: w.mvp, mvpTraining: w.mvpTraining, abz };
   }
   function teamWerte() {
     const sp = c.mitglieder.filter(m => m.rolle === 'Spieler').map(m => m.id);
