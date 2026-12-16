@@ -5,7 +5,7 @@
 // schreiben nur dieser Lauf (Dienstkonto). E-Mail-Adressen werden nicht gespeichert.
 // TROCKEN=1: nichts schreiben, nur ausgeben.
 import { readFileSync, existsSync } from 'fs';
-import { saisonsVon, saisonZeilen, profilTermine, mitAltTerminen, erstesDatum, aktuellerSaisonStart } from './docs/profil.js';
+import { saisonsVon, saisonZeilen, profilTermine, mitAltTerminen, erstesDatum, aktuellerSaisonStart, wtRegel } from './docs/profil.js';
 
 const IN_FUNCTION = process.env.IN_FUNCTION === '1', TROCKEN = !!process.env.TROCKEN;
 const { initializeApp } = await import('firebase-admin/app');
@@ -28,7 +28,7 @@ for (const team of teams) {
   const tid = String(team.teamId), d = await db.doc(`teams/${tid}`).get();
   if (!d.exists) continue;
   const doc = { mitglieder: [], trainings: [], ausfall: {}, ...d.data() };
-  const [tm, af, zg, bt, xs] = await Promise.all(['termine', 'aufgaben', 'zugang', 'beitritte', 'extras'].map(c => db.collection(`teams/${tid}/${c}`).get()));
+  const [tm, af, zg, bt, xs, rg] = await Promise.all(['termine', 'aufgaben', 'zugang', 'beitritte', 'extras', 'regeln'].map(c => db.collection(`teams/${tid}/${c}`).get()));
   const extras = new Set(xs.docs.map(x => x.id));
   const tant = {}, tv = {}, datum = {}, aufg = {}, email = {};
   tm.forEach(x => { const v = x.data(); tant[x.id] = v.a || {}; if (v.v) tv[x.id] = v.v; if (v.d) datum[x.id] = v.d; });
@@ -40,7 +40,9 @@ for (const team of teams) {
   const saison = aktuellerSaisonStart(doc, heute);
   const frueh = [Object.values(datum).sort()[0] || saison, saison].sort()[0];
   const termine = mitAltTerminen(profilTermine(offizielle(team), doc, alleSpiele.filter(s => String(s.teamId) === tid), frueh, heute), datum);
+  const regeln = rg.docs.map(x => x.data());
   const ant = (evId, mid) => { const a = tant[evId]?.[mid], t = /^t.+_(\d{4}-\d{2}-\d{2})$/.exec(evId);
+    if (!a?.status && t && wtRegel(regeln, mid, t[1])) return { ...(a || {}), status: 'n', auto: true };
     return !a?.status && t && (doc.stdZusage || []).some(z => t[1] >= z.ab && (!z.bis || t[1] <= z.bis)) ? { ...(a || {}), status: 'y', auto: true } : a; };
   // erster Tag mit einer Antwort im Team (wie team.js: teamSeit)
   const seit = [...Object.values(datum), ...(doc.stdZusage || []).map(z => z.ab)].filter(Boolean).sort()[0] || heute;

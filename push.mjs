@@ -22,7 +22,7 @@ import { readFileSync, existsSync } from 'fs';
 import { nachricht, wann, terminName, antwortTexte } from './docs/pushtexte.js';
 import { fristZeit, beginnVon } from './docs/frist.js';
 import { rechner as erfolgsRechner } from './docs/erfolge.js';
-import { aktuellerSaisonStart } from './docs/profil.js';
+import { aktuellerSaisonStart, wtRegel } from './docs/profil.js';
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
 const TROCKEN = !!process.env.TROCKEN;
@@ -92,7 +92,8 @@ const fuer = (e, mid) => !e.personen || e.alle !== false || e.personen.includes(
 const stdGilt = (doc, e) => e.typ === 'training' && (doc.stdZusage || []).some(z => e.datum >= z.ab && (!z.bis || e.datum <= z.bis));
 // Terminart für die persönliche Push-Auswahl am Gerät (push/{id}.spiele/.training/.kg); eigene Extras: null = immer
 const terminArt = e => !e ? null : e.typ === 'spiel' ? 'spiele' : e.typ === 'training' ? 'training' : e.art === 'kg' ? 'kg' : null;
-const status = (doc, ant, e, mid) => ant[e.id]?.[mid]?.status || (stdGilt(doc, e) ? 'y' : undefined);
+// Antwort: eigene > dauerhafte Absage nach Wochentag (regeln = teams/{t}/regeln) > Standardzusage
+const status = (doc, ant, e, mid, regeln) => ant[e.id]?.[mid]?.status || (e.typ === 'training' && wtRegel(regeln, mid, e.datum) ? 'n' : stdGilt(doc, e) ? 'y' : undefined);
 function mvpFenster(e) {
   const beginn = new Date(`${e.datum}T${e.von || '18:00'}:00`);
   const ende = e.bis && e.bis > (e.von || '') ? new Date(`${e.datum}T${e.bis}:00`) : new Date(beginn.getTime() + 2 * 36e5);
@@ -127,13 +128,15 @@ for (const team of teams) {
   const tdoc = await db.doc(`teams/${tid}`).get();
   if (!tdoc.exists) continue;
   const doc = tdoc.data();
-  const [xs, tm, au, bt, logDoc] = await Promise.all([
+  const [xs, tm, au, bt, logDoc, rg] = await Promise.all([
     db.collection(`teams/${tid}/extras`).get(),
     db.collection(`teams/${tid}/termine`).where('d', '>=', plus(-3)).where('d', '<=', plus(2)).get(),
     db.collection(`teams/${tid}/aufgaben`).where('datum', '>=', plus(-2)).where('datum', '<=', plus(14)).get(),
     db.collection(`teams/${tid}/beitritte`).get(),
     db.doc(`intern/pushlog-${tid}`).get(),
+    db.collection(`teams/${tid}/regeln`).get(),
   ]);
+  const regeln = rg.docs.map(d => d.data());
   const extras = {}; xs.forEach(d => { extras[d.id] = d.data(); });
   const ant = {}, stimmen = {}; tm.forEach(d => { ant[d.id] = d.data().a || {}; if (d.data().v) stimmen[d.id] = d.data().v; });
   const ids = new Set((doc.mitglieder || []).map(m => m.id));
@@ -159,7 +162,7 @@ for (const team of teams) {
     const bis = start(e) - jetzt, v = { team: team.name, wann: [e.datum, e.von] };
     for (const m of mitglieder) {
       if (!fuer(e, m.id)) continue;
-      const a = status(doc, ant, e, m.id);
+      const a = status(doc, ant, e, m.id, regeln);
       // Erinnerung (ohne Antwort oder mit „Vielleicht“): je Vorlauf einmal; fallen mehrere zusammen (Termin kurzfristig angelegt), nur eine Nachricht
       const faellig = an('erinnerung') && !e.abgesagt && bis > 0 && (!a || a === 'm') ? vorlauf.filter(h => bis <= h * 36e5) : [];
       faellig.forEach((h, i) => neu.push({ key: `r${h === 24 ? '' : h}:${e.id}:${m.id}`, art: 'erinnerung', mid: m.id, e, v, url: url(e.id), tag: e.id, still: i > 0 }));
@@ -181,7 +184,7 @@ for (const team of teams) {
       if (!(jetzt >= ab && jetzt < bis) && !ergebnis) continue;
       const vv = { team: team.name, wann: [e.datum, e.von], mvp: ergebnis ? (await Promise.all(sieger.map(nameVon))).filter(Boolean).join(' & ') : '' };
       for (const m of mitglieder) {
-        if (!fuer(e, m.id) || status(doc, ant, e, m.id) !== 'y') continue;
+        if (!fuer(e, m.id) || status(doc, ant, e, m.id, regeln) !== 'y') continue;
         if (an('mvp') && jetzt >= ab && jetzt < bis && bis - jetzt > 36e5 && !w.includes(m.id))
           neu.push({ key: `v:${e.id}:${m.id}`, art: 'mvp', mid: m.id, e, v: vv, url: url(e.id), tag: 'mvp-' + e.id, still: erstLauf });
         if (ergebnis)
@@ -259,7 +262,7 @@ for (const team of teams) {
     const r = pe.mindest?.[e.typ === 'spiel' ? 'spiel' : e.typ === 'training' ? 'training' : ''], n = Number(r?.n), h = Number(r?.h);
     if (!(n > 0 && h > 0 && h <= 48) || e.abgesagt || log[`z:${e.id}`]) continue;
     const bis = start(e) - jetzt; if (bis <= 0 || bis > h * 36e5) continue;
-    const zu = mitglieder.filter(m => (!m.rolle || m.rolle === 'Spieler') && fuer(e, m.id) && status(doc, ant, e, m.id) === 'y').length;
+    const zu = mitglieder.filter(m => (!m.rolle || m.rolle === 'Spieler') && fuer(e, m.id) && status(doc, ant, e, m.id, regeln) === 'y').length;
     if (zu >= n) continue;
     merkenExtra[`z:${e.id}`] = heute;
     for (const mid of await trainerVon()) neu.push({ key: `z:${e.id}:${mid}`, art: 'wenige', mid, e, url: url(e.id), tag: 'wenige-' + e.id, still: erstLauf, trainer: true, v: { team: team.name, wann: [e.datum, e.von], anzahl: String(zu), mindest: String(n) } });
@@ -321,7 +324,9 @@ for (const team of teams) {
       alleA.forEach(d => { aufg[d.id] = d.data(); });
       for (const xid of Object.keys(extras)) (await db.collection(`teams/${tid}/extras/${xid}/tage`).get()).forEach(d => { antA[`x${xid}_${d.id}`] = d.data().a || {}; });
       const antVon = (evId, mid) => { const a = antA[evId]?.[mid], e = /^t.+_(\d{4}-\d{2}-\d{2})$/.exec(evId);
-        return !a?.status && e && stdGilt(doc, { typ: 'training', datum: e[1] }) ? { ...(a || {}), status: 'y', auto: true } : a; };
+        if (a?.status || !e) return a;
+        if (wtRegel(regeln, mid, e[1])) return { ...(a || {}), status: 'n', auto: true };
+        return stdGilt(doc, { typ: 'training', datum: e[1] }) ? { ...(a || {}), status: 'y', auto: true } : a; };
       const btIds = new Set((doc.mitglieder || []).map(m => m.id));
       const mitR = [...(doc.mitglieder || []), ...bt.docs.filter(d => !btIds.has(d.id)).map(d => ({ id: d.id, name: d.data().name, rolle: d.data().rolle || 'Spieler' }))].filter(m => !m.inaktiv);
       const r = erfolgsRechner({ doc, termine: tsAbz.sort((a, b) => (a.datum + (a.von || '')).localeCompare(b.datum + (b.von || ''))), ant: antVon, tv, aufg, mitglieder: mitR, heute, jetzt: jetzt.getTime(), saisonStart: saison });

@@ -137,3 +137,4 @@ th.z, td.z { text-align:center; white-space:nowrap; }
 table.aufgerl th { text-transform:none; letter-spacing:0; }
 table.aufgerl tr.summe td { border-bottom:0; background:#fafafa; }
 table.aufgerl.prof { font-size:14px; } table.aufgerl.prof td, table.aufgerl.prof th { padding:6px 8px; }
+.wtl .row:last-child { border-bottom:0; padding-bottom:0; }

@@ -5,8 +5,11 @@ import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebas
 import { readFileSync } from 'fs';
 import { doc, getDoc, setDoc, deleteField, serverTimestamp, collection, getDocs, writeBatch, Timestamp, query, where, deleteDoc, updateDoc } from 'firebase/firestore';
 const env = await initializeTestEnvironment({ projectId: 'demo-wp', firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 } });
+const tagStr = n => new Date(Date.now() + n * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 await env.withSecurityRulesDisabled(async c => {
   const db = c.firestore();
+  await setDoc(doc(db, 'teams/1/regeln/alt'), { mid: 'a', tag: 5, ab: tagStr(-30) });
+  await setDoc(doc(db, 'teams/1/regeln/zukunft'), { mid: 'a', tag: 1, ab: tagStr(5) });
   await setDoc(doc(db, 'admins/boss@x.de'), { name: 'B' });
   await setDoc(doc(db, 'teams/1'), { mitglieder: [{ id: 'a' }, { id: 'c' }], kreis: { g7: ['c'] } });
   await setDoc(doc(db, 'teams/2'), { mitglieder: [] });
@@ -341,6 +344,23 @@ await T('Push-Gerät mit MVP-Schalter', setDoc(doc(max, 'push/g4'), { email: 'ma
 }
 // Konto löschen: nur eigene Einträge
 await T('Fremden Zugang nicht löschen', deleteDoc(doc(max, 'teams/1/zugang/tom@x.de')), false);
+// Dauerhafte Absage nach Wochentag (teams/{t}/regeln)
+await T('Regel: eigene ab heute anlegen', setDoc(doc(max, 'teams/1/regeln/r1'), { mid: 'a', tag: 5, ab: tagStr(0), grund: 'Freitags nie da' }), true);
+await T('Regel: eigene ab morgen anlegen', setDoc(doc(max, 'teams/1/regeln/r2'), { mid: 'a', tag: 3, ab: tagStr(1) }), true);
+await T('Regel: nicht rückwirkend anlegen', setDoc(doc(max, 'teams/1/regeln/r3'), { mid: 'a', tag: 5, ab: tagStr(-3) }), false);
+await T('Regel: nicht für andere anlegen', setDoc(doc(max, 'teams/1/regeln/r4'), { mid: 'c', tag: 5, ab: tagStr(0) }), false);
+await T('Regel: keine fremden Felder (status)', setDoc(doc(max, 'teams/1/regeln/r5'), { mid: 'a', tag: 5, ab: tagStr(0), status: 'y' }), false);
+await T('Regel: Wochentag 0–6', setDoc(doc(max, 'teams/1/regeln/r6'), { mid: 'a', tag: 7, ab: tagStr(0) }), false);
+await T('Regel: Trainer legt für andere rückwirkend an', setDoc(doc(tom, 'teams/1/regeln/r7'), { mid: 'a', tag: 2, ab: tagStr(-10) }), true);
+await T('Regel: Team liest', getDocs(collection(max, 'teams/1/regeln')), true);
+await T('Regel: Fremde lesen nicht', getDocs(collection(fremd, 'teams/1/regeln')), false);
+await T('Regel: begonnene ab gestern beenden', updateDoc(doc(max, 'teams/1/regeln/alt'), { bis: tagStr(-1) }), true);
+await T('Regel: nicht weiter rückwirkend beenden', updateDoc(doc(max, 'teams/1/regeln/alt'), { bis: tagStr(-5) }), false);
+await T('Regel: nur bis ändern', updateDoc(doc(max, 'teams/1/regeln/alt'), { tag: 4 }), false);
+await T('Regel: begonnene nicht löschen', deleteDoc(doc(max, 'teams/1/regeln/alt')), false);
+await T('Regel: künftige löschen', deleteDoc(doc(max, 'teams/1/regeln/zukunft')), true);
+await T('Regel: fremde nicht löschen', deleteDoc(doc(max, 'teams/1/regeln/r7')), false);
+await T('Regel: Trainer löscht', deleteDoc(doc(tom, 'teams/1/regeln/r7')), true);
 await T('Fremdes Meine-Teams nicht löschen', deleteDoc(doc(max, 'users/tom@x.de/teams/1')), false);
 await T('Eigenes Meine-Teams löschen', deleteDoc(doc(max, 'users/max@x.de/teams/1')), true);
 await T('Eigenen Zugang löschen (Team verlassen)', deleteDoc(doc(max, 'teams/1/zugang/max@x.de')), true);

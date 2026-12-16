@@ -292,6 +292,26 @@ service cloud.firestore {
       // Antworten je Termin {d, a: {mid: {status, grund, geaendert}}, v: MVP-Stimmen, t: Zeitpunkt der letzten Antwort,
       // g: Gastspieler {gid: {name, notiz}} – nur Trainer ändern g}.
       // Mitglieder ändern entweder nur ihre eigene Antwort oder geben genau eine MVP-Stimme ab (nie beides zugleich).
+      // Dauerhafte Absage nach Wochentag (Zeitraum-Dialog „Dauerhaft absagen“) {mid, tag, ab, bis?, grund}:
+      // jede Person nur ihre eigenen, Trainer alle. Ohne Trainer-Recht nicht rückwirkend: ab frühestens heute,
+      // beenden (bis) frühestens gestern, löschen nur, solange die Regel noch nicht begonnen hat – so bleibt Vergangenes, wie es war.
+      // (26 bzw. 50 Std. nach UTC-Mitternacht: Puffer für die deutsche Zeitzone)
+      match /regeln/{r} {
+        allow read: if darfSehen(t);
+        allow create: if (trainer(t) || (hat(t) && request.resource.data.get('mid', '') == meinMid(t)
+            && request.time < tagBeginn(request.resource.data.ab) + duration.value(26, 'h')))
+          && request.resource.data.keys().hasOnly(['mid', 'tag', 'ab', 'grund']) && request.resource.data.keys().hasAll(['mid', 'tag', 'ab'])
+          && request.resource.data.mid is string && request.resource.data.tag is int && request.resource.data.tag >= 0 && request.resource.data.tag <= 6
+          && request.resource.data.ab is string && request.resource.data.ab.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && (!('grund' in request.resource.data) || (request.resource.data.grund is string && request.resource.data.grund.size() <= 200));
+        allow update: if (trainer(t) || (hat(t) && resource.data.mid == meinMid(t)
+            && request.time < tagBeginn(request.resource.data.bis) + duration.value(50, 'h')))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bis'])
+          && request.resource.data.bis is string && request.resource.data.bis.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && request.resource.data.bis >= resource.data.ab;
+        allow delete: if trainer(t) || (hat(t) && resource.data.mid == meinMid(t)
+            && request.time < tagBeginn(resource.data.ab) + duration.value(26, 'h'));
+      }
       match /termine/{ev} {
         allow read: if darfSehen(t);
         allow create, update: if trainer(t) || (hat(t)
