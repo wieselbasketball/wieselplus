@@ -366,7 +366,7 @@ function render() {
     tourGeplant = true; setTimeout(() => { if (!dlg.open && view() === 'termine') tour(); else tourGeplant = false; }, 800);
   }
   // Direktlink auf einen Termin (z. B. aus „Meine Teams“): #termin=<id>
-  if (location.hash.startsWith('#termin=') && !dlg.open && S.doc.geladen) {
+  if (location.hash.startsWith('#termin=') && !dlg.open && S.doc.geladen && S.geladen.has('termine')) { // erst mit den Antworten, sonst steht alles auf „offen“
     const id = decodeURIComponent(location.hash.slice(8)), da = alleTermine().some(e => e.id === id);
     if (da || !XRE.test(id) || S.xGeladen) history.replaceState(null, '', location.pathname + location.search + '#termine');
     if (da) dTermin(id);
@@ -1138,6 +1138,16 @@ const dKasse = () => { zeige('Mannschaftskasse', rKasse()); dlg.dataset.ansicht 
 function neuZeichnen() {
   if (!dlg.open) return render();
   if (dlg.dataset.ansicht === 'kasse') { render(); const db = dlg.querySelector('.db'); if (db) db.innerHTML = rKasse(); }
+  // Offener Termin zeigt neue Zu-/Absagen sofort (z. B. aus einer Push-Nachricht geöffnet, bevor alle Antworten geladen waren).
+  // Nicht, solange jemand im Dialog tippt oder auswählt – sonst gingen Eingabe und Fokus verloren.
+  if (dlg.dataset.ansicht === 'termin' && S.offenId && !dlg.classList.contains('geht')) {
+    render();
+    const f = document.activeElement;
+    if (f && dlg.contains(f) && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return;
+    const db = dlg.querySelector('.db'), y = [dlg.scrollTop, db?.scrollTop || 0];
+    dTermin(S.offenId);
+    dlg.scrollTop = y[0]; const db2 = dlg.querySelector('.db'); if (db2) db2.scrollTop = y[1];
+  }
 }
 const zurKasse = '<button class="btn alt small zurueck" data-act="kasse">‹ Kasse</button>';
 function rKasse() {
@@ -1322,6 +1332,7 @@ function dTermin(id) {
     ${mvpBlock(e)}
     ${aufgabenBlock(e)}
     ${dienst ? '' : `${grp('y', 'Zusagen')}${gastGrp}${grp('m', 'Vielleicht')}${grp('n', 'Absagen')}${grp('o', 'Keine Antwort')}${stabGrp}`}`);
+  dlg.dataset.ansicht = 'termin';
 }
 
 // Für einen Zeitraum zu- oder absagen (z. B. Urlaub): setzt die Antwort für alle Termine darin
