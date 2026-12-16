@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=44';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=45';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -721,14 +721,17 @@ function aufgabenZeile(e) {
   return `<div class="aufg">${Object.entries(g).map(([t, xs]) => { const bel = xs.filter(a => a.mid); const frei = xs.length - bel.length;
     return `<span${bel.some(a => a.mid === S.me) ? ' class="ich"' : ''}>${esc(t)}: ${bel.map(a => esc(nameVon(a.mid)) + (a.erledigt ? ' ✓' : '')).join(', ')}${frei ? `${bel.length ? ', ' : ''}<i>${frei} frei</i>` : ''}</span>`; }).join(' · ')}</div>`;
 }
+// Wer am Termin eine Aufgabe bekommen kann: nur der Personenkreis des Termins (David, 16.12.). Wer den Platz schon
+// hat, bleibt in der Auswahl, damit eine ältere Zuteilung sichtbar bleibt.
+const aufgLeute = (e, mid) => [...teilnehmer(e), ...(mid && !fuer(e, mid) ? alleMitglieder().filter(m => m.id === mid) : [])];
 function aufgabenBlock(e) {
   const as = aufgabenVon(e);
   if (!as.length && !S.admin) return '';
-  const opts = mid => `<option value="">frei</option>${aktive().map(m => `<option value="${esc(m.id)}"${m.id === mid ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}`;
+  const opts = mid => `<option value="">frei</option>${aufgLeute(e, mid).map(m => `<option value="${esc(m.id)}"${m.id === mid ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}`;
   const zu = aufgZu(e), fh = e.aufgBis != null && as.length && e.datum >= heute ? `<p class="hint">${Date.now() > e.aufgBis ? `Eintragefrist abgelaufen (${esc(fmtFristZeit(new Date(e.aufgBis)))} Uhr) – freie Plätze teilt der Trainer ein.` : `Selbst eintragen oder abgeben bis ${esc(fmtFristZeit(new Date(e.aufgBis)))} Uhr.`}</p>` : '';
   return `<div class="grp"><h3>Aufgaben</h3>${fh}${as.map(a => `<div class="row"><span class="nm">${esc(a.titel)}${a.typ === 'strafe' ? ` <span class="hint">(Strafe${a.grund ? ': ' + esc(a.grund) : ''})</span>` : ''}${(a.typ === 'einzel' || a.typ === 'strafe') && S.admin ? ` <button class="btn alt small" data-aufg-weg="${esc(a.id)}">✕</button>` : ''}</span>
     ${S.admin ? `<select data-aufg-set="${esc(a.id)}">${opts(a.mid)}</select>`
-      : a.mid ? `<span>${esc(nameVon(a.mid))}</span>` : S.me && !zu && (e.art !== 'kg' || (fuer(e, S.me) && !begonnen(e))) && !as.some(x => (x.typ === a.typ || e.art === 'kg') && x.mid === S.me) ? `<button class="btn small" data-aufg="${esc(a.id)}" data-tun="nehmen">Übernehmen</button>` : '<span class="hint">frei</span>'}
+      : a.mid ? `<span>${esc(nameVon(a.mid))}</span>` : S.me && !zu && fuer(e, S.me) && (e.art !== 'kg' || !begonnen(e)) && !as.some(x => (x.typ === a.typ || e.art === 'kg') && x.mid === S.me) ? `<button class="btn small" data-aufg="${esc(a.id)}" data-tun="nehmen">Übernehmen</button>` : '<span class="hint">frei</span>'}
     ${a.mid && (a.mid === S.me || S.admin) ? `<label class="chk"><input type="checkbox" data-aufg-ok="${esc(a.id)}"${a.erledigt ? ' checked' : ''}> erledigt</label>` : ''}
     ${a.mid === S.me && !S.admin && !zu && !(e.art === 'kg' && begonnen(e)) ? `<button class="btn alt small" data-aufg="${esc(a.id)}" data-tun="abgeben">${e.art === 'kg' ? 'Austragen' : 'Abgeben'}</button>` : ''}</div>`).join('') || '<div class="hint">Keine Aufgaben.</div>'}
     ${S.admin ? `<form id="af1" class="f" style="margin-top:6px"><label>Aufgabe nur für diesen Termin<input name="titel" maxlength="40" required placeholder="z. B. Ball-Netz mitbringen"></label><label>für<select name="wer">${opts('')}</select></label><input type="hidden" name="ev" value="${esc(e.id)}"><div class="w"><button class="btn alt small">Hinzufügen</button></div></form>` : ''}</div>`;
@@ -773,7 +776,7 @@ function dAufgaben() {
       <label>Personen pro Termin<input name="anzahl" type="number" min="1" max="10" value="1"></label>
       <div class="w"><button class="btn">Hinzufügen</button></div></form>
     ${S.doc.kgAuto === false && !ts.some(t => t.fuer === 'kg') ? `<p class="hint">Kampfgericht-Dienste haben keine automatische Aufgabe. <button class="btn alt small" data-act="kg-auto-an">Wieder einschalten</button></p>` : ''}
-    <p class="hint">„Reihum verteilen“ besetzt die freien Plätze der nächsten 10 Termine nacheinander mit allen aktiven Spielern und überspringt, wer für den Termin abgesagt hat.</p>`);
+    <p class="hint">„Reihum verteilen“ besetzt die freien Plätze der nächsten 10 Termine nacheinander mit allen aktiven Spielern und überspringt, wer für den Termin abgesagt hat oder nicht eingeladen ist.</p>`);
 }
 async function reihum(typId) {
   const ty = aufgTypen().find(t => t.id === typId); if (!ty) return 0;
@@ -785,7 +788,7 @@ async function reihum(typId) {
   for (const e of alleTermine().filter(e => e.datum >= heute && passtAufg(ty, e)).slice(0, 10)) {
     for (const a of aufgabenVon(e).filter(a => a.typ === typId && !a.mid)) {
       let tries = 0;
-      while (tries < leute.length && (ant(e.id, leute[i].id)?.status === 'n' || aufgabenVon(e).some(x => x.mid === leute[i].id && x.typ === typId))) { i = (i + 1) % leute.length; tries++; }
+      while (tries < leute.length && (!fuer(e, leute[i].id) || ant(e.id, leute[i].id)?.status === 'n' || aufgabenVon(e).some(x => x.mid === leute[i].id && x.typ === typId))) { i = (i + 1) % leute.length; tries++; }
       if (tries >= leute.length) break;
       const d = { evId: a.evId, typ: a.typ, titel: a.titel, datum: a.datum, mid: leute[i].id, erledigt: false };
       S.aufg[a.id] = d; b.set(doc(fb.db, 'teams', TEAM, 'aufgaben', a.id), d); n++;
@@ -1104,6 +1107,12 @@ function dAufgabeNeu() {
       <input type="hidden" name="ausplus" value="1">
       <div class="w"><button class="btn">Aufgabe anlegen</button></div></form>
     <p class="hint">Aufgaben, die regelmäßig anfallen (z. B. bei jedem Heimspiel), richtest du unter „Aufgaben &amp; Dienste“ ein, dort auch „Reihum verteilen“. <button class="btn alt small" data-act="aufgaben">Öffnen</button></p>`);
+  // Termin nur für bestimmte Personen → nur diese stehen unter „für“ zur Wahl
+  $('#af1 [name=ev]').addEventListener('change', ev => {
+    const e = alleTermine().find(x => x.id === ev.target.value), w = $('#af1 [name=wer]'), alt = w.value;
+    const ms = e ? teilnehmer(e) : aktive();
+    w.innerHTML = `<option value="">frei</option>${ms.map(m => `<option value="${esc(m.id)}"${m.id === alt ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}`;
+  });
 }
 function dVerwalten() {
   zeige('Verwalten', `<div class="menu">
@@ -1896,6 +1905,8 @@ async function absenden(ev) {
       return alert(`Aufgabe „${d.titel}“ ${d.mid ? 'für ' + nameVon(d.mid) + ' ' : ''}angelegt${d.frist ? `, Frist ${fmtDay(d.frist)}` : ''}.`);
     }
     if (ev.target.id === 'af1') {
+      const te = alleTermine().find(x => x.id === f.ev);
+      if (f.wer && te && !fuer(te, f.wer)) return alert(`${nameVon(f.wer)} ist zu diesem Termin nicht eingeladen.`);
       const id = `${f.ev}__e${uid()}__0`, d = { evId: f.ev, typ: 'einzel', titel: f.titel.trim(), datum: alleTermine().find(x => x.id === f.ev)?.datum || heute, mid: f.wer || null, erledigt: false };
       S.aufg[id] = d; await fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'aufgaben', id), d); render();
       if (f.ausplus) { dlg.close(); return alert(`Aufgabe „${d.titel}“ ${d.mid ? 'für ' + nameVon(d.mid) + ' ' : ''}am ${fmtDay(d.datum)} angelegt.`); }

@@ -23,6 +23,14 @@ service cloud.firestore {
       let e = get(/databases/$(database)/documents/teams/$(t)/extras/$(x)).data;
       return e.alle == true || meinMid(t) in e.personen;
     }
+    // Aufgabe am Termin selbst übernehmen nur, wer eingeladen ist (David, 16.12.): Personenkreis gesyncter Termine
+    // steht in teams/{t}.kreis {evId: [mid…]}, eigene Extras (evId x<xid>_<datum>) haben alle/personen im extras-Dokument.
+    // Aufgaben ohne Termin (evId leer) und alte Extras aus dem Team-Dokument haben keinen Kreis.
+    function eingeladen(t, ev) {
+      let k = get(/databases/$(database)/documents/teams/$(t)).data.get('kreis', {});
+      return (!(ev in k) || meinMid(t) in k[ev])
+        && (!ev.matches('^x[^_]+_[0-9]{4}-[0-9]{2}-[0-9]{2}$') || extraSichtbar(t, ev.replace('^x([^_]+)_.*$', '$1')));
+    }
     // Gebündelte Antworten: ein Dokument je Termin mit a: {mitgliedId: {status, grund, geaendert}}.
     // Mitglieder dürfen darin nur ihren eigenen Eintrag ändern.
     function eigeneAntwortMap(t) {
@@ -203,11 +211,11 @@ service cloud.firestore {
         allow delete: if trainer(t);
         // Kassenwart darf Straf-Aufgaben zuteilen (Strafenkatalog mit Folge-Aufgabe)
         allow create: if trainer(t) || (kassenwart(t) && request.resource.data.typ == 'strafe') || (hat(t)
-          && request.resource.data.mid == meinMid(t)
+          && request.resource.data.mid == meinMid(t) && eingeladen(t, request.resource.data.evId)
           && request.resource.data.keys().hasOnly(['evId', 'typ', 'titel', 'datum', 'mid', 'erledigt']));
         allow update: if trainer(t) || (hat(t)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mid', 'erledigt'])
-          && ((resource.data.mid == null && request.resource.data.mid == meinMid(t))
+          && ((resource.data.mid == null && request.resource.data.mid == meinMid(t) && eingeladen(t, resource.data.evId))
             || (resource.data.mid == meinMid(t) && (request.resource.data.mid == meinMid(t) || request.resource.data.mid == null))));
       }
       // Profilbilder {bild: kleines JPEG als data-URL | url: Google-Profilfoto}: sieht das Team,
