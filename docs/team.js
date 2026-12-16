@@ -2224,7 +2224,7 @@ const kurzTeam = t => {
 };
 const UE_FARBEN = ['#d0102b', '#2563eb', '#0d9488', '#d97706', '#7c3aed', '#db2777'];
 const teamFarbe = id => UE_FARBEN[Object.keys(S.meine).filter(teamVon).indexOf(String(id)) % UE_FARBEN.length];
-S.ueVar = ['b', 'c'].includes(QS.get('v')) ? QS.get('v') : 'a';
+S.ueVar = ['a', 'b', 'c'].includes(QS.get('v')) ? QS.get('v') : 'auto';
 function ueKarte(e) {
   const kl = e.typ === 'training' ? 'tr' : e.typ === 'extra' ? 'ex' : e.heimspiel ? '' : 'aus';
   return `<div class="ev ${kl}${e.abgesagt ? ' abgesagt' : ''}" data-geh="${esc(e.team.slug)}" data-eid="${esc(e.id)}">
@@ -2243,6 +2243,9 @@ function ueKalender(alle) {
   const mname = erster.toLocaleDateString(LOCALE(), { month: 'long', year: 'numeric' });
   const kl = e => e.typ === 'training' ? 'tr' : e.typ === 'extra' ? 'ex' : e.heimspiel ? 'sp' : 'aus';
   const stat = e => { if (!e.mid || !fuer(e, e.mid)) return ''; return e.my || (e.abgesagt || e.datum < heute ? '' : 'o'); };
+  // ein Kürzel länger als 3 Zeichen → ganzer Kalender mit Symbol über dem Kürzel, sonst flach daneben
+  const lang = Object.keys(S.meine).map(teamVon).filter(Boolean).some(t => kurzTeam(t).length > 3);
+  const v = S.ueVar === 'auto' ? (lang ? 'c' : 'a') : S.ueVar;
   const kurz = e => `${kurzTeam(e.team)} ${e.typ === 'training' ? 'Tr.' : e.art === 'kg' ? 'KG' : e.typ === 'spiel' ? (e.heimspiel ? e.gast : '@ ' + e.heim) : e.titel}`;
   let h = `<div class="kal"><div class="kal-kopf"><button class="kal-nav" data-uekalmon="-1" aria-label="Voriger Monat">‹</button><b>${esc(mname)}</b><button class="kal-nav" data-uekalmon="1" aria-label="Nächster Monat">›</button>${sel !== heute ? `<button class="btn alt small kal-heute" data-uekalmon="0">Heute</button>` : ''}</div>
     <div class="kal-gitter">${[1, 2, 3, 4, 5, 6, 0].map(i => `<div class="kal-wt">${TAGE[i]}</div>`).join('')}`;
@@ -2250,7 +2253,7 @@ function ueKalender(alle) {
     const d = new Date(start); d.setDate(start.getDate() + i); const k = ds(d);
     if (i === 35 && k.slice(0, 7) !== monat) break;
     const evs = proTag[k] || [];
-    const marken = evs.slice(0, 3).map(e => { const st = stat(e); return `<span class="km ${kl(e)}${S.ueVar === 'b' ? ' tf' : S.ueVar === 'c' ? ' tk tk2' : ' tk'}${e.abgesagt ? ' ab' : ''}${st ? ' s-' + st : ''}" style="--tf:${teamFarbe(e.teamId)}"><i>${KAL_GL[st] || ''}</i>${S.ueVar !== 'b' ? `<b class="kk">${esc(kurzTeam(e.team))}</b>` : ''}<span class="kt">${e.von ? esc(e.von) + ' ' : ''}${esc(kurz(e))}</span></span>`; }).join('');
+    const marken = evs.slice(0, 3).map(e => { const st = stat(e); return `<span class="km ${kl(e)}${v === 'b' ? ' tf' : v === 'c' ? ' tk tk2' : ' tk'}${e.abgesagt ? ' ab' : ''}${st ? ' s-' + st : ''}" style="--tf:${teamFarbe(e.teamId)}"><i>${KAL_GL[st] || ''}</i>${v !== 'b' ? `<b class="kk">${esc(kurzTeam(e.team))}</b>` : ''}<span class="kt">${e.von ? esc(e.von) + ' ' : ''}${esc(kurz(e))}</span></span>`; }).join('');
     h += `<button class="kal-tag${k.slice(0, 7) !== monat ? ' fremd' : ''}${k === heute ? ' heute' : ''}${k === sel ? ' gew' : ''}${k < heute ? ' verg' : ''}" data-uekaltag="${k}"><span class="kn">${d.getDate()}</span>${marken}${evs.length > 3 ? `<span class="kmehr">+${evs.length - 3}</span>` : ''}</button>`;
   }
   const teamLeg = Object.keys(S.meine).filter(teamVon).map(id => `<span><i class="lg" style="background:${teamFarbe(id)}"></i>${esc(teamVon(id).name)}</span>`).join('');
