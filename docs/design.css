@@ -103,6 +103,17 @@ dialog { border-radius:20px; }
   .dh::before { content:""; position:absolute; left:50%; top:7px; width:40px; height:4px; margin-left:-20px; border-radius:2px; background:#d4d4d8; }
 }
 @keyframes hoch { from { transform:translateY(40px); opacity:.6; } to { transform:none; opacity:1; } }
+/* Schließen: Hintergrund blendet mit aus (beim Wischen je nach Weg, --zieh 0…1), am Desktop blendet der Dialog aus */
+dialog::backdrop { opacity:calc(1 - var(--zieh, 0)); }
+dialog.geht::backdrop { animation:bd-aus .2s ease-out forwards; }
+@media (min-width:641px) { dialog.geht { animation:dlg-aus .16s ease-in forwards; } }
+@keyframes bd-aus { to { opacity:0; } }
+@keyframes dlg-aus { to { opacity:0; transform:scale(.97); } }
+@media (prefers-reduced-motion: reduce) { dialog[open], dialog.geht, dialog.geht::backdrop { animation:none; } }
+/* X-Knopf: reagiert sofort sichtbar, größere Trefferfläche bis an den Rand */
+.dh .x { position:relative; touch-action:manipulation; -webkit-tap-highlight-color:transparent; transition:transform .08s, background-color .08s; }
+.dh .x::after { content:""; position:absolute; inset:-10px -12px -8px -10px; }
+.dh .x:active { transform:scale(.88); background:#d4d4d8; }
 .info { width:100%; border-collapse:collapse; box-shadow:none; background:#f7f7f9; border-radius:12px; }
 .info th { background:none; width:90px; vertical-align:top; }
 
