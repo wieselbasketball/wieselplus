@@ -115,7 +115,6 @@ const ms = x => x?.toMillis?.() ?? (x instanceof Date ? x.getTime() : null);
 // Teams, in denen ein Gerät „Jede Zu-/Absage“ an hat (eine Abfrage für alle Teams)
 const antwortTeams = new Set();
 (await db.collection('push').where('antworten', '==', true).get()).forEach(d => (d.data().ziele || []).forEach(z => antwortTeams.add(String(z).split(':')[0])));
-const ST = { de: { y: 'Zu', n: 'Ab', m: 'Vielleicht' }, en: { y: 'Yes', n: 'No', m: 'Maybe' } };
 const liste = xs => xs.map(x => x.name + (x.grund ? ` (${x.grund})` : '')).join(', ');
 const zugMid = async (team, email) => {
   const k = `${team}|${email}`;
