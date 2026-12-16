@@ -955,7 +955,9 @@ function abzMelden() {
     tu = treue(kz).stufen.filter(t => t.ok).map(t => ({ k: 'tr:' + t.n, t: `${t.icon} ${t.name}`, art: `Treue · ${t.n} Saisons dabei` }));
   const jetzt = [...ms, ...tu, ...erfolgsRechner().erreicht(S.me).map(x => ({ ...x, art: ART[x.art] }))];
   let alt = null; try { alt = JSON.parse(localStorage.getItem(key) || 'null'); } catch { /* neu anfangen */ }
-  const neu = alt ? jetzt.filter(x => !alt.includes(x.k)) : [];
+  // Meilensteine/Treue gerade erst eingeschaltet (noch nie gemerkt): Altes nur merken, nicht alles auf einmal melden
+  const kmErst = alt && !alt.some(k => /^(ms|tr):/.test(k));
+  const neu = alt ? jetzt.filter(x => !alt.includes(x.k) && !(kmErst && /^(ms|tr):/.test(x.k))) : [];
   localStorage.setItem(key, JSON.stringify([...new Set([...(alt || []), ...jetzt.map(x => x.k)])]));
   if (!neu.length) return;
   if (neu.some(x => /^(Meilenstein|Treue)/.test(x.art))) konfetti();
