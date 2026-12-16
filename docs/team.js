@@ -17,6 +17,7 @@ import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
 import { rechner as erfolgsRechnen, istTeamAbz } from './erfolge.js?v=1';
+import { xpVon, level, meilensteine, treue, sammlung, teamRekorde, XP } from './karriere.js?v=1';
 import { saisonName, saisonsVon, saisonZeilen, mitAltTerminen, erstesDatum, aktuellerSaisonStart, saisonAltNeu, aufgabenJeArt, wtRegel } from './profil.js?v=3';
 starteSprache();
 
@@ -307,7 +308,7 @@ const view = () => location.hash.startsWith('#termin=') ? 'termine' : ['termine'
 // Einklappbare Abschnitte: jeder Abschnitt beginnt mit <h2 class="day">; welche einklappbar sind und ob sie anfangs offen sind,
 // steht hier. Der Zustand wird je Gerät gemerkt.
 const KLAPP = {
-  erfolge: [['Links', 'links', true], ['Team-Erfolge', 'teamerf', true], ['Manuelle Abzeichen', 'manabz', false], ['Deine Erfolge', 'meinerf', true], ['Abzeichen im Team', 'abzteam', false], ['Preise', 'preise', false], ['Längste Serien', 'serien', true]],
+  erfolge: [['Links', 'links', true], ['Team-Erfolge', 'teamerf', true], ['Manuelle Abzeichen', 'manabz', false], ['Deine Erfolge', 'meinerf', true], ['Abzeichen im Team', 'abzteam', false], ['Preise', 'preise', false], ['Rekorde aller Zeiten', 'rekorde', true], ['Längste Serien', 'serien', true]],
   statistik: [['Anwesenheitsquote', 'quote', true]],
   kader: [['Erledigte Aufgaben', 'aufgerl', true]],
 };
@@ -940,7 +941,10 @@ function abzMeldenBald() {
 function abzMelden() {
   if (!S.me || dlg.open || document.visibilityState !== 'visible') return;
   const key = `wp-abz-${TEAM}-${S.me}`, ART = { abzeichen: 'Abzeichen', team: 'Team-Erfolg', preisBekommen: 'Preis bekommen', preisErreicht: 'Preis erreicht' };
-  const jetzt = erfolgsRechner().erreicht(S.me).map(x => ({ ...x, art: ART[x.art] }));
+  // ENTWURF: Meilensteine und Treue (hier aus dem geöffneten Team; Push vom Server über alle Teams)
+  const kz = profilZeilen(S, S.me, aktive()), ms = meilensteine(kz).erreicht.map(x => ({ k: `ms:${x.k}${x.s}`, t: `${x.icon} ${x.text}`, art: 'Meilenstein' })),
+    tu = treue(kz).stufen.filter(t => t.ok).map(t => ({ k: 'tr:' + t.n, t: `${t.icon} ${t.name} · ${t.n} Saisons dabei`, art: 'Treue' }));
+  const jetzt = [...ms, ...tu, ...erfolgsRechner().erreicht(S.me).map(x => ({ ...x, art: ART[x.art] }))];
   let alt = null; try { alt = JSON.parse(localStorage.getItem(key) || 'null'); } catch { /* neu anfangen */ }
   const neu = alt ? jetzt.filter(x => !alt.includes(x.k)) : [];
   localStorage.setItem(key, JSON.stringify([...new Set([...(alt || []), ...jetzt.map(x => x.k)])]));
@@ -1031,6 +1035,7 @@ function rErfolge() {
   }
   const top = spieler.map(m => ({ m, ...erfolge(m.id) })).filter(x => x.serie > 0).sort((a, b) => b.serie - a.serie || a.m.name.localeCompare(b.m.name)).slice(0, 5);
   h += preiseBlock();
+  h += rekordeBlock();
   if (top.length) h += `<h2 class="day">Längste Serien gerade</h2><div class="rang">${top.map((x, i) => `<div class="rz${x.m.id === S.me ? ' ich' : ''}"><span class="pl">${i + 1}</span>${pb(x.m.id, x.m.name)}<span class="nm">${esc(x.m.name)}</span><b>🔥 ${x.serie}</b></div>`).join('')}</div>`;
   return h;
 }
@@ -2403,11 +2408,10 @@ function saisonHtml(teams, wer, aufgAlle = true) {
   const alle = teams.flatMap(t => t.saisons.map(z => ({ ...z, team: t })));
   if (!alle.length) return '<div class="empty">Noch keine Zahlen.</div>';
   const sum = k => alle.reduce((n, z) => n + (z[k] || 0), 0), soll = sum('trSoll');
-  const abzAlle = new Map(); for (const z of alle) for (const a of z.abz || []) if (!abzAlle.has(a.name)) abzAlle.set(a.name, a);
   const zahl = (n, t) => `<div><b>${n}</b><span>${t}</span></div>`;
   const jahre = [...new Set(alle.map(z => z.ab.slice(0, 4)))].sort().reverse(), nt = new Set(alle.map(z => z.team.id)).size;
-  let h = `<div class="kzahlen">${zahl(sum('trainings'), 'Trainings')}${zahl(soll ? Math.round(100 * sum('trainings') / soll) + ' %' : '–', 'Quote')}${zahl(sum('spiele'), 'Spiele')}${zahl(sum('mvp'), 'MVP')}${zahl(sum('aufgaben'), 'Aufgaben')}</div>
-    ${abzAlle.size ? `<p class="abzmini kabz">${[...abzAlle.values()].map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</p>` : ''}
+  let h = karriereHtml(alle) + `<div class="kzahlen">${zahl(sum('trainings'), 'Trainings')}${zahl(soll ? Math.round(100 * sum('trainings') / soll) + ' %' : '–', 'Quote')}${zahl(sum('spiele'), 'Spiele')}${zahl(sum('mvp'), 'MVP')}${zahl(sum('aufgaben'), 'Aufgaben')}</div>
+    ${karriereUnten(alle)}
     ${aufgabenSpalten(aufgAlle ? alle : alle.filter(z => z.laeuft))}
     <p class="hint">Gesamt über ${nt === 1 ? (wer ? '1 Team' : 'dein Team') : `${wer ? '' : 'deine '}${nt} Teams`} und ${jahre.length === 1 ? 'eine Saison' : jahre.length + ' Saisons'}.</p>`;
   for (const j of jahre) {
@@ -2418,6 +2422,27 @@ function saisonHtml(teams, wer, aufgAlle = true) {
       ${z.abz?.length ? `<div class="abzmini">${z.abz.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</div>` : ''}</div>`;
   }
   return h;
+}
+// ENTWURF Gamification über Saisons (docs/karriere.js): Level oben, darunter Meilensteine, Treue und Sammlung
+const tsd = n => n.toLocaleString('de-DE');
+function karriereHtml(alle) {
+  const l = level(xpVon(alle)), pct = Math.round(100 * (l.xp - l.ab) / (l.naechst - l.ab));
+  return `<div class="lvl"><div class="lvl-n"><span>Level</span><b>${l.n}</b></div><div class="lvl-r"><b>${esc(l.titel)}</b><div class="meter lvm"><i style="width:${pct}%"></i></div>
+    <span class="hint">${tsd(l.xp)} XP · noch ${tsd(l.naechst - l.xp)} bis Level ${l.n + 1}</span></div></div>`;
+}
+function karriereUnten(alle) {
+  const ms = meilensteine(alle), tr = treue(alle), sa = sammlung(alle);
+  let h = `<h3 class="sub">Nächste Meilensteine</h3><div class="msn">${ms.naechste.slice(0, 3).map(x => `<div class="ms"><span class="msi">${x.icon}</span><div><b>${esc(x.text)}</b><div class="meter"><i style="width:${Math.round(100 * (x.ist - x.vor) / (x.ziel - x.vor))}%"></i></div><span class="hint">noch ${x.fehlt}</span></div></div>`).join('')}</div>`;
+  if (ms.erreicht.length) h += `<div class="mse">${ms.erreicht.slice(0, 4).map(x => `<span class="chip">${x.icon} ${esc(x.text)} <span class="hint">${esc(x.saison)}</span></span>`).join('')}${ms.erreicht.length > 4 ? `<span class="chip hint">+ ${ms.erreicht.length - 4} weitere</span>` : ''}</div>`;
+  h += `<h3 class="sub">Treue · ${tr.saisons} ${tr.saisons === 1 ? 'Saison' : 'Saisons'} dabei${tr.seit ? ` seit ${esc(tr.seit)}` : ''}</h3><div class="abz treue">${tr.stufen.map(t => `<div class="ab${t.ok ? ' ok' : ''}"><i>${t.icon}</i><b>${esc(t.name)}</b><span>${t.n} Saisons</span>${t.ok ? `<span class="hint">erreicht ${esc(t.saison)}</span>` : `<span class="hint">${tr.saisons} / ${t.n}</span>`}</div>`).join('')}</div>`;
+  if (sa.length) h += `<h3 class="sub">Abzeichen-Sammlung · ${sa.length} verschiedene</h3><div class="abz samml">${sa.map(a => `<div class="ab ok"><i>${esc(a.icon)}</i>${a.n > 1 ? `<em>${a.n}×</em>` : ''}<b>${esc(a.name)}</b><span class="hint">${a.saisons.length > 2 ? `${esc(a.saisons[0])} – ${esc(a.saisons.at(-1))}` : a.saisons.map(esc).join(', ')}</span></div>`).join('')}</div>`;
+  return h;
+}
+// Team-Rekorde aller Zeiten (Tab Verein): alle Spieler dieses Teams, alle Saisons (nur dieses Team)
+function rekordeBlock() {
+  const ps = alleMitglieder().filter(m => (m.rolle || 'Spieler') === 'Spieler').map(m => ({ m, zeilen: profilZeilen(S, m.id, aktive().some(x => x.id === m.id) ? aktive() : [...aktive(), m]) }));
+  const r = teamRekorde(ps); if (!r.length) return '';
+  return `<h2 class="day">Rekorde aller Zeiten</h2><div class="rang rek">${r.map(x => `<div class="rz${x.m.id === S.me ? ' ich' : ''}"><span class="rki">${x.icon}</span><span class="nm"><span class="hint">${esc(x.titel)}</span><br><span class="mit">${pb(x.m.id, x.m.name)}${esc(x.m.name)}</span></span><span class="rkw"><b>${esc(x.wert)}</b>${x.saison ? `<span class="hint">${esc(x.saison)}</span>` : ''}</span></div>`).join('')}</div>`;
 }
 // Erledigte Aufgaben im Profil: Zeilen = Aufgabenarten, je Saison eine Spalte (Teams einer Saison zusammengezählt), dazu Gesamt
 function aufgabenSpalten(alle) {
