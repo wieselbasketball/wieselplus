@@ -962,7 +962,7 @@ function abzMelden() {
   if (!neu.length) return;
   if (neu.some(x => /^(Meilenstein|Treue)/.test(x.art))) konfetti();
   zeige(neu.length === 1 ? 'Glückwunsch! 🎉' : `Glückwunsch! ${neu.length} neue Erfolge 🎉`, `<div class="neu-abz">${neu.map(x => `<div class="row"><span class="nm"><b>${esc(x.t)}</b><br><span class="hint">${x.art}${x.art === 'Preis erreicht' ? ' – der Trainer vergibt ihn' : ''}</span></span></div>`).join('')}</div>
-    <div class="row" style="margin-top:12px"><a class="btn" href="#erfolge" data-act="zu">Zu meinen Erfolgen</a></div>`);
+    <div class="row" style="margin-top:12px"><a class="btn" href="#erfolge" data-act="zu-erfolge">Zu meinen Erfolgen</a></div>`);
 }
 // Konfetti bei Meilensteinen (wie die Meilenstein-Animation bei Duolingo); reines CSS, verschwindet nach 3 s
 function konfetti() {
@@ -1721,6 +1721,9 @@ async function klick(ev, t) {
     if (t.dataset.dienst) { ev.stopPropagation(); await dienstKlick(t.dataset.ev, t.dataset.dienst === 'ein'); render(); if (dlg.open) dTermin(t.dataset.ev); return; }
     const a = t.dataset.act;
     if (a === 'zu') return t.matches('.x') ? zuAnimiert() : dlg.close();
+    // „Deine Erfolge“ im Tab Verein: Dialog zu, Tab wechseln, Abschnitt aufklappen und hinscrollen (lag sonst unter Kasse und Links)
+    if (a === 'zu-erfolge') { ev.preventDefault(); dlg.close(); if (location.hash !== '#erfolge') history.pushState(null, '', '#erfolge'); render();
+      setTimeout(() => { const d = document.querySelector('details.klapp[data-k=meinerf]'); if (d) { d.open = true; window.scrollTo(0, d.getBoundingClientRect().top + scrollY - 70); } }, 50); return; }
     if (a === 'trainings') return dTrainings();
     if (a === 'neu') return dMitglied('');
     if (a === 'selbst') return dMitglied('', { name: fb.authObj.currentUser?.displayName || '', email: S.email, trainer: true, rolle: S.istAdmin ? 'Trainer' : 'Spieler' });
@@ -2338,7 +2341,7 @@ function dProfil() {
       ${karriereAn() ? `<label class="chk w"><input type="checkbox" name="ohneLevel"${ich.ohneLevel ? ' checked' : ''}> Mein Level und meine Meilensteine ausblenden (für mich und für andere)</label>` : ''}
       <div class="w"><button class="btn">Speichern</button></div></form>
     <p class="hint">Name, Position, Geburtstag, Profilbild und Level-Einstellung gelten in allen deinen Teams${S.team && S.me ? `, Trikotnummer und Banner nur in ${esc(S.team.name)}` : ''}. Vom Geburtstag speichern wir nur Tag und Monat.</p>
-    ${ich.id && S.team && ich.rolle === 'Spieler' ? (() => { const e = erfolge(ich.id), ok = e.abz.filter(a => a.ok); return `<h3 class="sub">Deine Erfolge</h3><a class="profErf" href="#erfolge" data-act="zu">${ok.length ? `<span class="abzmini">${ok.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</span>` : '<span>noch keine Abzeichen</span>'}<span class="hint">${ok.length} von ${e.abz.length}${e.serie ? ` · 🔥 ${e.serie} in Folge` : ''} ›</span></a>`; })() : ''}
+    ${ich.id && S.team && ich.rolle === 'Spieler' ? (() => { const e = erfolge(ich.id), ok = e.abz.filter(a => a.ok); return `<h3 class="sub">Deine Erfolge</h3><a class="profErf" href="#erfolge" data-act="zu-erfolge">${ok.length ? `<span class="abzmini">${ok.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</span>` : '<span>noch keine Abzeichen</span>'}<span class="hint">${ok.length} von ${e.abz.length}${e.serie ? ` · 🔥 ${e.serie} in Folge` : ''} ›</span></a>`; })() : ''}
     <div class="menu gruppe" style="margin-top:10px"><button class="mp" data-act="karriere">${ICON.pokal}<span>Alle Teams &amp; Saisons<small>deine Trainings, Spiele, MVPs und Abzeichen in allen Teams und Saisons</small></span></button></div>
     <h3 class="sub">Konto</h3>
     <div class="menu gruppe">
