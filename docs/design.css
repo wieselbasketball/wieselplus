@@ -365,16 +365,3 @@ input[type=date], input[type=time] { min-width:0; max-width:100%; box-sizing:bor
 .kteam .kt > .hint:last-child { margin-left:auto; }
 .kteam .kw { margin-top:4px; font-size:14px; }
 @media (max-width:359px) { main table td.mit { overflow-wrap:anywhere; } }
-/* Vorhandene Konten suchen (Neues Mitglied) */
-.ks { background:#f6f6f8; border-radius:12px; padding:12px; margin-bottom:6px; }
-.ks-l { display:block; font-weight:700; }
-.ks-l input { display:block; width:100%; margin-top:6px; font:inherit; font-size:16px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; font-weight:400; }
-.ks .hint { margin:8px 0 0; }
-#ks-erg .ks-tr { width:100%; background:#fff; border:0; border-radius:10px; padding:8px 10px; margin-top:6px; text-align:left; font:inherit; color:inherit; cursor:pointer; flex-wrap:nowrap; }
-#ks-erg .ks-tr .pb, .ks-kopf .pb { width:40px; height:40px; font-size:17px; margin-right:4px; }
-.ks-tr .nm { min-width:0; }
-.ks-tr .btn { flex:none; pointer-events:none; }
-.oder { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:13px; margin:14px 0 8px; }
-.oder::before, .oder::after { content:''; flex:1; border-top:1px solid var(--line); }
-.ks-kopf { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
-.ks-kopf .pb { width:52px; height:52px; font-size:20px; }

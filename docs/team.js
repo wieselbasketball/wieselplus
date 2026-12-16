@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=48';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=49';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -1603,12 +1603,7 @@ async function einladungSenden(emails) {
 function dMitglied(id, vorlage = null) {
   const m = alleMitglieder().find(x => x.id === id) || { id: '', name: vorlage?.name || '', nr: '', rolle: vorlage?.rolle || 'Spieler' };
   const z = zugVon(m.id) || (vorlage ? { email: vorlage.email, rolle: vorlage.trainer ? 'trainer' : 'mitglied' } : null);
-  // Neues Mitglied: zuerst Personen suchen, die schon ein WieselPlus-Konto haben (aus allen Teams, ohne E-Mail-Adressen)
-  const suche = !m.id && !vorlage ? `<div class="ks"><label class="ks-l">Schon bei WieselPlus? Name oder E-Mail suchen<input id="ks-q" type="search" inputmode="email" autocomplete="off" autocapitalize="off" placeholder="Name (mind. 3 Buchstaben) oder E-Mail"></label>
-    <div id="ks-erg" aria-live="polite"></div>
-    <p class="hint">Findet alle mit Konto aus den Teams im Verein, mit vollständiger E-Mail-Adresse auch Konten ohne Team. Sie sind sofort im Kader, ohne Einladung.</p></div>
-    <div class="oder"><span>oder neu anlegen</span></div>` : '';
-  zeige(m.id ? 'Mitglied bearbeiten' : 'Neues Mitglied', `${suche}<form id="mf" class="f">
+  zeige(m.id ? 'Mitglied bearbeiten' : 'Neues Mitglied', `<form id="mf" class="f">
     <label class="w">Name<input name="name" required value="${esc(m.name)}"></label>
     <label>Trikotnummer<input name="nr" inputmode="numeric" value="${esc(m.nr)}"></label>
     <label>Rolle<select name="rolle">${ROLLEN.map(r => `<option${r === m.rolle ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
@@ -1624,45 +1619,6 @@ function dMitglied(id, vorlage = null) {
     <input type="hidden" name="mid" value="${esc(m.id)}"></form>
     <p class="hint">Die E-Mail-Adresse sehen nur Trainer. Inaktive behalten ihren Zugang, werden aber nicht mehr gezählt und nicht erinnert.</p>
     ${m.id ? `<p><button class="btn alt" data-act="m-weg" data-id="${esc(m.id)}">Aus dem Kader entfernen</button></p><p class="hint">Entfernen nimmt der Person sofort den Zugang zum Team. Ihre bisherigen Zu-/Absagen bleiben gespeichert, tauchen aber in Listen nicht mehr auf. Wer nur pausiert, besser „inaktiv“ setzen.</p>` : ''}`);
-}
-
-// ---------- Vorhandene Konten in den Kader holen ----------
-// Callables kaderSuche / kaderUebernehmen (functions/index.js): nur Trainer dieses Teams; die Function liefert nie E-Mail-Adressen,
-// sondern einen Schlüssel {team}/{mitglied} und schreibt Kader, Teamzugang und „Meine Teams“ selbst.
-async function kaderCall(name, daten) {
-  const F = await import(FB + 'firebase-functions.js');
-  return (await F.httpsCallable(F.getFunctions(fb.app, 'europe-west3'), name, { timeout: 20000 })({ team: TEAM, ...daten })).data;
-}
-let ksTimer = null, ksNr = 0; const ksTreffer = {};
-const ksTeams = p => p.teams.length ? p.teams.map(x => `${x.name} · ${x.rolle}`).join(', ') : 'Konto ohne Team';
-const ksBild = p => p.bild ? `<img class="pb" src="${esc(p.bild)}" alt="" referrerpolicy="no-referrer">` : `<span class="pb">${esc(initialen(p.name))}</span>`;
-function kaderSuchen(q) {
-  clearTimeout(ksTimer); const el = $('#ks-erg'); if (!el) return;
-  q = q.trim(); if (q.length < 3 || (q.includes('@') && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(q))) { el.innerHTML = ''; return; }
-  el.innerHTML = '<p class="hint">sucht …</p>';
-  ksTimer = setTimeout(async () => {
-    const nr = ++ksNr;
-    try {
-      const { personen, schonImKader } = await kaderCall('kaderSuche', { q });
-      if (nr !== ksNr || !$('#ks-erg')) return;
-      personen.forEach(p => { ksTreffer[p.k] = p; });
-      $('#ks-erg').innerHTML = personen.length ? personen.map(p => `<button type="button" class="row ks-tr" data-ks="${esc(p.k)}">${ksBild(p)}<span class="nm"><b>${esc(p.name || 'ohne Namen')}</b><br><span class="hint">${esc(ksTeams(p))}</span></span><span class="btn small">Hinzufügen</span></button>`).join('')
-        : schonImKader ? '<p class="hint">Diese Person ist schon im Kader.</p>' : '<p class="hint">Niemand mit Konto gefunden. Unten neu anlegen – mit E-Mail bekommt die Person eine Einladung.</p>';
-    } catch (e) { if (nr === ksNr && $('#ks-erg')) $('#ks-erg').innerHTML = `<p class="hint">Suche gerade nicht möglich (${esc(e.code || e.message)}).</p>`; }
-  }, 350);
-}
-function dUebernehmen(k) {
-  const p = ksTreffer[k]; if (!p) return;
-  zeige('Zum Kader hinzufügen', `<div class="ks-kopf">${ksBild(p)}<div><b>${esc(p.name || 'ohne Namen')}</b><br><span class="hint">${esc(ksTeams(p))}</span></div></div>
-    <form id="kuf" class="f">
-    ${p.teams.length ? '' : `<label class="w">Name<input name="name" required maxlength="60" value="${esc(p.name)}"></label>`}
-    <label>Trikotnummer<input name="nr" inputmode="numeric" value="${esc(p.nr || '')}"></label>
-    <label>Rolle<select name="rolle">${ROLLEN.map(r => `<option${r === p.rolle ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
-    <label class="w chk"><input type="checkbox" name="trainer"> darf das Team bearbeiten (Trainer-Rechte)</label>
-    <label class="w chk"><input type="checkbox" name="kasse"> verwaltet die Mannschaftskasse (Kassenwart)</label>
-    <div class="w"><button class="btn">Zum Kader hinzufügen</button> <button type="button" class="btn alt" data-act="neu">Zurück</button></div>
-    <input type="hidden" name="k" value="${esc(k)}"></form>
-    <p class="hint">${p.teams.length ? `${esc(p.name.split(' ')[0])} sieht das Team sofort unter „Meine Teams“ und bekommt eine Push-Nachricht und eine Mail. Name, Bild und Position bringt die Person aus ihrem Profil mit.` : 'Die Person sieht das Team sofort unter „Meine Teams“ und bekommt eine Push-Nachricht und eine Mail.'}</p>`);
 }
 
 function dTrainings() {
@@ -1742,7 +1698,6 @@ async function klick(ev, t) {
     if (a === 'zu') return t.matches('.x') ? zuAnimiert() : dlg.close();
     if (a === 'trainings') return dTrainings();
     if (a === 'neu') return dMitglied('');
-    if (t.dataset.ks) return dUebernehmen(t.dataset.ks);
     if (a === 'selbst') return dMitglied('', { name: fb.authObj.currentUser?.displayName || '', email: S.email, trainer: true, rolle: S.istAdmin ? 'Trainer' : 'Spieler' });
     if (a === 'einladen') return dEinladung();
     if (a === 'einl-neu') { await einladungSenden([t.dataset.email]); const mid = S.zug[t.dataset.email]?.mitglied; return dMitglied(mid); }
@@ -1878,7 +1833,7 @@ async function kommentarSpeichern() {
   try { await saveAnt(S.offenId, S.me, { grund: v }); const ok = $('#grund-ok'); if (ok) { ok.textContent = 'gespeichert'; setTimeout(() => { if (ok.textContent === 'gespeichert') ok.textContent = ''; }, 1500); } }
   catch (e) { fehler(e); }
 }
-document.addEventListener('input', ev => { if (ev.target.id === 'ks-q') return kaderSuchen(ev.target.value); if (ev.target.id === 'grund') { clearTimeout(komTimer); komTimer = setTimeout(kommentarSpeichern, 700); } });
+document.addEventListener('input', ev => { if (ev.target.id === 'grund') { clearTimeout(komTimer); komTimer = setTimeout(kommentarSpeichern, 700); } });
 dlg.addEventListener('close', () => { if (komTimer) kommentarSpeichern(); render(); });
 
 document.addEventListener('change', ev => mitRueckmeldung(() => aenderung(ev)));
@@ -1936,12 +1891,6 @@ async function absenden(ev) {
       }
       await b.commit();
       dlg.close(); render();
-    }
-    if (ev.target.id === 'kuf') {
-      const p = ksTreffer[f.k];
-      try { await kaderCall('kaderUebernehmen', { k: f.k, ...(f.name ? { name: f.name.trim() } : {}), nr: f.nr.trim(), rolle: f.rolle, trainer: !!f.trainer, kasse: !!f.kasse }); }
-      catch (e) { return alert(e.code === 'functions/already-exists' ? `${p?.name || 'Die Person'} ist schon im Kader.` : 'Hinzufügen hat nicht geklappt. Bitte später noch einmal versuchen.'); }
-      dlg.close(); render(); return toast(`${f.name?.trim() || p?.name || 'Person'} ist jetzt im Kader ✓`);
     }
     if (ev.target.id === 'zf' && f.dauer && f.art === 'training' && f.tag && f.tag !== 'alle') {
       try { await speichereRegel(f); } catch (e) { console.warn('Regel', e.code); return alert('Speichern hat nicht geklappt. Bitte später noch einmal versuchen.'); }
