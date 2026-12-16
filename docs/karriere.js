@@ -5,8 +5,8 @@ import { saisonName } from './profil.js?v=3';
 
 // Erfahrungspunkte je Sache
 export const XP = { training: 10, spiel: 15, aufgabe: 20, mvp: 30, abzeichen: 25 };
-// Punkte für Level n (Level 1 ab 0): 0, 100, 300, 600, 1000, … (jedes Level 100 mehr als das vorige)
-export const levelAb = n => 50 * n * (n - 1);
+// Punkte für Level n (Level 1 ab 0), exponentiell: jedes Level braucht 20 % mehr als das vorige (100, 120, 144, …), auf 10 gerundet
+export const levelAb = n => Math.round(100 * (1.2 ** (n - 1) - 1) / 0.2 / 10) * 10;
 const TITEL = [[1, 'Rookie'], [4, 'Rotationsspieler'], [8, 'Stammspieler'], [12, 'Leistungsträger'], [16, 'Kapitän'], [20, 'Legende']];
 export const levelTitel = n => TITEL.filter(([ab]) => n >= ab).at(-1)[1];
 export function xpVon(zeilen) {
