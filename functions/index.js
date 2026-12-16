@@ -28,7 +28,7 @@ import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { getMessaging } from 'firebase-admin/messaging';
 import nodemailer from 'nodemailer';
-import { einladeMail, einladeLink, rolleMail, rollePush, kontoMail, kaderPush, kaderMail } from './einladetext.js';
+import { einladeMail, einladeLink, rolleMail, rollePush, kontoMail } from './einladetext.js';
 
 initializeApp();
 const SMTP_PASS = defineSecret('SMTP_PASS');
@@ -218,132 +218,6 @@ export const kontomail = onCall({ ...OPT, maxInstances: 5 }, async req => {
     return { ok: true };
   }
   throw new HttpsError('invalid-argument', 'Unbekannte Art');
-});
-
-// ---------- Vorhandene Konten in den Kader holen ----------
-// kaderSuche       – Trainer eines Teams suchen nach Namen (mind. 3 Buchstaben) Personen aus allen Teams, die schon ein
-//                    WieselPlus-Konto haben und sich angemeldet haben. Antwort ohne E-Mail-Adressen: nur Name, Bild, Teams
-//                    und ein Schlüssel {team}/{mitglied}.
-// kaderUebernehmen – holt eine solche Person in den Kader: Kader-Eintrag, Teamzugang (uebernommen: true) und „Meine Teams“
-//                    in einem Schritt, dazu Name/Position/Geburtstag und Bild aus ihrem Profil. Push an die Person
-//                    und Mail an die Person (bei Trainer-/Kassenrechten schickt rollenmail die Nachricht).
-//                    Mit vollständiger E-Mail-Adresse findet kaderSuche auch Konten, die noch in keinem Team sind (Schlüssel u/{uid}).
-const KADER_OPT = { region: 'europe-west3', maxInstances: 3, memory: '256MiB', timeoutSeconds: 30 };
-const ROLLEN = ['Spieler', 'Trainer', 'Co-Trainer', 'Betreuer'];
-const norm = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-async function trainerVon(req) {
-  const email = (req.auth?.token?.email || '').toLowerCase(), team = String(req.data?.team || '');
-  if (!email || req.auth.token.email_verified !== true) throw new HttpsError('unauthenticated', 'Nicht angemeldet');
-  if (!/^[A-Za-z0-9_-]{1,40}$/.test(team)) throw new HttpsError('invalid-argument', 'Team fehlt');
-  const db = getFirestore();
-  const [a, z] = await Promise.all([db.doc(`admins/${email}`).get(), db.doc(`teams/${team}/zugang/${email}`).get()]);
-  if (!a.exists && z.data()?.rolle !== 'trainer') throw new HttpsError('permission-denied', 'Nur Trainer');
-  return { email, team };
-}
-// Alle Personen mit Teamzugang: email → [{t, mid, name, nr, rolle}]; 2 Minuten zwischengespeichert (Tippen löst mehrere Suchen aus)
-let kaderCache = null, kaderZeit = 0;
-async function allePersonen() {
-  if (kaderCache && Date.now() - kaderZeit < 12e4) return kaderCache;
-  const db = getFirestore();
-  const [teams, zug, namen, beitritte] = await Promise.all(['teams', 'zugang', 'namen', 'beitritte'].map(c => c === 'teams' ? db.collection('teams').get() : db.collectionGroup(c).get()));
-  const tdoc = {}; teams.docs.forEach(d => { tdoc[d.id] = d.data(); });
-  const extra = c => { const o = {}; c.docs.forEach(d => { o[d.ref.parent.parent.id + '/' + d.id] = d.data(); }); return o; };
-  const nm = extra(namen), bt = extra(beitritte), out = new Map();
-  for (const d of zug.docs) {
-    const t = d.ref.parent.parent.id, z = d.data(), email = d.id;
-    if (!z.mitglied || !tdoc[t]) continue;
-    const m = (tdoc[t].mitglieder || []).find(x => x.id === z.mitglied) || bt[`${t}/${z.mitglied}`];
-    if (!m || m.inaktiv) continue;
-    const n = nm[`${t}/${z.mitglied}`];
-    if (!out.has(email)) out.set(email, []);
-    out.get(email).push({ t, mid: z.mitglied, name: n?.name || m.name || '', nr: m.nr ?? '', rolle: m.rolle || 'Spieler', pos: n?.pos || '', geb: n?.geb || '' });
-  }
-  kaderCache = out; kaderZeit = Date.now();
-  return out;
-}
-// angemeldete Konten unter den Adressen (je 100 auf einmal)
-async function mitKonto(emails) {
-  const da = new Set();
-  for (let i = 0; i < emails.length; i += 100) {
-    const r = await getAuth().getUsers(emails.slice(i, i + 100).map(email => ({ email })));
-    r.users.forEach(u => { if (u.metadata.lastSignInTime && u.email) da.add(u.email.toLowerCase()); });
-  }
-  return da;
-}
-async function personVon(l) {
-  const p = l[0], b = await getFirestore().doc(`teams/${p.t}/bilder/${p.mid}`).get().catch(() => null);
-  return { k: `${p.t}/${p.mid}`, name: p.name, nr: p.nr, rolle: p.rolle, bild: b?.data()?.bild || b?.data()?.url || '',
-    teams: await Promise.all(l.map(async x => ({ name: await teamName(x.t), rolle: x.rolle }))) };
-}
-const teamName = async t => (await teamVon(t).catch(() => null))?.name || t;
-export const kaderSuche = onCall(KADER_OPT, async req => {
-  const { team } = await trainerVon(req);
-  const roh = String(req.data?.q || '').trim().toLowerCase();
-  const alle = await allePersonen(), db = getFirestore();
-  const imTeam = new Set((await db.collection(`teams/${team}/zugang`).get()).docs.map(d => d.id));
-  // Vollständige E-Mail-Adresse: genau diese Person, auch wenn sie noch in keinem Team ist (Antwort ohne Adresse)
-  if (roh.includes('@')) {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(roh) || roh.length > 200) return { personen: [] };
-    if (imTeam.has(roh)) return { personen: [], schonImKader: true };
-    let u = null; try { u = await getAuth().getUserByEmail(roh); } catch (e) { if (e.code !== 'auth/user-not-found') throw e; }
-    if (!u?.metadata.lastSignInTime) return { personen: [] };
-    const l = alle.get(roh);
-    if (l) return { personen: [await personVon(l)] };
-    return { personen: [{ k: `u/${u.uid}`, name: u.displayName || '', nr: '', rolle: 'Spieler', bild: '', teams: [] }] };
-  }
-  const w = norm(roh).split(/\s+/).filter(Boolean);
-  if (w.join('').length < 3 || w.length > 5) throw new HttpsError('invalid-argument', 'Mindestens 3 Buchstaben');
-  const treffer = [...alle].filter(([email, l]) => !imTeam.has(email) && l.some(p => w.every(x => norm(p.name).includes(x))));
-  const konto = await mitKonto(treffer.map(([e]) => e));
-  const liste = treffer.filter(([e]) => konto.has(e)).slice(0, 10);
-  const personen = await Promise.all(liste.map(([, l]) => personVon(l)));
-  personen.sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  return { personen };
-});
-export const kaderUebernehmen = onCall({ ...KADER_OPT, secrets: [SMTP_PASS] }, async req => {
-  const { email: von, team } = await trainerVon(req);
-  const [st, mid] = String(req.data?.k || '').split('/');
-  if (!st || !mid || /[^A-Za-z0-9_-]/.test(st + mid)) throw new HttpsError('invalid-argument', 'Person fehlt');
-  const nr = String(req.data?.nr ?? '').trim().slice(0, 3), rolle = ROLLEN.includes(req.data?.rolle) ? req.data.rolle : 'Spieler';
-  const db = getFirestore();
-  let email, name, p = null, bild = null;
-  if (st === 'u') {
-    // per E-Mail-Adresse gefunden, noch in keinem Team: Name gibt der Trainer an (sonst Name aus dem Konto)
-    const u = await getAuth().getUser(mid).catch(() => null);
-    if (!u?.email || !u.metadata.lastSignInTime) throw new HttpsError('failed-precondition', 'Kein Konto');
-    email = u.email.toLowerCase(); name = String(req.data?.name || u.displayName || '').trim().slice(0, 60);
-  } else {
-    const q = await db.collection(`teams/${st}/zugang`).where('mitglied', '==', mid).limit(1).get();
-    if (q.empty) throw new HttpsError('not-found', 'Person nicht gefunden');
-    email = q.docs[0].id;
-    if (!(await kontoVon(email))?.angemeldet) throw new HttpsError('failed-precondition', 'Kein Konto');
-    p = (await allePersonen()).get(email)?.find(x => x.t === st && x.mid === mid);
-    const quelle = await db.doc(`teams/${st}`).get(), m = (quelle.data()?.mitglieder || []).find(x => x.id === mid);
-    name = (p?.name || m?.name || '').slice(0, 60);
-    bild = await db.doc(`teams/${st}/bilder/${mid}`).get();
-  }
-  if (!name) throw new HttpsError('invalid-argument', 'Name fehlt');
-  const neu = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const zRolle = req.data?.trainer === true ? 'trainer' : 'mitglied';
-  await db.runTransaction(async tx => {
-    const tref = db.doc(`teams/${team}`), zref = db.doc(`teams/${team}/zugang/${email}`);
-    const [td, zd] = await Promise.all([tx.get(tref), tx.get(zref)]);
-    if (zd.exists) throw new HttpsError('already-exists', 'Schon im Kader');
-    tx.set(tref, { mitglieder: [...(td.data()?.mitglieder || []), { id: neu, name, nr, rolle }] }, { merge: true });
-    tx.set(zref, { email, rolle: zRolle, mitglied: neu, uebernommen: true, ...(req.data?.kasse === true ? { kasse: true } : {}) });
-    tx.set(db.doc(`users/${email}/teams/${team}`), { rolle: zRolle, mitglied: neu });
-    tx.set(db.doc(`teams/${team}/namen/${neu}`), { name, nr, pos: p?.pos || '', geb: p?.geb || '' });
-    if (bild?.exists) tx.set(db.doc(`teams/${team}/bilder/${neu}`), bild.data());
-  });
-  kaderCache = null;
-  logger.info(`Kader ${team}: ${maske(email)} übernommen von ${maske(von)}`);
-  if (zRolle !== 'trainer' && req.data?.kasse !== true) try {
-    const t = await teamVon(team).catch(() => null), app = t?.slug ? `${BASIS.value()}?team=${encodeURIComponent(t.slug)}` : BASIS.value();
-    const n = await pushAn(email, sprache => kaderPush({ team: t?.name || '', sprache }), app, `wp-kader-${team}`);
-    await senden(email, kaderMail({ team: t?.name || 'WieselPlus', appLink: app }));
-    logger.info(`Kader ${team}: Mail an ${maske(email)}, ${n} Push`);
-  } catch (e) { logger.warn(`Kader-Mail/Push: ${ohneAdressen(e.message)}`); }
-  return { ok: true, mitglied: neu };
 });
 
 // ---------- Push-Benachrichtigungen ----------
