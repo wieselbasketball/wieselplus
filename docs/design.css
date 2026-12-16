@@ -365,7 +365,7 @@ input[type=date], input[type=time] { min-width:0; max-width:100%; box-sizing:bor
 .kteam .kt > .hint:last-child { margin-left:auto; }
 .kteam .kw { margin-top:4px; font-size:14px; }
 @media (max-width:359px) { main table td.mit { overflow-wrap:anywhere; } }
-/* ENTWURF Gamification über Saisons (karriere.js) */
+/* Gamification über Saisons (karriere.js) */
 .lvl { display:flex; gap:12px; align-items:center; background:linear-gradient(135deg,#1a1a1a,#3a0d14); color:#fff; border-radius:14px; padding:12px 14px; margin:4px 0 10px; }
 .lvl-n { width:62px; height:62px; border-radius:50%; background:var(--red,#d20a2e); display:flex; flex-direction:column; align-items:center; justify-content:center; flex:none; box-shadow:0 0 0 3px rgba(255,255,255,.2); }
 .lvl-n span { font-size:10px; text-transform:uppercase; letter-spacing:1px; opacity:.85; }

@@ -50,7 +50,7 @@ export function rechner(c) {
   function werte(mid) {
     const verg = c.termine.filter(e => !e.abgesagt && e.datum < heute && e.datum >= sz && fuer(e, mid));
     const tr = verg.filter(e => e.typ === 'training'), j = e => ja(e, mid);
-    // ENTWURF Serienschutz (wie Streak Freeze bei Duolingo): Absage mit Grund, mind. 24 Std. vor Beginn, bricht die Serie nicht
+    // Serienschutz (wie Streak Freeze bei Duolingo): Absage mit Grund, mind. 24 Std. vor Beginn, bricht die Serie nicht
     // (zählt aber nicht mit). Höchstens SCHUTZ_MAX-mal je Saison. Zeit der Antwort: geaendert (Firestore-Timestamp oder ms).
     let schutzRest = doc.karriere?.an && doc.karriere.serienschutz !== false ? SCHUTZ_MAX : 0; const geschuetzt = new Set();
     for (const e of tr) { const a = c.ant(e.id, mid), g = a?.geaendert, ms = g?.toMillis ? g.toMillis() : typeof g === 'number' ? g : null;

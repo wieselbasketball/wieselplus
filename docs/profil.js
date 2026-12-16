@@ -2,7 +2,7 @@
 // Saison = vom Saisonstart des Teams (Tag/Monat, z. B. 07.07.) bis zum Tag vor demselben Datum im nächsten Jahr.
 // Je Saison: zugesagte Trainings (von stattgefundenen), Spiele, MVP-Titel, erledigte Aufgaben, längste Serie, Abzeichen (nur Spieler).
 // Gezählt wird nur, was vergangen ist; Abzeichen/Werte kommen aus docs/erfolge.js (dieselbe Rechnung wie im Tab Erfolge).
-import { rechner } from './erfolge.js?v=1';
+import { rechner } from './erfolge.js?v=2';
 
 const ds = d => d.toLocaleDateString('sv-SE');
 const pd = s => new Date(s + 'T12:00:00');

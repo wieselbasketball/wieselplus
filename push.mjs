@@ -8,6 +8,8 @@
 //   - Dienste frei: Eintragefrist für Aufgaben (teams/{t}.aufgabenFrist) ist vorbei und es sind noch Plätze frei → an die Trainer
 //   - Abzeichen: einmal am Tag ab 18 Uhr neue Abzeichen, Team-Erfolge und Preise (Rechnung wie in der App: docs/erfolge.js);
 //     schon Gemeldetes steht dauerhaft in intern/abz-{team}. Beim ersten Mal wird nur gemerkt.
+//     Mit Team-Option „Level & Meilensteine“ (teams/{t}.karriere.an) auch neue Meilensteine und Treue-Stufen über alle Teams der Person
+//     (aus teams/{t}/profile/{mid}, nachts von profil.mjs geschrieben); Personen mit namen/{mid}.ohneLevel nicht.
 // Nur an Trainer (zugang rolle trainer), jede Art schaltet jeder Trainer am Gerät ab (push/{id}.kurzAbsage/.voll/.wenige/.antworten):
 //   - Kurzfristige Absage: Absage weniger als teams/{t}.push.kurzStd Std. (1–24, Standard 24) vor Beginn (je Person und Termin einmal, mehrere in einer Nachricht)
 //   - Voll: Extra mit Höchstzahl (max) ist voll (je Termin einmal, nächste 7 Tage)
@@ -23,6 +25,7 @@ import { nachricht, wann, terminName, antwortTexte } from './docs/pushtexte.js';
 import { fristZeit, beginnVon } from './docs/frist.js';
 import { rechner as erfolgsRechner } from './docs/erfolge.js';
 import { aktuellerSaisonStart, wtRegel } from './docs/profil.js';
+import { meilensteine, treue } from './docs/karriere.js';
 
 const SA = process.env.FIREBASE_SERVICE_ACCOUNT;
 const TROCKEN = !!process.env.TROCKEN;
@@ -331,17 +334,29 @@ for (const team of teams) {
       const mitR = [...(doc.mitglieder || []), ...bt.docs.filter(d => !btIds.has(d.id)).map(d => ({ id: d.id, name: d.data().name, rolle: d.data().rolle || 'Spieler' }))].filter(m => !m.inaktiv);
       const r = erfolgsRechner({ doc, termine: tsAbz.sort((a, b) => (a.datum + (a.von || '')).localeCompare(b.datum + (b.von || ''))), ant: antVon, tv, aufg, mitglieder: mitR, heute, jetzt: jetzt.getTime(), saisonStart: saison });
       const erreicht = Object.fromEntries(mitR.map(m => [m.id, r.erreicht(m.id)]));
+      if (doc.karriere?.an) {
+        const [prof, nm] = await Promise.all([db.collection(`teams/${tid}/profile`).get(), db.collection(`teams/${tid}/namen`).get()]);
+        const ohne = new Set(nm.docs.filter(d => d.data().ohneLevel).map(d => d.id));
+        prof.forEach(d => { if (!erreicht[d.id] || ohne.has(d.id)) return;
+          const z = (d.data().teams || []).flatMap(t => t.saisons || []);
+          erreicht[d.id].push(...meilensteine(z).erreicht.map(x => ({ k: `ms:${x.k}${x.s}`, t: `${x.icon} ${x.text}`, tEn: x.icon, art: 'meilenstein', zahl: x.zahl })),
+            ...treue(z).stufen.filter(t => t.ok).map(t => ({ k: 'tr:' + t.n, t: `${t.icon} ${t.name}`, art: 'treue', n: t.n }))); });
+      }
       // Gemeldetes vor dem Senden festhalten (Transaktion), damit nichts doppelt kommt
-      const neuAbz = TROCKEN ? Object.fromEntries(Object.entries(erreicht).map(([mid, l]) => [mid, l.filter(x => !(abzAlt.data()?.k?.[mid] || []).includes(x.k))]))
+      // Meilensteine gerade eingeschaltet (noch keiner gemerkt): Altes nur merken, nicht alles auf einmal melden
+      const neuVon = (l, alt = []) => { const kmErst = !alt.some(k => /^(ms|tr):/.test(k)); return l.filter(x => !alt.includes(x.k) && !(kmErst && /^(ms|tr):/.test(x.k))); };
+      const neuAbz = TROCKEN ? Object.fromEntries(Object.entries(erreicht).map(([mid, l]) => [mid, neuVon(l, abzAlt.data()?.k?.[mid])]))
         : await db.runTransaction(async tx => {
           const f = await tx.get(abzRef), alt = f.data()?.k || {}, k = { ...alt }, out = {};
-          for (const [mid, l] of Object.entries(erreicht)) { out[mid] = f.exists ? l.filter(x => !(alt[mid] || []).includes(x.k)) : []; k[mid] = [...new Set([...(alt[mid] || []), ...l.map(x => x.k)])]; }
+          for (const [mid, l] of Object.entries(erreicht)) { out[mid] = f.exists ? neuVon(l, alt[mid]) : []; k[mid] = [...new Set([...(alt[mid] || []), ...l.map(x => x.k)])]; }
           tx.set(abzRef, { k, tag: heute, stand: FieldValue.serverTimestamp() });
           return out;
         });
-      const ART_T = { de: { abzeichen: 'Neues Abzeichen', team: 'Team-Erfolg', preisBekommen: 'Preis bekommen', preisErreicht: 'Preis erreicht' }, en: { abzeichen: 'New badge', team: 'Team achievement', preisBekommen: 'Prize received', preisErreicht: 'Prize reached' } };
+      const ART_T = { de: { abzeichen: 'Neues Abzeichen', team: 'Team-Erfolg', preisBekommen: 'Preis bekommen', preisErreicht: 'Preis erreicht', meilenstein: 'Meilenstein', treue: 'Treue' }, en: { abzeichen: 'New badge', team: 'Team achievement', preisBekommen: 'Prize received', preisErreicht: 'Prize reached', meilenstein: 'Milestone', treue: 'Loyalty' } };
+      const zeile = (x, lang) => x.art === 'meilenstein' ? (lang === 'de' ? `Meilenstein: ${x.t} (${x.zahl})` : `Milestone: ${x.tEn} ${x.zahl.replace(/^(\d+)\. (.+)$/, (m, n, w) => `${n}. ${{ Training: 'practice', Spiel: 'game', Dienst: 'duty', 'MVP-Titel': 'MVP title' }[w] || w}`)}`)
+        : x.art === 'treue' ? (lang === 'de' ? `Treue: ${x.t} (${x.n} Saisons dabei)` : `Loyalty: ${x.n} seasons in the club`) : `${ART_T[lang][x.art]}: ${x.t}`;
       for (const [mid, l] of Object.entries(neuAbz)) if (l.length) {
-        const txt = lang => l.map(x => `${ART_T[lang][x.art]}: ${x.t}`).join(' · ');
+        const txt = lang => l.map(x => zeile(x, lang)).join(' · ');
         neu.push({ key: `b:${mid}:${heute}`, art: 'abzeichen', mid, e: null, url: `${BASIS}?team=${encodeURIComponent(team.slug)}#erfolge`, tag: 'abz-' + tid, ohneLog: true, still: false,
           v: { team: team.name, erfolg: { de: txt('de'), en: txt('en') } } });
       }

@@ -12,13 +12,13 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=49';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=50';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
-import { rechner as erfolgsRechnen, istTeamAbz, SCHUTZ_MAX } from './erfolge.js?v=1';
+import { rechner as erfolgsRechnen, istTeamAbz, SCHUTZ_MAX } from './erfolge.js?v=2';
 import { level, meilensteine, treue, sammlung, teamRekorde, hallenLegende } from './karriere.js?v=2';
-import { saisonName, saisonsVon, saisonZeilen, mitAltTerminen, erstesDatum, aktuellerSaisonStart, saisonAltNeu, aufgabenJeArt, wtRegel } from './profil.js?v=3';
+import { saisonName, saisonsVon, saisonZeilen, mitAltTerminen, erstesDatum, aktuellerSaisonStart, saisonAltNeu, aufgabenJeArt, wtRegel } from './profil.js?v=4';
 starteSprache();
 
 // Nachbar-Apps auf eigenen Subdomains von wieselplus.de (Repos wiesel-spielplan und sr-quittung)
@@ -294,7 +294,7 @@ async function mvpWaehlen(id, mid) {
   const v = S.tv[id] || {}; S.tv = { ...S.tv, [id]: { z: { ...(v.z || {}), [mid]: (v.z?.[mid] || 0) + 1 }, w: [...(v.w || []), S.me] } };
   render(); dTermin(id);
 }
-// ENTWURF: Gamification über Saisons ist eine Team-Option (teams/{t}.karriere {an, serienschutz}), Standard aus
+// Gamification über Saisons ist eine Team-Option (teams/{t}.karriere {an, serienschutz}), Standard aus
 const karriereAn = () => !!S.doc?.karriere?.an;
 function dKarriereOptionen() {
   const k = S.doc.karriere || {};
@@ -950,7 +950,7 @@ function abzMeldenBald() {
 function abzMelden() {
   if (!S.me || dlg.open || document.visibilityState !== 'visible') return;
   const key = `wp-abz-${TEAM}-${S.me}`, ART = { abzeichen: 'Abzeichen', team: 'Team-Erfolg', preisBekommen: 'Preis bekommen', preisErreicht: 'Preis erreicht' };
-  // ENTWURF: Meilensteine und Treue (nur mit Team-Option; hier aus dem geöffneten Team; Push vom Server über alle Teams)
+  // Meilensteine und Treue (nur mit Team-Option; hier aus dem geöffneten Team; Push vom Server über alle Teams)
   const kz = karriereAn() && !alleMitglieder().find(m => m.id === S.me)?.ohneLevel ? profilZeilen(S, S.me, aktive()) : [], ms = meilensteine(kz).erreicht.map(x => ({ k: `ms:${x.k}${x.s}`, t: `${x.icon} ${x.text}`, art: `Meilenstein · ${x.zahl}` })),
     tu = treue(kz).stufen.filter(t => t.ok).map(t => ({ k: 'tr:' + t.n, t: `${t.icon} ${t.name}`, art: `Treue · ${t.n} Saisons dabei` }));
   const jetzt = [...ms, ...tu, ...erfolgsRechner().erreicht(S.me).map(x => ({ ...x, art: ART[x.art] }))];
@@ -964,7 +964,7 @@ function abzMelden() {
   zeige(neu.length === 1 ? 'Glückwunsch! 🎉' : `Glückwunsch! ${neu.length} neue Erfolge 🎉`, `<div class="neu-abz">${neu.map(x => `<div class="row"><span class="nm"><b>${esc(x.t)}</b><br><span class="hint">${x.art}${x.art === 'Preis erreicht' ? ' – der Trainer vergibt ihn' : ''}</span></span></div>`).join('')}</div>
     <div class="row" style="margin-top:12px"><a class="btn" href="#erfolge" data-act="zu">Zu meinen Erfolgen</a></div>`);
 }
-// ENTWURF: Konfetti bei Meilensteinen (wie die Meilenstein-Animation bei Duolingo); reines CSS, verschwindet nach 3 s
+// Konfetti bei Meilensteinen (wie die Meilenstein-Animation bei Duolingo); reines CSS, verschwindet nach 3 s
 function konfetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const f = ['#d20a2e', '#fbbf24', '#16a34a', '#2563eb', '#ea580c'], box = document.createElement('div'); box.className = 'konfetti';
@@ -2399,7 +2399,7 @@ function saisonHtml(teams, wer, aufgAlle = true, ohneLevel = false) {
   }
   return h;
 }
-// ENTWURF Gamification über Saisons (docs/karriere.js): Level oben, darunter Meilensteine, Treue und Sammlung
+// Gamification über Saisons (docs/karriere.js): Level oben, darunter Meilensteine, Treue und Sammlung
 const tsd = n => n.toLocaleString('de-DE');
 function karriereHtml(alle) {
   const l = level(alle), pct = l.sperre ? 100 : Math.round(100 * (l.xp - l.ab) / (l.naechst - l.ab));
@@ -2421,7 +2421,7 @@ const abzAlleHtml = alle => { const m = new Map(); for (const z of alle) for (co
 // Team-Rekorde aller Zeiten (Tab Verein): alle Spieler dieses Teams, alle Saisons (nur dieses Team)
 const hlCache = { k: '', v: null };
 function legende() {
-  const k = `${heute}|${S.geladen.size}|${Object.keys(S.tant || {}).length}`;
+  const k = `${heute}|${S.geladen.size}|${Object.keys(S.tant || {}).length}|${aktive().filter(m => m.ohneLevel).map(m => m.id).join()}`;
   if (hlCache.k !== k) { const sp = aktive().filter(m => m.rolle === 'Spieler' && !m.ohneLevel); hlCache.v = hallenLegende(alleTermine().filter(e => e.typ === 'training' && !e.abgesagt), sp, (ev, mid) => ant(ev, mid)?.status === 'y', heute); hlCache.k = k; }
   return hlCache.v;
 }

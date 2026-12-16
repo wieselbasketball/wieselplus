@@ -121,6 +121,8 @@ await T('Fremder entwertet Trainer-Link nicht', updateDoc(doc(fremd, 'teams/1/ei
 await T('Mitglied ändert eigenen Namen', setDoc(doc(max, 'teams/1/namen/a'), { name: 'Maxi', nr: '7' }), true);
 await T('Mitglied ändert fremden Namen nicht', setDoc(doc(max, 'teams/1/namen/b'), { name: 'Doof', nr: '' }), false);
 await T('Name mit Zusatzfeld abgelehnt', setDoc(doc(max, 'teams/1/namen/a'), { name: 'Maxi', nr: '7', rolle: 'Trainer' }), false);
+await T('Level ausblenden (ohneLevel) erlaubt', setDoc(doc(max, 'teams/1/namen/a'), { name: 'Maxi', nr: '7', ohneLevel: true }), true);
+await T('ohneLevel nur ja/nein', setDoc(doc(max, 'teams/1/namen/a'), { name: 'Maxi', nr: '7', ohneLevel: 'ja' }), false);
 await T('Leerer Name abgelehnt', setDoc(doc(max, 'teams/1/namen/a'), { name: '', nr: '' }), false);
 await T('Fremder liest Namen nicht', getDocs(collection(fremd, 'teams/1/namen')), false);
 // --- Admin-Verwaltung ---
