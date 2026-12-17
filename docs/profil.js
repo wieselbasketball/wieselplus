@@ -2,7 +2,8 @@
 // Saison = vom Saisonstart des Teams (Tag/Monat, z. B. 07.07.) bis zum Tag vor demselben Datum im nächsten Jahr.
 // Je Saison: zugesagte Trainings (von stattgefundenen), Spiele, MVP-Titel, erledigte Aufgaben, längste Serie, Abzeichen (nur Spieler).
 // Gezählt wird nur, was vergangen ist; Abzeichen/Werte kommen aus docs/erfolge.js (dieselbe Rechnung wie im Tab Erfolge).
-import { rechner } from './erfolge.js?v=2';
+import { rechner, altVon, altGedeckt } from './erfolge.js?v=3';
+export { altVon, altFrueh } from './erfolge.js?v=3';
 
 const ds = d => d.toLocaleDateString('sv-SE');
 const pd = s => new Date(s + 'T12:00:00');
@@ -68,11 +69,12 @@ export function saisonZeilen(c) {
     const r = rechner({ doc: c.doc, termine: c.termine.filter(e => e.datum < s.bis), ant: c.ant, tv: c.tv,
       aufg: Object.fromEntries(Object.entries(c.aufg || {}).filter(([, a]) => a.datum ? a.datum < s.bis : laeuft)), mitglieder, heute: bis,
       jetzt: laeuft ? c.jetzt : pd(s.bis).getTime(), saisonStart: s.ab });
-    const w = r.werte(c.mid), soll = c.termine.filter(e => e.typ === 'training' && !e.abgesagt && e.datum >= s.ab && e.datum >= (c.seit || '') && e.datum < bis && fuer(e, c.mid)).length;
+    // übernommene Werte (altwerte) getrennt halten: angezeigt werden sie mitgezählt, Level, Meilensteine, Treue und Rekorde nehmen nur trainings/spiele (David)
+    const w = r.werte(c.mid), al = w.alt, soll = c.termine.filter(e => e.typ === 'training' && !e.abgesagt && e.datum >= s.ab && e.datum >= (c.seit || '') && e.datum >= (m?.seit || '') && e.datum < bis && fuer(e, c.mid) && !altGedeckt(al, e)).length;
     const abz = spieler ? r.erfolge(c.mid).abz.filter(a => a.ok && (laeuft || a.art !== 'bereit')).map(a => ({ icon: a.icon, name: a.name })) : [];
-    return { ab: s.ab, bis: s.bis, laeuft, trainings: w.trainings, trSoll: soll, spiele: w.spiele, mvp: w.mvp + w.mvpTraining, aufgaben: w.aufgaben, serie: w.serie, abz,
+    return { ab: s.ab, bis: s.bis, laeuft, trainings: w.trainings - al.t, trSoll: soll, spiele: w.spiele - al.s, altT: al.t, altTn: al.tn, altS: al.s, altSn: al.sn, mvp: w.mvp + w.mvpTraining, aufgaben: w.aufgaben, serie: w.serie, abz,
       aufgabenArt: aufgabenJeArt(Object.values(c.aufg || {}).filter(a => a.mid === c.mid && a.erledigt && (a.datum ? a.datum >= s.ab && a.datum < s.bis : laeuft))) };
-  }).filter(x => x.laeuft || x.trainings || x.spiele || x.mvp || x.aufgaben);
+  }).filter(x => x.laeuft || x.trainings || x.spiele || x.mvp || x.aufgaben || x.altTn || x.altSn);
 }
 // Trainings und Spiele eines Teams wie in der App (team.js: spielTermine/trainingTermine), für den Server
 export function profilTermine(offiziell, doc, spiele, ab, bis) {

@@ -172,6 +172,15 @@ const W = {
   "Bitte höchstens 150 Personen auf einmal.": "At most 150 people at once, please.",
   "Mitglieder importiert": "Members imported",
   "Zurück zu Import & Export": "Back to Import & Export",
+  "Alte Anwesenheit übernehmen": "Import past attendance", "einmalig beim Umzug: Trainings und Spiele „da / von“ je Person": "one-off when switching apps: practices and games “attended / of” per person",
+  "Einmalig für den Umzug, z. B. aus SpielerPlus: wie oft jede Person bis zum Start mit WieselPlus da war. Die Zahlen zählen im Profil (Trainings, Quote, Spiele), in der Statistik „ganze Saison“ und bei Abzeichen nach Anzahl – nicht für Level, Meilensteine, Treue und Rekorde.": "One-off when switching, e.g. from SpielerPlus: how often each person attended before you started with WieselPlus. The numbers count in profiles (practices, rate, games), in “whole season” statistics and for count-based badges – not for level, milestones, loyalty and records.",
+  "Stand bis": "Covers up to", "Trainings gesamt": "Practices total", "Spiele gesamt": "Games total",
+  "„Stand bis“ = letzter Tag, den die Zahlen abdecken (vorgeschlagen: Tag vor der ersten Antwort in WieselPlus). Spiele und Trainings bis dahin zählen nur über diese Zahlen. Die Gesamtzahlen gelten für alle, pro Person änderbar (z. B. wer später dazukam).": "“Covers up to” = last day the numbers cover (suggested: the day before the first reply in WieselPlus). Games and practices up to then only count through these numbers. The totals apply to everyone and can be changed per person (e.g. someone who joined later).",
+  "Leeres Feld = nichts übernehmen. Alle Felder leeren und speichern löscht die Werte dieser Saison.": "Empty field = nothing imported. Clearing all fields and saving deletes this season’s values.",
+  "… oder Liste einfügen": "… or paste a list", "In die Tabelle übernehmen": "Fill in the table", "Alte Anwesenheit gespeichert": "Past attendance saved",
+  "Sie zählen ab jetzt im Profil, in der Statistik „ganze Saison“ und bei Abzeichen nach Anzahl.": "From now on they count in profiles, in “whole season” statistics and for count-based badges.", "Nochmal ändern": "Change again", "… oder aus Excel/CSV übernehmen": "… or import from Excel/CSV", "Vorlage (Excel) herunterladen": "Download template (Excel)",
+  "… oder Liste einfügen (z. B. aus Excel kopiert, oder „Jonas Becker 25/32 8/12“)": "… or paste a list (e.g. copied from Excel, or “Jonas Becker 25/32 8/12”)", "im Team seit": "in team since",
+  "„Im Team seit“: Termine vor diesem Tag zählen für die Person nicht (Quote, Statistik, Trend, Abzeichen). Leer = von Anfang an dabei. Wer neu in den Kader kommt, bekommt automatisch den Tag des Eintrags.": "“In team since”: events before this day don’t count for the person (rate, statistics, trend, badges). Empty = there from the start. Anyone newly added to the squad automatically gets the day they were added.",
   "Wiederholung nicht übernehmbar, nur erster Termin": "Repeat rule not supported, first date only",
   "Ausgewählte als Extras anlegen": "Create selected as extras",
   "Kein Termin ausgewählt.": "No event selected.",
@@ -408,6 +417,15 @@ Object.assign(W, {
   'Mein Level und meine Meilensteine ausblenden (für mich und für andere)': 'Hide my level and milestones (for me and for others)',
 });
 const MUSTER = [
+  // Alte Anwesenheit (Import & Export)
+  [/^(\d{4}(?:\/\d{2})?) \(ab (.+?)\)( · läuft)?$/, (m, a, d, l) => `${a} (from ${datumEN(d)})${l ? ' · current' : ''}`],
+  [/^Für (\d+) Personen gespeichert \(Saison (.+), Stand (.+)\)\.$/, (m, n, a, d) => `Saved for ${n} people (season ${a}, covers up to ${datumEN(d)}).`],
+  [/^Die übernommenen Werte der Saison (.+) sind gelöscht\.$/, 'The imported values of season $1 have been deleted.'],
+  [/^Spalten: Name, Trainings da, Trainings von, Spiele da, Spiele von, Im Team seit\. (.+)$/, 'Columns: Name, Trainings da (practices attended), Trainings von (practices total), Spiele da (games attended), Spiele von (games total), Im Team seit (in team since). Easiest: download the template (everyone in the squad is already listed), fill it in and select it here again.'],
+  [/^(\d+) Personen übernommen\.(?: Nicht erkannt: (.+))?$/, (m, n, x) => `${n} people filled in.${x ? ` Not recognised: ${x}` : ''}`],
+  [/^Enthält übernommene Anwesenheit bis (.+) \(Verwalten → Import & Export\)\.$/, (m, d) => `Includes imported attendance up to ${datumEN(d)} (Manage → Import & Export).`],
+  [/^„Stand bis“ muss zwischen (.+) und (.+) liegen\.$/, (m, a, b) => `“Covers up to” must be between ${datumEN(a)} and ${datumEN(b)}.`],
+  [/^Bitte prüfen \(ganze Zahlen, „da“ höchstens „von“\): (.+)$/, 'Please check (whole numbers, “attended” at most “of”): $1'],
   // Level & Meilensteine
   [/^(\d+)\. (Training|Spiel|Dienst|MVP-Titel|Abzeichen)$/, (m, n, w) => `${n}${n.endsWith('1') && n !== '11' ? 'st' : n.endsWith('2') && n !== '12' ? 'nd' : n.endsWith('3') && n !== '13' ? 'rd' : 'th'} ${{ Training: 'practice', Spiel: 'game', Dienst: 'duty', 'MVP-Titel': 'MVP title', Abzeichen: 'badge' }[w]}`],
   [/^· (\d+)\. (Training|Spiel|Dienst|MVP-Titel|Abzeichen)$/, (m, n, w) => '· ' + tr(`${n}. ${w}`)],

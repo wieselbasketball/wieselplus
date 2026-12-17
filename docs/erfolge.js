@@ -18,8 +18,23 @@ export const SCHUTZ_MAX = 2;
 export const istTeamAbz = a => ['teamQuote', 'siege', 'teamManuell'].includes(a.art);
 export const istCoach = m => m.rolle === 'Trainer' || m.rolle === 'Co-Trainer';
 const ds = d => d.toLocaleDateString('sv-SE');
-const fuer = (e, mid) => !e.personen || e.alle !== false || e.personen.includes(mid);
+const fuerAlle = (e, mid) => !e.personen || e.alle !== false || e.personen.includes(mid);
 const spaeter = (a, b) => a > b ? a : b;
+// Übernommene Anwesenheit (einmalig beim Umzug, z. B. aus SpielerPlus): teams/{t}.altwerte {'JJJJ-MM-TT' (Stand bis): {mid: {t, tn, s, sn}}}
+// t/tn = Trainings da/von, s/sn = Spiele da/von. Summe aller Einträge mit ab <= Stand < bis; bis = spätester Stand ('' = keiner).
+export function altVon(doc, mid, ab, bis) {
+  const r = { t: 0, tn: 0, s: 0, sn: 0, bis: '' };
+  for (const [k, p] of Object.entries(doc?.altwerte || {})) {
+    const x = p?.[mid]; if (!x || k < ab || (bis && k >= bis)) continue;
+    for (const f of ['t', 'tn', 's', 'sn']) r[f] += Math.max(0, Number(x[f]) || 0);
+    if (k > r.bis) r.bis = k;
+  }
+  return r;
+}
+// frühester Stand mit übernommenen Werten einer Person ('' = keiner)
+export const altFrueh = (doc, mid) => Object.entries(doc?.altwerte || {}).filter(([, p]) => p?.[mid]).map(([k]) => k).sort()[0] || '';
+// Trainings/Spiele bis einschließlich Stand stecken in den übernommenen Werten und zählen nicht noch einmal
+export const altGedeckt = (al, e) => !!al.bis && e.datum <= al.bis && (e.typ === 'training' || e.typ === 'spiel');
 // MVP: Abstimmung ab Ende des Termins 24 Std.; Gewinner = meiste Stimmen (bei Gleichstand alle)
 export function mvpFenster(e) {
   const beginn = new Date(`${e.datum}T${e.von || '18:00'}:00`);
@@ -31,6 +46,8 @@ export function mvpFenster(e) {
 //       aufg {id: aufgabe}, mitglieder (aktive, mit rolle), heute 'JJJJ-MM-TT', jetzt (ms), saisonStart 'JJJJ-MM-TT' }
 export function rechner(c) {
   const heute = c.heute, sz = c.saisonStart, doc = c.doc || {};
+  // „Im Team seit“ (mitglieder[].seit): Termine davor zählen für die Person nicht
+  const seitM = new Map(c.mitglieder.map(m => [m.id, m.seit || ''])), fuer = (e, mid) => fuerAlle(e, mid) && !(e.datum < (seitM.get(mid) || ''));
   const plusTage = n => ds(new Date(c.jetzt + n * 864e5));
   const ja = (e, mid) => c.ant(e.id, mid)?.status === 'y';
   const manuell = (aid, wer) => (doc.abzManuell || {})[`${aid}__${wer}`] || 0;
@@ -58,8 +75,11 @@ export function rechner(c) {
     let serieJetzt = 0; for (let i = tr.length - 1; i >= 0 && (j(tr[i]) || geschuetzt.has(tr[i].id)); i--) if (j(tr[i])) serieJetzt++;
     let serie = 0, cur = 0; for (const e of tr) { if (geschuetzt.has(e.id)) continue; cur = j(e) ? cur + 1 : 0; serie = Math.max(serie, cur); }
     const tr4 = tr.filter(e => e.datum >= plusTage(-28));
+    // übernommene Werte zählen bei Abzeichen nach Anzahl mit (trainings, spiele), nicht bei Serien, Quote und Preisen
+    const al = altVon(doc, mid, sz, heute), nach = e => !altGedeckt(al, e);
     const trJa = tr.filter(j).length, coaches = coachTrainings().filter(x => x.id !== mid), geschlagen = trJa ? coaches.filter(x => x.n < trJa).length : 0;
-    return { serieJetzt, serie, schutz: (doc.karriere?.an && doc.karriere.serienschutz !== false ? SCHUTZ_MAX : 0) - schutzRest, trainings: trJa, trainer: geschlagen, trainerAlle: geschlagen, coaches: coaches.length, spiele: verg.filter(e => e.typ === 'spiel' && j(e)).length, termine: verg.filter(j).length,
+    return { serieJetzt, serie, schutz: (doc.karriere?.an && doc.karriere.serienschutz !== false ? SCHUTZ_MAX : 0) - schutzRest, trJa, trainer: geschlagen, trainerAlle: geschlagen, coaches: coaches.length,
+      trainings: tr.filter(e => nach(e) && j(e)).length + al.t, spiele: verg.filter(e => e.typ === 'spiel' && nach(e) && j(e)).length + al.s, alt: al, termine: verg.filter(j).length,
       quote: tr4.length ? Math.round(100 * tr4.filter(j).length / tr4.length) : 0, mvp: mvpZahl(mid, 'spiel', sz), mvpTraining: mvpZahl(mid, 'training', sz),
       aufgaben: Object.values(c.aufg).filter(a => a.mid === mid && a.erledigt && (!a.datum || a.datum >= sz)).length,
       bereitBis: tage => { const b = c.termine.filter(e => !e.abgesagt && e.datum >= heute && e.datum <= plusTage(tage) && fuer(e, mid)); return b.length > 0 && b.every(e => c.ant(e.id, mid)?.status); } };
@@ -73,7 +93,7 @@ export function rechner(c) {
       if (a.art === 'trainerAlle') return { ...a, wert: Math.max(1, w.coaches), ok: w.coaches > 0 && ist >= w.coaches, ist };
       return { ...a, ok: a.art === 'bereit' ? w.bereitBis(a.wert) : ist >= a.wert, ist };
     });
-    return erfolgeC[mid] = { schutz: w.schutz, serie: w.serieJetzt, best: w.serie, trJa: w.trainings, mvp: w.mvp, mvpTraining: w.mvpTraining, abz };
+    return erfolgeC[mid] = { schutz: w.schutz, serie: w.serieJetzt, best: w.serie, trJa: w.trJa, mvp: w.mvp, mvpTraining: w.mvpTraining, abz };
   }
   function teamWerte() {
     const sp = c.mitglieder.filter(m => m.rolle === 'Spieler').map(m => m.id);
