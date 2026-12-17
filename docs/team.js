@@ -17,7 +17,7 @@ import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
 import { rechner as erfolgsRechnen, istTeamAbz, SCHUTZ_MAX } from './erfolge.js?v=2';
-import { level, meilensteine, treue, sammlung, teamRekorde, hallenLegende } from './karriere.js?v=2';
+import { level, meilensteine, treue, sammlung, teamRekorde, hallenLegende } from './karriere.js?v=3';
 import { saisonName, saisonsVon, saisonZeilen, mitAltTerminen, erstesDatum, aktuellerSaisonStart, saisonAltNeu, aufgabenJeArt, wtRegel } from './profil.js?v=4';
 starteSprache();
 
@@ -955,11 +955,11 @@ function abzMelden() {
     tu = treue(kz).stufen.filter(t => t.ok).map(t => ({ k: 'tr:' + t.n, t: `${t.icon} ${t.name}`, art: `Treue · ${t.n} Saisons dabei` }));
   const jetzt = [...ms, ...tu, ...erfolgsRechner().erreicht(S.me).map(x => ({ ...x, art: ART[x.art] }))];
   let alt = null; try { alt = JSON.parse(localStorage.getItem(key) || 'null'); } catch { /* neu anfangen */ }
-  // Meilensteine/Treue gerade erst eingeschaltet (Merker km:an fehlt): Altes nur merken, nicht alles auf einmal melden
+  // Meilensteine/Treue gerade erst eingeschaltet (Merker km:an2 fehlt): Altes nur merken, nicht alles auf einmal melden
   // (Merker statt „noch kein ms:-Schlüssel“, sonst würde auch der allererste echte Meilenstein still gemerkt)
-  const kmErst = alt && !alt.includes('km:an');
+  const kmErst = alt && !alt.includes('km:an2');
   const neu = alt ? jetzt.filter(x => !alt.includes(x.k) && !(kmErst && /^(ms|tr):/.test(x.k))) : [];
-  localStorage.setItem(key, JSON.stringify([...new Set([...(alt || []), ...jetzt.map(x => x.k), ...(kz.length ? ['km:an'] : [])])]));
+  localStorage.setItem(key, JSON.stringify([...new Set([...(alt || []), ...jetzt.map(x => x.k), ...(kz.length ? ['km:an2'] : [])])]));
   if (!neu.length) return;
   if (neu.some(x => /^(Meilenstein|Treue)/.test(x.art))) konfetti();
   zeige(neu.length === 1 ? 'Glückwunsch! 🎉' : `Glückwunsch! ${neu.length} neue Erfolge 🎉`, `<div class="neu-abz">${neu.map(x => `<div class="row"><span class="nm"><b>${esc(x.t)}</b><br><span class="hint">${x.art}${x.art === 'Preis erreicht' ? ' – der Trainer vergibt ihn' : ''}</span></span></div>`).join('')}</div>
@@ -2481,7 +2481,7 @@ async function dPerson(mid) {
   const m = alleMitglieder().find(x => x.id === mid); if (!m) return;
   let kopf = `<div class="wer">${pb(mid, m.name, 'gross')}<div><b>${esc(m.name)}</b>${m.nr ? ` <span class="hint">#${esc(m.nr)}</span>` : ''}<br><span class="hint">${[esc(m.rolle || 'Spieler'), m.pos ? POSITIONEN[m.pos] || esc(m.pos) : '', m.geb ? '🎂 ' + gebText(m.geb) : '', m.inaktiv ? 'inaktiv' : ''].filter(Boolean).join(' · ')}</span></div></div>
     ${S.admin || mid === S.me ? `<div class="row" style="margin:8px 0">${mid === S.me ? '<button class="btn alt small" data-act="profil">Mein Profil bearbeiten</button>' : ''}${S.admin ? `<button class="btn alt small" data-dm="${esc(mid)}">Im Kader bearbeiten</button>` : ''}</div>` : ''}`;
-  if (karriereAn() && (m.rolle || 'Spieler') === 'Spieler' && !m.inaktiv) { const e = erfolge(mid), ok = e.abz.filter(a => a.ok), ich = mid === S.me; kopf += `<h3 class="sub">Erfolge diese Saison</h3><${ich ? 'a href="#erfolge" data-act="zu-erfolge"' : 'div'} class="profErf">${ok.length ? `<span class="abzmini">${ok.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</span>` : '<span>noch keine Abzeichen</span>'}<span class="hint">${ok.length} von ${e.abz.length}${e.serie ? ` · 🔥 ${e.serie} in Folge` : ''}${ich ? ' ›' : ''}</span></${ich ? 'a' : 'div'}>`; }
+  if (karriereAn() && (m.rolle || 'Spieler') === 'Spieler' && !m.inaktiv) { const e = erfolge(mid), ok = e.abz.filter(a => a.ok), ich = mid === S.me; kopf += `<h3 class="sub">Abzeichen diese Saison</h3><${ich ? 'a href="#erfolge" data-act="zu-erfolge"' : 'div'} class="profErf">${ok.length ? `<span class="abzmini">${ok.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</span>` : '<span>noch keine Abzeichen</span>'}<span class="hint">${ok.length} von ${e.abz.length}${e.serie ? ` · 🔥 ${e.serie} in Folge` : ''}${ich ? ' ›' : ''}</span></${ich ? 'a' : 'div'}>`; }
   if (mid === S.me) return dKarriere('Profil', kopf);
   const hier = { id: TEAM, name: S.team.name, rolle: m.rolle || 'Spieler', saisons: profilZeilen(S, mid, aktive().some(x => x.id === mid) ? aktive() : [...aktive(), m]) };
   const lauf = ++profilLauf;

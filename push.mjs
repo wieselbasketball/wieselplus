@@ -339,13 +339,13 @@ for (const team of teams) {
         const ohne = new Set(nm.docs.filter(d => d.data().ohneLevel).map(d => d.id));
         prof.forEach(d => { if (!erreicht[d.id] || ohne.has(d.id)) return;
           const z = (d.data().teams || []).flatMap(t => t.saisons || []);
-          erreicht[d.id].push({ k: 'km:an', art: 'marker' }, ...meilensteine(z).erreicht.map(x => ({ k: `ms:${x.k}${x.s}`, t: `${x.icon} ${x.text}`, tEn: x.icon, art: 'meilenstein', zahl: x.zahl })),
+          erreicht[d.id].push({ k: 'km:an2', art: 'marker' }, ...meilensteine(z).erreicht.map(x => ({ k: `ms:${x.k}${x.s}`, t: `${x.icon} ${x.text}`, tEn: x.icon, art: 'meilenstein', zahl: x.zahl })),
             ...treue(z).stufen.filter(t => t.ok).map(t => ({ k: 'tr:' + t.n, t: `${t.icon} ${t.name}`, art: 'treue', n: t.n }))); });
       }
       // Gemeldetes vor dem Senden festhalten (Transaktion), damit nichts doppelt kommt
       // Meilensteine gerade eingeschaltet (noch keiner gemerkt): Altes nur merken, nicht alles auf einmal melden
-      // Merker km:an steht im Protokoll, sobald einmal mit der Option gerechnet wurde (sonst würde der allererste echte Meilenstein still gemerkt)
-      const neuVon = (l, alt = []) => { const kmErst = !alt.includes('km:an'); return l.filter(x => x.art !== 'marker' && !alt.includes(x.k) && !(kmErst && /^(ms|tr):/.test(x.k))); };
+      // Merker km:an2 steht im Protokoll, sobald einmal mit der Option gerechnet wurde (sonst würde der allererste echte Meilenstein still gemerkt)
+      const neuVon = (l, alt = []) => { const kmErst = !alt.includes('km:an2'); return l.filter(x => x.art !== 'marker' && !alt.includes(x.k) && !(kmErst && /^(ms|tr):/.test(x.k))); };
       const neuAbz = TROCKEN ? Object.fromEntries(Object.entries(erreicht).map(([mid, l]) => [mid, neuVon(l, abzAlt.data()?.k?.[mid])]))
         : await db.runTransaction(async tx => {
           const f = await tx.get(abzRef), alt = f.data()?.k || {}, k = { ...alt }, out = {};

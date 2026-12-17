@@ -241,7 +241,7 @@ const W = {
   'Bitte einen Betrag größer 0 eingeben.': 'Please enter an amount greater than 0.', 'Bitte einen Betrag oder eine Folge-Aufgabe angeben.': 'Please enter an amount or a follow-up task.',
   'Buchung löschen?': 'Delete entry?', 'Beitrag bitte als Betrag, z. B. 10,00.': 'Please enter the fee as an amount, e.g. 10.00.',
   // Erfolge
-  'Team-Erfolge': 'Team achievements', 'Deine Erfolge': 'Your achievements', 'Erfolge diese Saison': 'Achievements this season', 'Zahlen, Meilensteine & Saisons': 'Stats, milestones & seasons', 'Abzeichen anpassen': 'Edit badges', 'Abzeichen im Team': 'Badges in the team', 'Manuelle Abzeichen vergeben': 'Award manual badges',
+  'Team-Erfolge': 'Team achievements', 'Deine Erfolge': 'Your achievements', 'Abzeichen diese Saison': 'Badges this season', 'Zahlen, Meilensteine & Saisons': 'Stats, milestones & seasons', 'Abzeichen anpassen': 'Edit badges', 'Abzeichen im Team': 'Badges in the team', 'Manuelle Abzeichen vergeben': 'Award manual badges',
   'Vergeben': 'Award', '+ Manuelles Abzeichen': '+ Manual badge', '+ Team-Ziel': '+ Team goal', 'Trainings in Folge zugesagt': 'practices in a row confirmed', 'Längste Serien gerade': 'Longest current streaks',
   'Neues Abzeichen': 'New badge', 'Symbol (Emoji)': 'Symbol (emoji)', 'Bedingung': 'Condition', 'Abzeichen hinzufügen': 'Add badge', 'Standard wiederherstellen': 'Restore defaults', 'Einschalten': 'Turn on', 'Ausschalten': 'Turn off',
   'Für jede Person': 'Per person', 'Für das ganze Team': 'For the whole team', 'zurücknehmen': 'undo', '✓ abhaken': '✓ tick off', 'geschafft! ✓': 'done! ✓', 'noch nicht': 'not yet', 'noch nicht erreicht': 'not reached yet',
@@ -392,7 +392,7 @@ Object.assign(W, {
   'Pick-and-Roll-Profi': 'Pick-and-roll pro', 'Kabinen-DJ': 'Locker room DJ', 'Hat einen Hallenschlüssel': 'Has a gym key', 'Stammspieler': 'Regular starter', 'Crunchtime-Kandidat': 'Crunch-time candidate',
   'Kapitän der Herzen': "People's captain", 'Wieselflink': 'Quick as a weasel', 'Teil der Hallenausstattung': 'Part of the gym equipment', 'Ehrenmitglied der Umkleide': 'Honorary locker room member',
   'Lebende Vereinschronik': 'Living club history', 'Wiesel-Legende': 'Weasel legend',
-  'Muskelkater überlebt': 'Survived the soreness', 'Hallenluft-Junkie': 'Gym air junkie', 'Kennt den Hausmeister beim Vornamen': 'On first-name terms with the caretaker', 'Fester Platz in der Kabine': 'Own spot in the locker room',
+  'Muskelkater überlebt': 'Survived the soreness', 'Erste Schritte in der Halle': 'First steps in the gym', 'Weiß, wo die Bälle sind': 'Knows where the balls are', 'Schon zweistellig': 'Double digits already', 'Hat einen Stammspind': 'Has a regular locker', 'Debüt!': 'Debut!', 'Bankwärmer a. D.': 'Retired bench warmer', 'Kennt alle Gegner': 'Knows every opponent', 'Erster Dienst': 'First duty', 'Hilfsbereit': 'Helpful', 'Anschreibe-Profi': 'Scoresheet pro', 'Vereinsheld im Hintergrund': 'Unsung club hero', 'Kein Zufall mehr': 'No longer a fluke', 'Hat eine eigene Vitrine': 'Has their own trophy cabinet', 'Erstes Blech': 'First piece of tin', 'Sammler-Instinkt': 'Collector instinct', 'Die Brust wird schwer': 'Chest getting heavy', 'Braucht eine Vitrine': 'Needs a display case', 'Lebendes Abzeichen-Album': 'Living badge album', 'Der Trophäenschrank platzt': 'Trophy cabinet bursting', 'Hallenluft-Junkie': 'Gym air junkie', 'Kennt den Hausmeister beim Vornamen': 'On first-name terms with the caretaker', 'Fester Platz in der Kabine': 'Own spot in the locker room',
   'Schuhe durchgelaufen': 'Wore out the shoes', 'Der Hallenboden kennt deinen Abdruck': 'The floor knows your footprint', 'Käme auch bei Stromausfall': 'Would come during a blackout',
   'Die Halle sollte nach dir heißen': 'The gym should be named after you', 'Wohnt quasi in der Halle': 'Basically lives in the gym', 'Gehört zum Inventar': 'Part of the inventory',
   'Matchday-Gefühl': 'Matchday feeling', 'Das Trikot riecht nach Arbeit': 'The jersey smells like work', 'Auswärtsfahrt-Veteran': 'Road trip veteran', 'Der Schiri grüßt dich schon': 'The referee says hi',
@@ -409,9 +409,9 @@ Object.assign(W, {
 });
 const MUSTER = [
   // Level & Meilensteine
-  [/^(\d+)\. (Training|Spiel|Dienst|MVP-Titel)$/, (m, n, w) => `${n}${n.endsWith('1') && n !== '11' ? 'st' : n.endsWith('2') && n !== '12' ? 'nd' : n.endsWith('3') && n !== '13' ? 'rd' : 'th'} ${{ Training: 'practice', Spiel: 'game', Dienst: 'duty', 'MVP-Titel': 'MVP title' }[w]}`],
-  [/^· (\d+)\. (Training|Spiel|Dienst|MVP-Titel)$/, (m, n, w) => '· ' + tr(`${n}. ${w}`)],
-  [/^(\d+)\. (Training|Spiel|Dienst|MVP-Titel) · (\d{4}(?:\/\d{2})?)$/, (m, n, w, s) => `${tr(`${n}. ${w}`)} · ${s}`],
+  [/^(\d+)\. (Training|Spiel|Dienst|MVP-Titel|Abzeichen)$/, (m, n, w) => `${n}${n.endsWith('1') && n !== '11' ? 'st' : n.endsWith('2') && n !== '12' ? 'nd' : n.endsWith('3') && n !== '13' ? 'rd' : 'th'} ${{ Training: 'practice', Spiel: 'game', Dienst: 'duty', 'MVP-Titel': 'MVP title', Abzeichen: 'badge' }[w]}`],
+  [/^· (\d+)\. (Training|Spiel|Dienst|MVP-Titel|Abzeichen)$/, (m, n, w) => '· ' + tr(`${n}. ${w}`)],
+  [/^(\d+)\. (Training|Spiel|Dienst|MVP-Titel|Abzeichen) · (\d{4}(?:\/\d{2})?)$/, (m, n, w, s) => `${tr(`${n}. ${w}`)} · ${s}`],
   [/^Treue · (\d+) (Saison|Saisons) dabei(?: seit (.+))?$/, (m, n, x, s) => `Loyalty · ${n} season${n === '1' ? '' : 's'} in the club${s ? ` since ${s}` : ''}`],
   [/^(Meilenstein|Treue) · (.+)$/, (m, a, x) => `${a === 'Meilenstein' ? 'Milestone' : 'Loyalty'} · ${/Saisons dabei/.test(x) ? x.replace(/(\d+) Saisons dabei/, '$1 seasons in the club') : tr(x)}`],
   [/^([\d.]+) XP · noch ([\d.]+) bis Level (\d+)(.*)$/, (m, a, b, n, r) => `${a.replace(/\./g, ',')} XP · ${b.replace(/\./g, ',')} to level ${n}${r.replace(' · dafür auch nötig: ', ' · also needed: ').replace(/(\d+) Dienste\b/, '$1 duties').replace(/(\d+) MVP-Titel/, '$1 MVP titles').replace(/(\d+) Saisons dabei/, '$1 seasons in the club')}`],
