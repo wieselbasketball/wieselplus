@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=53';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=54';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -1964,7 +1964,9 @@ async function absenden(ev) {
       if (w.alle) delete kreis[id]; else kreis[id] = w.personen;
       // Vergangene Einträge aufräumen, damit das Team-Dokument klein bleibt
       for (const k of Object.keys(kreis)) { const d = (k.match(/\d{4}-\d{2}-\d{2}/) || [])[0] || alleTermine().find(x => x.id === k)?.datum; if (d && d < plusTage(-60)) delete kreis[k]; }
-      S.doc.kreis = kreis; await saveDoc({ kreis }); return dTermin(id);
+      // setDoc mit merge mischt Maps nur zusammen: entfernte Einträge ausdrücklich löschen, sonst bleiben sie stehen
+      const patch = { ...kreis }; for (const k of Object.keys(S.doc.kreis || {})) if (!(k in kreis)) patch[k] = fb.fs.deleteField();
+      S.doc.kreis = kreis; await saveDoc({ kreis: patch }); return dTermin(id);
     }
     if (ev.target.id === 'frf') {
       S.doc.fristen = { training: fristAus(f, 'training'), spiel: fristAus(f, 'spiel') };
