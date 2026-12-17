@@ -126,10 +126,16 @@ const zugMid = async (team, email) => {
   return zugCache[k];
 };
 
+// Team-Dokumente: eine Abfrage über alle vorhandenen statt je Team aus teams.json ein Einzelabruf
+// (Teams ohne WieselPlus-Dokument kosten so keinen Lesezugriff mehr; Sofort-Lauf: nur das eine Team)
+const teamDocs = new Map();
+if (process.env.NUR_TEAM) { const d = await db.doc(`teams/${process.env.NUR_TEAM}`).get(); if (d.exists) teamDocs.set(d.id, d); }
+else (await db.collection('teams').get()).forEach(d => teamDocs.set(d.id, d));
+
 for (const team of teams) {
   const tid = String(team.teamId);
-  const tdoc = await db.doc(`teams/${tid}`).get();
-  if (!tdoc.exists) continue;
+  const tdoc = teamDocs.get(tid);
+  if (!tdoc) continue;
   const doc = tdoc.data();
   const [xs, tm, au, bt, logDoc, rg] = await Promise.all([
     db.collection(`teams/${tid}/extras`).get(),
@@ -372,7 +378,11 @@ for (const team of teams) {
   // Vor dem Senden im Protokoll reservieren (Transaktion): Laufen zwei Durchgänge gleichzeitig (Cloud Function bei einer
   // Änderung und der Zeitplan), verschickt nur einer. Was hier gemerkt ist, wird nicht noch einmal geschickt, auch wenn das Senden scheitert.
   let senden = offen;
-  if (!TROCKEN) {
+  // Nichts zu senden und nichts im Protokoll zu ändern (Stand aus logDoc): Transaktion sparen (1 Lesezugriff je Team und Lauf)
+  const protokollGleich = logDoc.exists && !offen.length && !mitAntworten
+    && Object.entries(merkenExtra).every(([key, d]) => log[key] === d) && ![...loeschenExtra].some(key => key in log)
+    && Object.entries(log).every(([key, d]) => d >= grenze && !(key.startsWith('a:') && findetStatt.has(key.slice(2, key.lastIndexOf(':')))));
+  if (!TROCKEN && !protokollGleich) {
     const ref = db.doc(`intern/pushlog-${tid}`);
     senden = await db.runTransaction(async tx => {
       const f = await tx.get(ref), alt = f.data()?.k || {}, k = {};

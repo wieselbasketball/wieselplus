@@ -366,6 +366,7 @@ function render() {
   if (!S.team) { if (S.email) showUebersicht(); return; } // ohne Team immer „Meine Teams“, nie eine leere Team-Seite
   const kasseAuf = location.hash === '#kasse'; // alter Tab-Link (Lesezeichen, Push): jetzt Verein + Kassen-Dialog
   if (kasseAuf) history.replaceState(null, '', '#erfolge');
+  if (kasseAuf || view() === 'erfolge') S.kasseStart?.();
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view()));
   const z = S.zug[S.email];
   S.admin = S.istAdmin || z?.rolle === 'trainer';
@@ -1029,6 +1030,7 @@ function vereinKasse() {
   if (S.kw) { const o = aktive().filter(m => saldo(m.id) > 0); unter = o.length ? `${euro(o.reduce((s, m) => s + saldo(m.id), 0))} offen · ${o.length} Pers.` : 'alles ausgeglichen'; }
   else if (S.me) unter = `dein Stand: ${saldoHtml(saldo(S.me))}`;
   else unter = 'Strafenkatalog und Beitrag';
+  if ((S.kw || S.me) && !S.kasseGeladen) unter = '…';
   return `<div class="menu kasse-zeile"><button class="mp" data-act="kasse">${ICON.kasse}<span>Mannschaftskasse<small>${unter}</small></span><span class="pfeil">›</span></button></div>`;
 }
 function rErfolge() {
@@ -1196,6 +1198,7 @@ const zurKasse = '<button class="btn alt small zurueck" data-act="kasse">‹ Kas
 function rKasse() {
   const k = S.kkonf, strafen = k.strafen || [];
   let h = '';
+  if ((S.kw || S.me) && !S.kasseGeladen) return '<p class="hint">Wird geladen …</p>';
   if (S.kw) {
     const ms = aktive(), offen = ms.reduce((s, m) => s + Math.max(0, saldo(m.id)), 0);
     const ein = Object.values(S.kasse).filter(b => b.betrag < 0).reduce((s, b) => s - b.betrag, 0);
@@ -1750,7 +1753,7 @@ async function klick(ev, t) {
     if (a === 'push-an') return pushAn();
     if (a === 'push-aus') return pushAus();
     if (a === 'katalog') return dKatalog();
-    if (a === 'kasse') return dKasse();
+    if (a === 'kasse') { S.kasseStart?.(); return dKasse(); }
     if (a === 'aufgaben') return dAufgaben();
     if (a === 'kg-auto-an') { S.doc.kgAuto = true; await saveDoc({ kgAuto: true }); render(); return dAufgaben(); }
     if (a === 'menu') return dMenu();
@@ -2632,19 +2635,22 @@ async function angemeldet(user) {
   fb.unsubs.push(() => { xStop?.(); xKey = null; });
   adminCheck.then(extrasStart);
   // Kasse: Trainer/Kassenwart alle Buchungen, alle anderen nur die eigenen (mehr erlauben die Regeln nicht)
-  let kKey = null, kStop = null;
+  let kKey = null, kStop = null; S.kasseWunsch = false; S.kasseGeladen = false; S.kasse = {};
+  // erst laden, wenn jemand den Tab Verein (oder die Kasse) öffnet: spart beim Öffnen des Teams alle Buchungen
   const kasseStart = () => {
+    if (!S.kasseWunsch) return;
     const z = S.zug[S.email], kw = S.istAdmin || z?.rolle === 'trainer' || z?.kasse === true, k = `${kw}|${z?.mitglied || ''}`;
     if (k === kKey || (!z && !S.istAdmin)) return;
     kKey = k; kStop?.();
     const col = fs.collection(fb.db, 'teams', TEAM, 'kasse');
     if (!kw && !z?.mitglied) { S.kasse = {}; kStop = null; return; }
     kStop = fs.onSnapshot(kw ? col : fs.query(col, fs.where('mid', '==', z.mitglied)), snap => {
-      S.kasse = {}; snap.forEach(d => { S.kasse[d.id] = d.data(); });
+      S.kasse = {}; snap.forEach(d => { S.kasse[d.id] = d.data(); }); S.kasseGeladen = true;
       neuZeichnen();
     }, e => console.warn('Kasse', e.code));
   };
   fb.unsubs.push(() => { kStop?.(); kKey = null; });
+  S.kasseStart = () => { if (!S.kasseWunsch) { S.kasseWunsch = true; adminCheck.then(kasseStart); } };
   adminCheck.then(kasseStart);
   fb.unsubs.push(fs.onSnapshot(fs.collection(fb.db, 'teams', TEAM, 'aufgaben'), snap => {
     S.aufg = {}; snap.forEach(d => { S.aufg[d.id] = d.data(); }); S.geladen.add('aufg');
