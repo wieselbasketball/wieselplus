@@ -164,10 +164,12 @@ function mitFristen(list, c) {
 const mitNamen = m => { const n = S.namen[m.id]; return n ? { ...m, name: n.name || m.name, nr: n.nr ?? m.nr, ...(n.pos ? { pos: n.pos } : {}), ...(n.geb ? { geb: n.geb } : {}), ...(n.bannerAbz !== undefined ? { bannerAbz: n.bannerAbz || '' } : {}), ...(n.ohneLevel ? { ohneLevel: true } : {}) } : m; };
 const POSITIONEN = { PG: 'Point Guard', SG: 'Shooting Guard', SF: 'Small Forward', PF: 'Power Forward', C: 'Center' };
 const gebText = g => g ? `${g.slice(3, 5)}.${g.slice(0, 2)}.` : '';
+// Alle Personenlisten alphabetisch (deutsch: Umlaute wie Grundbuchstabe, Groß-/Kleinschreibung egal)
+const nachName = (a, b) => (a.name || '').localeCompare(b.name || '', 'de', { sensitivity: 'base' });
 const alleMitglieder = () => {
   const ids = new Set(S.doc.mitglieder.map(m => m.id));
   return [...S.doc.mitglieder, ...Object.entries(S.beitritte).filter(([id]) => !ids.has(id))
-    .map(([id, b]) => ({ id, name: b.name, nr: b.nr || '', rolle: b.rolle || 'Spieler', ...(b.seit ? { seit: b.seit } : {}), perLink: true }))].map(mitNamen);
+    .map(([id, b]) => ({ id, name: b.name, nr: b.nr || '', rolle: b.rolle || 'Spieler', ...(b.seit ? { seit: b.seit } : {}), perLink: true }))].map(mitNamen).sort(nachName);
 };
 const aktive = () => alleMitglieder().filter(m => !m.inaktiv);
 const teilnehmer = e => aktive().filter(m => fuer(e, m.id));
@@ -220,7 +222,7 @@ function zaehle(e) {
 }
 // Gastspieler: nur für einen Termin, vom Trainer eingetragen, ohne Kader-Eintrag. teams/{t}/termine/{ev}.g = {gid: {name, notiz}}.
 // Sie zählen nirgends mit (Zusagen, Quote, Statistik, Abzeichen, Preise, MVP, Push „zu wenige“), werden nur angezeigt.
-const gaeste = id => Object.entries(S.tg[id] || {}).map(([gid, g]) => ({ gid, ...g })).sort((a, b) => a.name.localeCompare(b.name));
+const gaeste = id => Object.entries(S.tg[id] || {}).map(([gid, g]) => ({ gid, ...g })).sort((a, b) => nachName(a, b));
 const gastPille = e => { const n = e.abgesagt ? 0 : gaeste(e.id).length; return n ? `<span class="gastp" title="Gastspieler, zählen nicht mit">+${n} ${n === 1 ? 'Gast' : 'Gäste'}</span>` : ''; };
 const stabPille = c => c.t.ges ? `<span class="stabp" title="Trainer und Betreuer: zugesagt von gesamt">Trainer ✓ ${c.t.y}/${c.t.ges}</span>` : '';
 
@@ -537,7 +539,7 @@ function aufgZelle(mid) {
   return `<span title="${esc(aufgabenJeArt(l).map(x => `${x.t}: ${x.n}`).join(', '))}">${l.length}</span>`;
 }
 function rKader() {
-  const ms = alleMitglieder().sort((a, b) => !!a.inaktiv - !!b.inaktiv || ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || a.name.localeCompare(b.name));
+  const ms = alleMitglieder().sort((a, b) => !!a.inaktiv - !!b.inaktiv || ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || nachName(a, b));
   return `<div class="bar"><b>${aktive().length} aktiv</b><span class="sp"></span>${S.admin ? '<button class="btn alt" data-act="einladen">Einladungslink</button> <button class="btn" data-act="neu">+ Mitglied</button>' : ''}</div>
   ${S.admin ? '<div class="note">Wer eine E-Mail-Adresse eingetragen hat, kann sich mit genau dieser Adresse anmelden (Google oder Passwort) und sieht dann dieses Team. Ohne E-Mail (z. B. Kinder) sagst du als Trainer für die Person zu oder ab.</div>' : ''}
   ${S.admin && ohneEinladung().length ? (() => { const l = ohneEinladung(), nm = l.map(z => alleMitglieder().find(m => m.id === z.mitglied)?.name || '(ohne Namen)'); return `<div class="note einl-alle"><b>Noch nicht per Mail eingeladen:</b> ${esc(nm.join(', '))}<br><span class="hint">Sie bekommen eine Mail mit Knopf zum Anmelden. Wer sich schon einmal bei WieselPlus angemeldet hat, bekommt keine.</span><br><button class="btn small" data-act="alle-einladen" style="margin-top:8px">${l.length === 1 ? 'Einladung schicken' : `${l.length} Einladungen schicken`}</button></div>`; })() : ''}
@@ -553,7 +555,7 @@ function aufgabenUebersicht(ms) {
   if (!erl.length) return kopf + '<div class="hint">In dieser Saison wurde noch keine Aufgabe als erledigt abgehakt.</div>';
   const arten = aufgabenJeArt(erl), je = new Map();
   for (const m of ms) { const l = erl.filter(a => a.mid === m.id); if (l.length) je.set(m.id, { m, n: l.length, z: Object.fromEntries(aufgabenJeArt(l).map(x => [x.t, x.n])) }); }
-  const zeilen = [...je.values()].sort((a, b) => b.n - a.n || a.m.name.localeCompare(b.m.name, 'de'));
+  const zeilen = [...je.values()].sort((a, b) => b.n - a.n || nachName(a.m, b.m));
   return kopf + `<table class="aufgerl"><tr><th>Name</th>${arten.map(x => `<th class="z">${esc(x.t)}</th>`).join('')}<th class="z">Gesamt</th></tr>
     ${zeilen.map(r => `<tr class="click" data-m="${esc(r.m.id)}"${r.m.inaktiv ? ' style="opacity:.5"' : ''}><td class="mit">${pb(r.m.id, r.m.name)}${esc(r.m.name)}</td>${arten.map(x => `<td class="z">${r.z[x.t] || '<span class="hint">–</span>'}</td>`).join('')}<td class="z"><b>${r.n}</b></td></tr>`).join('')}
     <tr class="summe"><td><b>Gesamt</b></td>${arten.map(x => `<td class="z"><b>${x.n}</b></td>`).join('')}<td class="z"><b>${erl.length}</b></td></tr></table>`;
@@ -661,7 +663,7 @@ function rStatistik() {
   const sp = rows.filter(r => !istStab(r.m)), stab = rows.filter(r => istStab(r.m)), basis = sp.length ? sp : stab;
   const sum = k => basis.reduce((s, r) => s + r[k], 0), gesamt = sum('total');
   const zukunft = ev.filter(e => e.datum >= heute).length;
-  for (const l of [sp, stab]) l.sort((a, b) => b.y - a.y || a.n - b.n || a.m.name.localeCompare(b.m.name));
+  for (const l of [sp, stab]) l.sort((a, b) => b.y - a.y || a.n - b.n || nachName(a.m, b.m));
   const sel = (id, opts, v) => `<select id="${id}">${Object.entries(opts).map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   let h = quotenBlock() + `${(S.doc.quotenRegeln || []).length || S.admin ? '<h2 class="day">Zu- und Absagen</h2>' : ''}<div class="filters statf">
     ${sel('st-preset', STAT_PRESETS, f.preset)}
@@ -695,7 +697,7 @@ function rStatistik() {
 function mvpStatistik(personen, von, bis) {
   const m = S.doc.mvp || {};
   const rows = personen.map(p => ({ p, s: mvpZahl(p.id, 'spiel', von, bis), t: mvpZahl(p.id, 'training', von, bis) })).filter(r => r.s || r.t)
-    .sort((a, b) => b.s - a.s || b.t - a.t || a.p.name.localeCompare(b.p.name));
+    .sort((a, b) => b.s - a.s || b.t - a.t || nachName(a.p, b.p));
   if (!m.spiel && !m.training && !rows.length) return '';
   const sp = m.spiel || rows.some(r => r.s), tr = m.training || rows.some(r => r.t);
   return `<h2 class="day">MVP-Titel</h2>${rows.length ? `<table class="mvpt"><tr><th>Name</th>${sp ? '<th class="r">🏅 Spiele</th>' : ''}${tr ? '<th class="r">⭐ Trainings</th>' : ''}</tr>
@@ -1073,7 +1075,7 @@ function rErfolge() {
     const alle = spieler.map(m => ({ m, e: erfolge(m.id) }));
     h += `<h2 class="day">Abzeichen im Team</h2><div class="rang">${alle.sort((a, b) => b.e.abz.filter(x => x.ok).length - a.e.abz.filter(x => x.ok).length).map(({ m, e }) => `<div class="rz"><span class="nm mit">${pb(m.id, m.name)}${esc(m.name)}</span><span class="abzmini">${e.abz.filter(x => x.ok).map(x => `<span title="${esc(x.name)}">${esc(x.icon)}</span>`).join('') || '<span class="hint">–</span>'}</span></div>`).join('')}</div>`;
   }
-  const top = spieler.map(m => ({ m, ...erfolge(m.id) })).filter(x => x.serie > 0).sort((a, b) => b.serie - a.serie || a.m.name.localeCompare(b.m.name)).slice(0, 5);
+  const top = spieler.map(m => ({ m, ...erfolge(m.id) })).filter(x => x.serie > 0).sort((a, b) => b.serie - a.serie || nachName(a.m, b.m)).slice(0, 5);
   h += preiseBlock();
   if (karriereAn()) h += rekordeBlock();
   if (top.length) h += `<h2 class="day">Längste Serien gerade</h2><div class="rang">${top.map((x, i) => `<div class="rz${x.m.id === S.me ? ' ich' : ''}"><span class="pl">${i + 1}</span>${pb(x.m.id, x.m.name)}<span class="nm">${esc(x.m.name)}</span><b>🔥 ${x.serie}</b></div>`).join('')}</div>`;
@@ -1224,7 +1226,7 @@ function rKasse() {
     <div class="aktionen"><button class="btn alt" data-act="beitrag">Beitrag für alle</button><button class="btn alt" data-act="katalog">Strafenkatalog</button></div>
     <div class="kpis drei"><div class="kpi"><b>${euro(ein)}</b><span>eingezahlt</span></div><div class="kpi"><b>${euro(offen)}</b><span>noch offen</span></div>
       <div class="kpi"><b>${ms.filter(m => saldo(m.id) > 0).length}</b><span>Personen mit offenem Betrag</span></div></div>
-    <table><tr><th>Name</th><th class="r">Stand</th></tr>${ms.sort((a, b) => saldo(b.id) - saldo(a.id) || a.name.localeCompare(b.name)).map(m => `<tr class="click" data-konto="${esc(m.id)}"><td>${esc(m.name)} <span class="pfeil">›</span></td><td class="r">${saldoHtml(saldo(m.id))}</td></tr>`).join('')}</table>
+    <table><tr><th>Name</th><th class="r">Stand</th></tr>${ms.sort((a, b) => saldo(b.id) - saldo(a.id) || nachName(a, b)).map(m => `<tr class="click" data-konto="${esc(m.id)}"><td>${esc(m.name)} <span class="pfeil">›</span></td><td class="r">${saldoHtml(saldo(m.id))}</td></tr>`).join('')}</table>
     <p class="hint">Tippe auf einen Namen für Konto und Buchungen. Nur du (als Trainer oder Kassenwart) siehst alle Konten, alle anderen nur ihr eigenes.</p>`;
   } else if (S.me) {
     h += `<div class="kpis"><div class="kpi"><b>${saldoHtml(saldo(S.me))}</b><span>dein Kassenstand</span></div></div>
@@ -1359,7 +1361,7 @@ function dTermin(id) {
 </div>`; };
   const spieler = teilnehmer(e).filter(m => !istStab(m)), stab = teilnehmer(e).filter(istStab);
   const grp = (s, t) => { const ms = spieler.filter(m => (ant(id, m.id)?.status || 'o') === s); return ms.length ? `<div class="grp"><h3>${t} (${ms.length})</h3>${ms.map(m => zeile(m)).join('')}</div>` : ''; };
-  const stabGrp = stab.length ? `<div class="grp stab"><h3>Trainer und Betreuer (${stab.length})</h3>${stab.sort((a, b) => ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || a.name.localeCompare(b.name)).map(m => zeile(m, true)).join('')}</div>` : '';
+  const stabGrp = stab.length ? `<div class="grp stab"><h3>Trainer und Betreuer (${stab.length})</h3>${stab.sort((a, b) => ROLLEN.indexOf(a.rolle) - ROLLEN.indexOf(b.rolle) || nachName(a, b)).map(m => zeile(m, true)).join('')}</div>` : '';
   const ohneGast = XRE.test(id) || istDienst(e), gs = ohneGast ? [] : gaeste(id), gastOk = S.admin && !ohneGast && !e.abgesagt && !verg;
   const gastGrp = gs.length || gastOk ? `<div class="grp gast"><h3>Gastspieler${gs.length ? ` (${gs.length})` : ''}</h3>${gs.map(g => `<div class="row"><span class="nm mit"><span class="gav">G</span>${esc(g.name)}${g.notiz ? ` <span class="hint">– ${esc(g.notiz)}</span>` : ''}</span>${S.admin ? `<button class="btn alt small" data-gast-weg="${esc(g.gid)}" title="Gast entfernen">Entfernen</button>` : ''}</div>`).join('')}
     ${gastOk ? `<form id="gf" class="f gastf"><input name="name" required maxlength="60" placeholder="Name des Gasts"><input name="notiz" maxlength="80" placeholder="Notiz, z. B. Probetraining"><button class="btn small">＋ Hinzufügen</button></form>` : ''}
