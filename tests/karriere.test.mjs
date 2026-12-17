@@ -18,7 +18,7 @@ t('mit Diensten frei', level([z('2020-08-18', { trainings: 900, spiele: 50, aufg
 
 // Meilensteine über Saisons: 100. Training in der zweiten Saison
 const ms = meilensteine([z('2024-08-18', { trainings: 60 }), z('2025-08-18', { trainings: 45, aufgaben: 5 })]);
-t('erreicht mit Saison', ms.erreicht.filter(x => x.k === 'trainings').map(x => [x.s, x.saison]), [[100, '2025/26'], [50, '2024/25'], [25, '2024/25']]);
+t('erreicht mit Saison', ms.erreicht.filter(x => x.k === 'trainings').map(x => [x.s, x.saison]), [[100, '2025/26'], [75, '2025/26'], [50, '2024/25'], [25, '2024/25'], [10, '2024/25'], [5, '2024/25'], [1, '2024/25']]);
 t('lustiger Name + Zahl', [ms.erreicht.find(x => x.s === 100).text, ms.erreicht.find(x => x.s === 100).zahl], ['Kennt den Hausmeister beim Vornamen', '100. Training']);
 t('nächster', ms.naechste.find(x => x.zahl === '150. Training')?.fehlt, 45);
 
@@ -55,3 +55,6 @@ t('Serienschutz aus', r({ karriere: { an: true, serienschutz: false } }).serie, 
 A['2026-11-11'] = { status: 'n', grund: 'Arbeit', geaendert: spaet('2026-11-11') };
 A['2026-11-04'] = { status: 'n', geaendert: frueh('2026-11-04') };
 t('ohne Grund / zu spät: kein Schutz', r({ karriere: { an: true } }).schutz, 1);
+// Meilenstein-Art Abzeichen: zählt geholte Abzeichen über alle Saisons
+{ const m = meilensteine([{ ab: '2024-08-18', abz: [{}, {}, {}] }, { ab: '2025-08-18', abz: [{}, {}] }]).erreicht.filter(x => x.k === 'abzeichen').map(x => [x.s, x.saison]);
+  t('Abzeichen-Meilensteine', m, [[5, '2025/26'], [1, '2024/25']]); }

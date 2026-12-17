@@ -37,18 +37,19 @@ export function level(zeilen) {
 }
 // Meilensteine fürs Leben: Stufen je Zahl, „erreicht in Saison …“ = Saison, in der die Summe die Stufe überschritten hat
 export const MEILEN = [
-  { k: 'trainings', icon: '🏀', was: 'Training', namen: { 25: 'Muskelkater überlebt', 50: 'Hallenluft-Junkie', 100: 'Kennt den Hausmeister beim Vornamen', 150: 'Fester Platz in der Kabine',
+  { k: 'trainings', icon: '🏀', was: 'Training', namen: { 1: 'Erste Schritte in der Halle', 5: 'Weiß, wo die Bälle sind', 10: 'Schon zweistellig', 25: 'Muskelkater überlebt', 50: 'Hallenluft-Junkie', 75: 'Hat einen Stammspind', 100: 'Kennt den Hausmeister beim Vornamen', 150: 'Fester Platz in der Kabine',
     200: 'Schuhe durchgelaufen', 300: 'Der Hallenboden kennt deinen Abdruck', 400: 'Käme auch bei Stromausfall', 500: 'Die Halle sollte nach dir heißen', 750: 'Wohnt quasi in der Halle', 1000: 'Gehört zum Inventar' } },
-  { k: 'spiele', icon: '🏆', was: 'Spiel', namen: { 10: 'Matchday-Gefühl', 25: 'Das Trikot riecht nach Arbeit', 50: 'Auswärtsfahrt-Veteran', 100: 'Der Schiri grüßt dich schon',
+  { k: 'spiele', icon: '🏆', was: 'Spiel', namen: { 1: 'Debüt!', 5: 'Bankwärmer a. D.', 10: 'Matchday-Gefühl', 25: 'Das Trikot riecht nach Arbeit', 50: 'Auswärtsfahrt-Veteran', 75: 'Kennt alle Gegner', 100: 'Der Schiri grüßt dich schon',
     150: 'Mehr Spiele als der Hallenwart', 200: 'Lebende Statistik', 300: 'Hat jede Halle Berlins gesehen' } },
-  { k: 'aufgaben', icon: '🤝', was: 'Dienst', namen: { 5: 'Kampfgericht-Azubi', 10: 'Uhr-Drücker', 25: 'Shotclock-Flüsterer', 50: 'Trikotwasch-Held', 100: 'Ehrenamt in Person' } },
-  { k: 'mvp', icon: '🏅', was: 'MVP-Titel', namen: { 1: 'Einmal Held', 5: 'Abo auf die Krone', 10: 'Das Team ruft nach dir', 25: 'MVP in Serie' } },
+  { k: 'aufgaben', icon: '🤝', was: 'Dienst', namen: { 1: 'Erster Dienst', 3: 'Hilfsbereit', 5: 'Kampfgericht-Azubi', 10: 'Uhr-Drücker', 15: 'Anschreibe-Profi', 25: 'Shotclock-Flüsterer', 50: 'Trikotwasch-Held', 75: 'Vereinsheld im Hintergrund', 100: 'Ehrenamt in Person' } },
+  { k: 'mvp', icon: '🏅', was: 'MVP-Titel', namen: { 1: 'Einmal Held', 3: 'Kein Zufall mehr', 5: 'Abo auf die Krone', 10: 'Das Team ruft nach dir', 15: 'Hat eine eigene Vitrine', 25: 'MVP in Serie' } },
+  { k: 'abzeichen', icon: '🎖️', was: 'Abzeichen', wert: z => z.abz?.length || 0, namen: { 1: 'Erstes Blech', 5: 'Sammler-Instinkt', 10: 'Die Brust wird schwer', 25: 'Braucht eine Vitrine', 50: 'Lebendes Abzeichen-Album', 100: 'Der Trophäenschrank platzt' } },
 ].map(m => ({ ...m, stufen: Object.keys(m.namen).map(Number), text: n => m.namen[n], zahl: n => m.k === 'mvp' && n === 1 ? '1. MVP-Titel' : `${n}. ${m.was}` }));
 export function meilensteine(zeilen) {
   const chrono = [...zeilen].sort((a, b) => a.ab.localeCompare(b.ab)), erreicht = [], naechste = [];
   for (const m of MEILEN) {
     let sum = 0; const wann = {};
-    for (const z of chrono) { const vor = sum; sum += z[m.k] || 0; for (const s of m.stufen) if (vor < s && sum >= s) wann[s] = saisonName(z.ab); }
+    for (const z of chrono) { const vor = sum; sum += m.wert ? m.wert(z) : z[m.k] || 0; for (const s of m.stufen) if (vor < s && sum >= s) wann[s] = saisonName(z.ab); }
     for (const s of m.stufen) if (wann[s]) erreicht.push({ icon: m.icon, text: m.text(s), zahl: m.zahl(s), saison: wann[s], k: m.k, s });
     const n = m.stufen.find(s => sum < s); if (n) naechste.push({ icon: m.icon, text: m.text(n), zahl: m.zahl(n), ist: sum, ziel: n, fehlt: n - sum, vor: [0, ...m.stufen].filter(s => s < n).at(-1) });
   }
