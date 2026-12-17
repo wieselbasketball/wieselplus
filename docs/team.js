@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=53';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=55';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -559,8 +559,9 @@ function aufgabenUebersicht(ms) {
 
 // Statistik aus den Zu-/Absagen, filterbar nach Zeitraum (auch in die Zukunft), Termin-Art und Person.
 // Gezählt werden alle nicht ausgefallenen Termine im Zeitraum; künftige mit ihren bisherigen Antworten.
+// „ganze Saison (bis heute)“ zählt nur abgeschlossene Termine (Ende vorbei, ohne Endzeit: Beginn + 2 Std.), David 17.12.
 const plusTage = n => ds(new Date(Date.now() + n * 864e5));
-const STAT_PRESETS = { v28: 'letzte 4 Wochen', saison: 'ganze Saison', 'v30': 'letzte 30 Tage', 'z30': 'nächste 30 Tage', 'vz30': '± 30 Tage', frei: 'frei wählen' };
+const STAT_PRESETS = { v28: 'letzte 4 Wochen', bisHeute: 'ganze Saison (bis heute)', saison: 'ganze Saison', 'v30': 'letzte 30 Tage', 'z30': 'nächste 30 Tage', 'vz30': '± 30 Tage', frei: 'frei wählen' };
 function statZeitraum() {
   const f = S.stat, alle = alleTermine();
   if (f.preset === 'v28') return [plusTage(-28), plusTage(-1)];
@@ -568,6 +569,7 @@ function statZeitraum() {
   if (f.preset === 'z30') return [heute, plusTage(30)];
   if (f.preset === 'vz30') return [plusTage(-30), plusTage(30)];
   if (f.preset === 'frei') return [f.von || heute, f.bis || f.von || heute];
+  if (f.preset === 'bisHeute') return [saisonStart(), heute];
   return [saisonStart(), spaeter(alle.at(-1)?.datum ?? heute, saisonStart())];
 }
 // ---------- Anwesenheitsquoten ----------
@@ -637,11 +639,12 @@ function dQuoten() {
 
 function rStatistik() {
   const f = S.stat, [von, bis] = statZeitraum();
-  const ev = alleTermine().filter(e => !e.abgesagt && e.datum >= von && e.datum <= bis && passtArt(e, f.art) && !istDienst(e));
+  const ev = alleTermine().filter(e => !e.abgesagt && e.datum >= von && e.datum <= bis && passtArt(e, f.art) && !istDienst(e)
+    && (f.preset !== 'bisHeute' || mvpFenster(e)[0] <= Date.now()));
   const personen = f.person ? aktive().filter(m => m.id === f.person) : aktive();
   // „ganze Saison“: übernommene Anwesenheit (Verwalten → Import & Export) ersetzt die Spiele/Trainings bis zu ihrem Stand;
   // da = Zusage, Rest = Absage. Nur bei Spielen/Trainings, nicht bei Extras.
-  const mitAlt = f.preset === 'saison' && ['alle', 'training', 'spiel'].includes(f.art);
+  const mitAlt = ['saison', 'bisHeute'].includes(f.preset) && ['alle', 'training', 'spiel'].includes(f.art);
   let altBis = '';
   const rows = personen.map(m => {
     const r = { m, y: 0, m_: 0, n: 0, o: 0, total: 0 }, al = mitAlt ? altVon(S.doc, m.id, von, heute) : { bis: '' };
@@ -664,7 +667,7 @@ function rStatistik() {
     ${sel('st-art', { alle: 'alle Termine', spiel: 'nur Spiele', training: 'nur Trainings', extra: 'nur Extras' }, f.art)}
     ${sel('st-person', { '': 'alle Personen', ...Object.fromEntries(aktive().map(m => [m.id, m.name])) }, f.person)}
   </div>
-  <div class="count">${fmtDay(von)} bis ${fmtDay(bis)} · ${ev.length} Termine${zukunft ? `, davon ${zukunft} in der Zukunft (zählen mit den bisherigen Antworten)` : ''}</div>
+  <div class="count">${fmtDay(von)} bis ${fmtDay(bis)} · ${ev.length} Termine${f.preset === 'bisHeute' ? ' (nur abgeschlossene)' : ''}${zukunft ? `, davon ${zukunft} in der Zukunft (zählen mit den bisherigen Antworten)` : ''}</div>
   <div class="kpis">
     <div class="kpi"><b>${ev.length ? (sum('y') / ev.length).toFixed(1) : '–'}</b><span>Ø Zusagen pro Termin${sp.length && stab.length ? ' (Spieler)' : ''}</span></div>
     <div class="kpi"><b>${pct(sum('y'), gesamt) ?? '–'}${gesamt ? ' %' : ''}</b><span>Zusagequote</span></div>
@@ -1341,7 +1344,7 @@ function zuAnimiert(d = dlg, ms = 200) {
   };
   document.addEventListener('touchend', ende); document.addEventListener('touchcancel', ende);
 }
-const zeige = (titel, body) => { if (dlg.classList.contains('geht')) gehtAus(dlg); delete dlg.dataset.ansicht; dlg.innerHTML = `<div class="dh"><h2>${esc(titel)}</h2><button class="x" data-act="zu">✕</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); };
+const zeige = (titel, body) => { if (dlg.classList.contains('geht')) gehtAus(dlg); delete dlg.dataset.ansicht; dlg.innerHTML = `<div class="dh"><h2>${esc(titel)}</h2><button class="x" data-act="zu">✕</button></div><div class="db">${body}</div>`; dlg.querySelectorAll('fieldset.kreis .kreiszahl').forEach(z => kreisZahl(z.closest('fieldset'))); if (!dlg.open) dlg.showModal(); };
 
 function dTermin(id) {
   const e = alleTermine().find(x => x.id === id); if (!e) return;
@@ -1509,19 +1512,14 @@ function dExtra(id) {
     <label>Zusagefrist<select name="frist">${Object.entries(FRISTEN).map(([k, t]) => `<option value="${k}"${String(frist) === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
     <label>Max. Teilnehmer<input type="number" name="max" min="1" max="999" value="${esc(x.max ?? '')}" placeholder="unbegrenzt"></label>
     <label class="w">Info (optional)<textarea name="info" rows="3" maxlength="500">${esc(x.info)}</textarea></label>
-    <fieldset class="w kreis"><legend>Wer ist eingeladen und sieht den Termin?</legend>
-      <label class="chk"><input type="radio" name="kreis" value="alle"${alle ? ' checked' : ''}> ganzes Team</label>
-      <label class="chk"><input type="radio" name="kreis" value="auswahl"${alle ? '' : ' checked'}> nur ausgewählte Personen</label>
-      <div class="personen"${alle ? ' hidden' : ''}>${aktive().map(m => `<label class="chk"><input type="checkbox" name="p" value="${esc(m.id)}"${(x.personen || []).includes(m.id) ? ' checked' : ''}> ${esc(m.name)}</label>`).join('')}</div>
-    </fieldset>
+    ${kreisWahl('Wer ist eingeladen und sieht den Termin?', alle, x.personen)}
     <input type="hidden" name="xid" value="${esc(S.extras[id] ? id : '')}"><input type="hidden" name="altid" value="${esc(alt ? alt.id : '')}">
     <div class="w"><button class="btn">Speichern</button></div></form>
     <p class="hint">Bei einer Reihe gelten Änderungen für alle Termine; einzelne Termine sagst du direkt am Termin ab. Frist und Höchstzahl gelten für Spieler, Trainer können weiter für alle eintragen.</p>`);
-  $('#xf').addEventListener('change', ev => { if (ev.target.name === 'kreis') $('#xf .personen').hidden = ev.target.value !== 'auswahl'; });
 }
 async function speichereExtra(form, f) {
   const { doc, writeBatch, serverTimestamp } = fb.fs, fd = new FormData(form);
-  const alle = f.kreis !== 'auswahl', personen = alle ? [] : fd.getAll('p'), wied = f.wiederholung || 'keine';
+  const { alle, personen } = kreisAus(form), wied = f.wiederholung || 'keine';
   if (!alle && !personen.length) return alert('Bitte mindestens eine Person auswählen.'), false;
   if (wied !== 'keine' && (!f.serieBis || f.serieBis < f.datum)) return alert('Bitte angeben, bis wann die Reihe läuft (nach dem Startdatum).'), false;
   if (f.von && f.bis && f.bis < f.von) return alert('„bis“ liegt vor „von“.'), false;
@@ -1975,12 +1973,15 @@ async function absenden(ev) {
       await saveDoc({ aufgabenTypen: S.doc.aufgabenTypen }); render(); return dAufgaben();
     }
     if (ev.target.id === 'krf') {
-      const fd = new FormData(ev.target), id = fd.get("ev"), ps = fd.getAll("p");
+      const fd = new FormData(ev.target), id = fd.get("ev"), w = kreisAus(ev.target);
+      if (!w.alle && !w.personen.length) return alert('Bitte mindestens eine Person auswählen.');
       const kreis = { ...(S.doc.kreis || {}) };
-      if (fd.get('wer') === 'auswahl' && ps.length) kreis[id] = ps; else delete kreis[id];
+      if (w.alle) delete kreis[id]; else kreis[id] = w.personen;
       // Vergangene Einträge aufräumen, damit das Team-Dokument klein bleibt
       for (const k of Object.keys(kreis)) { const d = (k.match(/\d{4}-\d{2}-\d{2}/) || [])[0] || alleTermine().find(x => x.id === k)?.datum; if (d && d < plusTage(-60)) delete kreis[k]; }
-      S.doc.kreis = kreis; await saveDoc({ kreis }); return dTermin(id);
+      // setDoc mit merge mischt Maps nur zusammen: entfernte Einträge ausdrücklich löschen, sonst bleiben sie stehen
+      const patch = { ...kreis }; for (const k of Object.keys(S.doc.kreis || {})) if (!(k in kreis)) patch[k] = fb.fs.deleteField();
+      S.doc.kreis = kreis; await saveDoc({ kreis: patch }); return dTermin(id);
     }
     if (ev.target.id === 'frf') {
       S.doc.fristen = { training: fristAus(f, 'training'), spiel: fristAus(f, 'spiel') };
@@ -2882,14 +2883,35 @@ async function pushAus() {
   if (id) await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'push', id)).catch(() => {});
   localStorage.removeItem('wp-push-id'); dPush();
 }
+// Personenkreis wählen (Extras und Spiele/Trainings/KG): „Alle im Team“ = alle angehakt, man nimmt einzelne raus;
+// „Bestimmte Personen“ = keiner angehakt, man wählt einzeln. Sind am Ende alle angehakt, gilt der Termin für alle.
+function kreisWahl(legende, alle, personen = []) {
+  const ls = aktive(), auswahl = !alle && personen?.length, alleMinus = auswahl && personen.length * 2 > ls.length;
+  const art = !auswahl || alleMinus ? 'alle' : 'auswahl', an = m => !auswahl || personen.includes(m.id);
+  return `<fieldset class="w kreis"><legend>${legende}</legend>
+      <div class="kreisart"><label class="chk"><input type="radio" name="kreis" value="alle"${art === 'alle' ? ' checked' : ''}> Alle im Team</label>
+      <label class="chk"><input type="radio" name="kreis" value="auswahl"${art === 'auswahl' ? ' checked' : ''}> Bestimmte Personen</label></div>
+      <p class="hint kreiszahl"></p>
+      <div class="personen">${ls.map(m => `<label class="chk"><input type="checkbox" name="p" value="${esc(m.id)}"${an(m) ? ' checked' : ''}> ${esc(m.name)}</label>`).join('')}</div></fieldset>`;
+}
+function kreisZahl(fs) {
+  const cb = [...fs.querySelectorAll('[name=p]')], n = cb.filter(c => c.checked).length, art = fs.querySelector('[name=kreis]:checked')?.value;
+  fs.querySelector('.kreiszahl').textContent = art === 'alle' ? (n === cb.length ? `Alle ${n} eingeladen – zum Ausnehmen Haken entfernen` : `${n} von ${cb.length} eingeladen (${cb.length - n} ausgenommen)`)
+    : n ? `${n} von ${cb.length} ausgewählt` : 'Noch niemand ausgewählt – Personen antippen';
+}
+document.addEventListener('change', ev => {
+  const fs = ev.target.closest?.('fieldset.kreis'); if (!fs || !fs.querySelector('.kreiszahl')) return;
+  if (ev.target.name === 'kreis') fs.querySelectorAll('[name=p]').forEach(c => c.checked = ev.target.value === 'alle');
+  kreisZahl(fs);
+});
+const kreisAus = form => { const cb = [...form.querySelectorAll('[name=p]')], ps = cb.filter(c => c.checked).map(c => c.value);
+  return ps.length === cb.length ? { alle: true, personen: [] } : { alle: false, personen: ps }; };
 function dKreis(id) {
   const e = alleTermine().find(x => x.id === id); if (!e) return;
   const wahl = S.doc.kreis?.[id];
   zeige('Personenkreis', `<p class="hint">${esc(e.titel)} · ${fmtDay(e.datum)}. Wer ist eingeladen? Nur diese Personen können zu- oder absagen, werden in der Statistik gezählt und bekommen Erinnerungen.</p>
     <form id="krf" class="f"><input type="hidden" name="ev" value="${esc(id)}">
-      <label class="chk w"><input type="radio" name="wer" value="alle"${wahl ? '' : ' checked'}> Alle im Team</label>
-      <label class="chk w"><input type="radio" name="wer" value="auswahl"${wahl ? ' checked' : ''}> Nur ausgewählte Personen:</label>
-      <div class="w">${aktive().map(m => `<label class="chk"><input type="checkbox" name="p" value="${esc(m.id)}"${wahl?.includes(m.id) ? ' checked' : ''}> ${esc(m.name)}</label>`).join('')}</div>
+      ${kreisWahl('Wer ist eingeladen?', !wahl, wahl)}
       <div class="w"><button class="btn">Speichern</button></div></form>`);
 }
 // Fristen fürs Team (Regeln siehe docs/frist.js): bis wann Spieler selbst zu-/absagen bzw. sich in Aufgaben eintragen (Trainer immer)
