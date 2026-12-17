@@ -241,7 +241,7 @@ const W = {
   'Bitte einen Betrag größer 0 eingeben.': 'Please enter an amount greater than 0.', 'Bitte einen Betrag oder eine Folge-Aufgabe angeben.': 'Please enter an amount or a follow-up task.',
   'Buchung löschen?': 'Delete entry?', 'Beitrag bitte als Betrag, z. B. 10,00.': 'Please enter the fee as an amount, e.g. 10.00.',
   // Erfolge
-  'Team-Erfolge': 'Team achievements', 'Deine Erfolge': 'Your achievements', 'Abzeichen anpassen': 'Edit badges', 'Abzeichen im Team': 'Badges in the team', 'Manuelle Abzeichen vergeben': 'Award manual badges',
+  'Team-Erfolge': 'Team achievements', 'Deine Erfolge': 'Your achievements', 'Erfolge diese Saison': 'Achievements this season', 'Zahlen, Meilensteine & Saisons': 'Stats, milestones & seasons', 'Abzeichen anpassen': 'Edit badges', 'Abzeichen im Team': 'Badges in the team', 'Manuelle Abzeichen vergeben': 'Award manual badges',
   'Vergeben': 'Award', '+ Manuelles Abzeichen': '+ Manual badge', '+ Team-Ziel': '+ Team goal', 'Trainings in Folge zugesagt': 'practices in a row confirmed', 'Längste Serien gerade': 'Longest current streaks',
   'Neues Abzeichen': 'New badge', 'Symbol (Emoji)': 'Symbol (emoji)', 'Bedingung': 'Condition', 'Abzeichen hinzufügen': 'Add badge', 'Standard wiederherstellen': 'Restore defaults', 'Einschalten': 'Turn on', 'Ausschalten': 'Turn off',
   'Für jede Person': 'Per person', 'Für das ganze Team': 'For the whole team', 'zurücknehmen': 'undo', '✓ abhaken': '✓ tick off', 'geschafft! ✓': 'done! ✓', 'noch nicht': 'not yet', 'noch nicht erreicht': 'not reached yet',
@@ -460,6 +460,7 @@ const MUSTER = [
   [/^Keine Antwort \((\d+)\)$/, 'No reply ($1)'], [/^Zusagen \((\d+)\)$/, 'Yes ($1)'], [/^Absagen \((\d+)\)$/, 'No ($1)'], [/^Vielleicht \((\d+)\)$/, 'Maybe ($1)'],
   [/^Beitrag: (.+) pro Monat$/, 'Fee: $1 per month'], [/^Beitrag: (.+)$/, 'Fee: $1'], [/^jede Woche bis (.+)$/, 'every week until $1'], [/^alle 2 Wochen bis (.+)$/, 'every 2 weeks until $1'], [/^jeden Monat bis (.+)$/, 'every month until $1'],
   [/^\+ (mind\..+)$/, (m, r) => '+ ' + tr(r).trim()], [/^ganze Saison$/, 'whole season'], [/^(\d+) frei$/, '$1 open'], [/^(\d+)\/(\d+) Plätze$/, '$1/$2 spots'], [/^Frist (.+)$/, 'Deadline $1'], [/^bis (\d\d:\d\d)$/, 'until $1'], [/^bis (.+)$/, 'until $1'],
+  [/^(\d+) von (\d+) · 🔥 (\d+) in Folge( ›)?$/, '$1 of $2 · 🔥 $3 in a row$4'],
   [/^(\d+) von (\d+)( %)?$/, '$1 of $2$3'], [/^(\d+) Trainings in Folge zugesagt$/, '$1 practices in a row'], [/^(\d+) Spiele zugesagt in der Saison$/, '$1 games confirmed this season'],
   [/^(\d+) Trainings zugesagt in der Saison$/, '$1 practices confirmed this season'], [/^(\d+) Aufgaben erledigt$/, (m, n) => `${n} task${n === '1' ? '' : 's'} done`], [/^mind\. (\d+) % Trainingsquote \(4 Wochen\)$/, 'min. $1 % practice rate (4 weeks)'],
   [/^alle Termine der nächsten (\d+) Tage beantwortet$/, 'replied to all events of the next $1 days'], [/^(\d+)× vom Trainer gezählt$/, '$1× counted by the coach'], [/^Team-Ziel: (\d+)× vom Trainer gezählt$/, 'Team goal: $1× counted by the coach'],

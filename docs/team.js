@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=51';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=52';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -1723,6 +1723,7 @@ async function klick(ev, t) {
     const a = t.dataset.act;
     if (a === 'zu') return t.matches('.x') ? zuAnimiert() : dlg.close();
     // „Deine Erfolge“ im Tab Verein: Dialog zu, Tab wechseln, Abschnitt aufklappen und hinscrollen (lag sonst unter Kasse und Links)
+    if (a === 'lvl-auf') { const d = t.nextElementSibling; if (d?.tagName === 'DETAILS') d.open = !d.open; return; }
     if (a === 'zu-erfolge') { ev.preventDefault(); dlg.close(); if (location.hash !== '#erfolge') history.pushState(null, '', '#erfolge'); render();
       setTimeout(() => { const d = document.querySelector('details.klapp[data-k=meinerf]'); if (d) { d.open = true; window.scrollTo(0, d.getBoundingClientRect().top + scrollY - 70); } }, 50); return; }
     if (a === 'trainings') return dTrainings();
@@ -2386,14 +2387,14 @@ async function karriereTeam(id, z) {
 }
 // teams = [{id, name, rolle, saisons: [{ab, laeuft, trainings, trSoll, spiele, mvp, aufgaben, serie, abz}]}]
 // aufgAlle: Aufgaben-Tabelle mit allen Saisons (eigenes Profil, Trainer); Mitspieler sehen nur die laufende Saison (David)
-function saisonHtml(teams, wer, aufgAlle = true, ohneLevel = false) {
+function saisonHtml(teams, wer, aufgAlle = true, ohneLevel = false, zu = false) {
   const alle = teams.flatMap(t => t.saisons.map(z => ({ ...z, team: t })));
   if (!alle.length) return '<div class="empty">Noch keine Zahlen.</div>';
   const sum = k => alle.reduce((n, z) => n + (z[k] || 0), 0), soll = sum('trSoll');
   const zahl = (n, t) => `<div><b>${n}</b><span>${t}</span></div>`;
   const jahre = [...new Set(alle.map(z => z.ab.slice(0, 4)))].sort().reverse(), nt = new Set(alle.map(z => z.team.id)).size;
   const ka = karriereAn() && !ohneLevel;
-  let h = (ka ? karriereHtml(alle) : '') + `<div class="kzahlen">${zahl(sum('trainings'), 'Trainings')}${zahl(soll ? Math.round(100 * sum('trainings') / soll) + ' %' : '–', 'Quote')}${zahl(sum('spiele'), 'Spiele')}${zahl(sum('mvp'), 'MVP')}${zahl(sum('aufgaben'), 'Aufgaben')}</div>
+  let h = `<div class="kzahlen">${zahl(sum('trainings'), 'Trainings')}${zahl(soll ? Math.round(100 * sum('trainings') / soll) + ' %' : '–', 'Quote')}${zahl(sum('spiele'), 'Spiele')}${zahl(sum('mvp'), 'MVP')}${zahl(sum('aufgaben'), 'Aufgaben')}</div>
     ${ka ? karriereUnten(alle) : abzAlleHtml(alle)}
     ${aufgabenSpalten(aufgAlle ? alle : alle.filter(z => z.laeuft))}
     <p class="hint">Gesamt über ${nt === 1 ? (wer ? '1 Team' : 'dein Team') : `${wer ? '' : 'deine '}${nt} Teams`} und ${jahre.length === 1 ? 'eine Saison' : jahre.length + ' Saisons'}.</p>`;
@@ -2404,16 +2405,17 @@ function saisonHtml(teams, wer, aufgAlle = true, ohneLevel = false) {
       <div class="kw">${[`🏀 ${z.trainings}${z.trSoll ? ` von ${z.trSoll} Trainings (${Math.round(100 * z.trainings / z.trSoll)} %)` : ' Trainings'}`, `🏆 ${z.spiele} Spiele`, z.mvp ? `🏅 ${z.mvp}× MVP` : '', z.aufgaben ? `🤝 ${z.aufgaben} Aufgaben` : '', z.serie >= 3 ? `🔥 ${z.serie} in Folge (Rekord)` : ''].filter(Boolean).join(' · ')}</div>
       ${z.abz?.length ? `<div class="abzmini">${z.abz.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</div>` : ''}</div>`;
   }
-  return h;
+  if (!ka) return h;
+  return karriereHtml(alle, zu) + (zu ? `<details class="pmehr"><summary><span>Zahlen, Meilensteine &amp; Saisons</span><span class="kp">▾</span></summary>${h}</details>` : h);
 }
 // Gamification über Saisons (docs/karriere.js): Level oben, darunter Meilensteine, Treue und Sammlung
 const tsd = n => n.toLocaleString('de-DE');
-function karriereHtml(alle) {
+function karriereHtml(alle, kurz = false) {
   const l = level(alle), pct = l.sperre ? 100 : Math.round(100 * (l.xp - l.ab) / (l.naechst - l.ab));
   const unten = l.sperre ? `🔒 Level ${l.n + 1} erst mit ${esc(l.sperre.text)} · noch ${l.sperre.fehlt}`
     : `${tsd(l.xp)} XP · noch ${tsd(l.naechst - l.xp)} bis Level ${l.n + 1}${l.aufgabe ? ` · dafür auch nötig: ${esc(l.aufgabe.text)}${l.aufgabe.ist >= l.aufgabe.n ? ' ✓' : ` (${l.aufgabe.ist}/${l.aufgabe.n})`}` : ''}`;
-  return `<div class="lvl"><div class="lvl-n"><span>Level</span><b>${l.n}</b></div><div class="lvl-r"><b>${esc(l.titel)}</b><div class="meter lvm${l.sperre ? ' zu' : ''}"><i style="width:${pct}%"></i></div>
-    <span class="hint">${unten}</span></div></div>`;
+  return `<div class="lvl${kurz ? ' lvl-auf' : ''}"${kurz ? ' data-act="lvl-auf" role="button" tabindex="0"' : ''}><div class="lvl-n"><span>Level</span><b>${l.n}</b></div><div class="lvl-r"><b>${esc(l.titel)}</b><div class="meter lvm${l.sperre ? ' zu' : ''}"><i style="width:${pct}%"></i></div>
+    ${kurz ? '' : `<span class="hint">${unten}</span>`}</div></div>`;
 }
 function karriereUnten(alle) {
   const ms = meilensteine(alle), tr = treue(alle), sa = sammlung(alle);
@@ -2471,22 +2473,23 @@ async function dKarriere(titel = 'Alle Teams & Saisons', kopf = '') {
         .catch(e => { console.warn(d.id, e.code || e); return null; })))).filter(Boolean);
     if (!profilOffen(lauf)) return;
     if (!teams.length) return zeigeProfil(titel, kopf + '<div class="empty">Du bist noch in keinem Team im Kader eingetragen.</div>', lauf);
-    zeigeProfil(titel, kopf + saisonHtml(teams, false, true, !!alleMitglieder().find(m => m.id === S.me)?.ohneLevel) + '<p class="hint">Andere sehen in deinem Profil dieselben Zahlen (Stand der letzten Nacht für Teams außerhalb ihres eigenen), die erledigten Aufgaben nur aus der laufenden Saison.</p>');
+    zeigeProfil(titel, kopf + saisonHtml(teams, false, true, !!alleMitglieder().find(m => m.id === S.me)?.ohneLevel, !!kopf) + '<p class="hint">Andere sehen in deinem Profil dieselben Zahlen (Stand der letzten Nacht für Teams außerhalb ihres eigenen), die erledigten Aufgaben nur aus der laufenden Saison.</p>');
   } catch (e) { console.error(e); if (profilOffen(lauf)) zeigeProfil(titel, kopf + `<div class="note">Konnte nicht geladen werden (${esc(e.code || e.message || e)}).</div>`, lauf); }
 }
 // Profil einer Person im Kader (für alle im Team)
 async function dPerson(mid) {
   const m = alleMitglieder().find(x => x.id === mid); if (!m) return;
-  const kopf = `<div class="wer">${pb(mid, m.name, 'gross')}<div><b>${esc(m.name)}</b>${m.nr ? ` <span class="hint">#${esc(m.nr)}</span>` : ''}<br><span class="hint">${[esc(m.rolle || 'Spieler'), m.pos ? POSITIONEN[m.pos] || esc(m.pos) : '', m.geb ? '🎂 ' + gebText(m.geb) : '', m.inaktiv ? 'inaktiv' : ''].filter(Boolean).join(' · ')}</span></div></div>
+  let kopf = `<div class="wer">${pb(mid, m.name, 'gross')}<div><b>${esc(m.name)}</b>${m.nr ? ` <span class="hint">#${esc(m.nr)}</span>` : ''}<br><span class="hint">${[esc(m.rolle || 'Spieler'), m.pos ? POSITIONEN[m.pos] || esc(m.pos) : '', m.geb ? '🎂 ' + gebText(m.geb) : '', m.inaktiv ? 'inaktiv' : ''].filter(Boolean).join(' · ')}</span></div></div>
     ${S.admin || mid === S.me ? `<div class="row" style="margin:8px 0">${mid === S.me ? '<button class="btn alt small" data-act="profil">Mein Profil bearbeiten</button>' : ''}${S.admin ? `<button class="btn alt small" data-dm="${esc(mid)}">Im Kader bearbeiten</button>` : ''}</div>` : ''}`;
+  if (karriereAn() && (m.rolle || 'Spieler') === 'Spieler' && !m.inaktiv) { const e = erfolge(mid), ok = e.abz.filter(a => a.ok), ich = mid === S.me; kopf += `<h3 class="sub">Erfolge diese Saison</h3><${ich ? 'a href="#erfolge" data-act="zu-erfolge"' : 'div'} class="profErf">${ok.length ? `<span class="abzmini">${ok.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</span>` : '<span>noch keine Abzeichen</span>'}<span class="hint">${ok.length} von ${e.abz.length}${e.serie ? ` · 🔥 ${e.serie} in Folge` : ''}${ich ? ' ›' : ''}</span></${ich ? 'a' : 'div'}>`; }
   if (mid === S.me) return dKarriere('Profil', kopf);
   const hier = { id: TEAM, name: S.team.name, rolle: m.rolle || 'Spieler', saisons: profilZeilen(S, mid, aktive().some(x => x.id === mid) ? aktive() : [...aktive(), m]) };
   const lauf = ++profilLauf;
-  zeigeProfil('Profil', kopf + '<div id="pstat">' + saisonHtml([hier], true, S.admin, !!m.ohneLevel) + '</div>', lauf);
+  zeigeProfil('Profil', kopf + '<div id="pstat">' + saisonHtml([hier], true, S.admin, !!m.ohneLevel, true) + '</div>', lauf);
   // andere Teams derselben Person: vom Server (nachts gerechnet)
   const d = await fb.fs.getDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'profile', mid)).catch(() => null);
   const andere = (d?.data()?.teams || []).filter(t => String(t.id) !== TEAM && t.saisons?.length);
-  if (andere.length && profilOffen(lauf) && $('#pstat')) $('#pstat').innerHTML = saisonHtml([hier, ...andere], true, S.admin, !!m.ohneLevel);
+  if (andere.length && profilOffen(lauf) && $('#pstat')) { const auf = $('#pstat .pmehr')?.open; $('#pstat').innerHTML = saisonHtml([hier, ...andere], true, S.admin, !!m.ohneLevel, true); if (auf && $('#pstat .pmehr')) $('#pstat .pmehr').open = true; }
 }
 // Konto löschen: eigene Profildaten, Teamzugänge, Push auf diesem Gerät und das Login. Der Kadereintrag bleibt beim Team (Trainer kann ihn entfernen).
 async function kontoLoeschen() {
