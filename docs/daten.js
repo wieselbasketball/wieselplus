@@ -1,6 +1,7 @@
 // WieselPlus – Import und Export für Trainer (Verwalten → „Import & Export“). Wird erst beim Öffnen nachgeladen.
 // Import:  Mitglieder aus CSV/Excel (.xlsx) oder eingefügtem Text, Termine aus einer iCal-Datei (.ics, z. B. Kalender-Sync von SpielerPlus).
 // Export:  Kader, Termine mit Zusagen, Statistik und Kasse als Excel (.xlsx) oder CSV; komplettes Backup des Teams als JSON.
+// Alte Anwesenheit: einmalig beim Umzug je Person Trainings/Spiele „da / von“ eintragen (teams/{t}.altwerte, Rechnung in erfolge.js: altVon).
 // Excel wird ohne fremde Bibliothek gelesen und geschrieben (xlsx = ZIP mit XML). Die Parser oben sind reine Funktionen (tests/daten.test.mjs).
 
 // ---------- ZIP ----------
@@ -239,6 +240,62 @@ export function icsLesen(text) {
 }
 
 // ---------- Oberfläche ----------
+import { saisonsVon, saisonName } from './profil.js?v=5';
+
+// ---------- Alte Anwesenheit (reine Funktionen, getestet in tests/daten.test.mjs) ----------
+// Eingefügte Liste lesen: je Zeile Name, dann „da/von“ für Trainings und optional für Spiele, z. B. „Jonas Becker 25/32 8/12“
+// (auch „25 von 32“, Tab/;/, als Trenner). Ergebnis: { werte: {mid: {t, tn, s, sn}}, unbekannt: [Zeilen ohne passenden Namen] }
+const normName = n => String(n || '').toLowerCase().replace(/ı/g, 'i').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ß]+/g, ' ').trim();
+export function altListeLesen(text, mitglieder) {
+  const werte = {}, unbekannt = [], nach = new Map(mitglieder.map(m => [normName(m.name), m.id]));
+  for (const roh of String(text || '').split(/\r?\n/)) {
+    const z = roh.trim(); if (!z) continue;
+    const paare = [...z.matchAll(/(\d+)\s*(?:\/|von|of)\s*(\d+)/gi)], name = normName(z.slice(0, paare[0]?.index ?? z.length).replace(/[;,\t:]+$/, ''));
+    const mid = nach.get(name) || [...nach].find(([n]) => name && (n.startsWith(name + ' ') || n.endsWith(' ' + name)))?.[1];
+    if (!mid || !paare.length) { unbekannt.push(z); continue; }
+    const [t, s] = paare; werte[mid] = { t: +t[1], tn: +t[2], s: s ? +s[1] : 0, sn: s ? +s[2] : 0 };
+  }
+  return { werte, unbekannt };
+}
+// Tabelle (Excel/CSV/aus Excel kopiert) lesen: Spalten Name, Trainings da, Trainings von, Spiele da, Spiele von, Im Team seit.
+// Mit Kopfzeile (Namen frei, z. B. „Trainings dabei“, „Trainings gesamt“) oder ohne in genau dieser Reihenfolge.
+// Ergebnis: { werte: {mid: {t, tn, s, sn}}, seit: {mid: 'JJJJ-MM-TT'}, unbekannt: [Namen] }
+export const ALT_KOPF = ['Name', 'Trainings da', 'Trainings von', 'Spiele da', 'Spiele von', 'Im Team seit'];
+export function datumParsen(v) {
+  if (v === '' || v == null) return '';
+  if (typeof v === 'number' || /^\d{5}(\.\d+)?$/.test(String(v))) return new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(v)) * 864e5).toISOString().slice(0, 10);
+  const s = String(v).trim(); let m;
+  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  if ((m = /^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/.exec(s)) && +m[2] <= 12 && +m[1] <= 31) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return '';
+}
+export function altTabelleLesen(zeilen, mitglieder) {
+  const z = zeilen.filter(r => r.some(c => String(c ?? '').trim()));
+  const kopf = z.length && !z[0].slice(1).some(c => /^\d+$/.test(String(c ?? '').trim())) ? z[0].map(c => String(c ?? '').toLowerCase()) : null;
+  const spalte = (re, std) => { if (!kopf) return std; const i = kopf.findIndex(re); return i; };
+  const tr = c => /train|übung|practice/.test(c), sp = c => /spiel(?!er)|game|match/.test(c), von = c => /von|gesamt|soll|total|of|max|alle/.test(c);
+  const S = { name: spalte(c => /name|spieler|person/.test(c), 0), t: spalte(c => tr(c) && !von(c), 1), tn: spalte(c => tr(c) && von(c), 2),
+    s: spalte(c => sp(c) && !von(c), 3), sn: spalte(c => sp(c) && von(c), 4), seit: spalte(c => /seit|beitritt|eintritt|since|join|start/.test(c), 5) };
+  if (kopf && S.name < 0) S.name = 0;
+  const nach = new Map(mitglieder.map(m => [normName(m.name), m.id])), werte = {}, seit = {}, unbekannt = [];
+  const zahl = v => { const s = String(v ?? '').trim(); return /^\d+$/.test(s) ? Number(s) : null; };
+  for (const r of kopf ? z.slice(1) : z) {
+    const name = normName(r[S.name]); if (!name) continue;
+    const mid = nach.get(name) || [...nach].find(([n]) => n.startsWith(name + ' ') || n.endsWith(' ' + name))?.[1];
+    if (!mid) { unbekannt.push(String(r[S.name]).trim()); continue; }
+    const [t, tn, s, sn] = ['t', 'tn', 's', 'sn'].map(k => S[k] >= 0 ? zahl(r[S[k]]) : null);
+    if (t != null || s != null) werte[mid] = { t: t ?? 0, tn: t == null ? 0 : tn ?? t, s: s ?? 0, sn: s == null ? 0 : sn ?? s };
+    const d = S.seit >= 0 ? datumParsen(r[S.seit]) : ''; if (d) seit[mid] = d;
+  }
+  return { werte, seit, unbekannt };
+}
+// altwerte des Teams für eine Saison [ab, bis) ersetzen: Einträge dieser Saison weg, neuer Eintrag unter dem Stand (leer = nur löschen)
+export function altwerteNeu(alt, ab, bis, stand, p) {
+  const neu = Object.fromEntries(Object.entries(alt || {}).filter(([k]) => k < ab || (bis && k >= bis)));
+  if (Object.keys(p).length) neu[stand] = p;
+  return neu;
+}
+
 let A = null; // Schnittstelle zu team.js: { S, fb, TEAM, zeige, esc, … }
 const $ = s => document.querySelector(s);
 function herunterladen(inhalt, name, typ) {
@@ -255,6 +312,7 @@ export function dDaten(api) {
   zeige('Import & Export', `<div class="menu links">
     <button class="mp" data-dx="imp-mitglieder">${A.ICON.teams}<span>Mitglieder importieren<small>aus Excel, CSV oder einer kopierten Liste</small></span></button>
     <button class="mp" data-dx="imp-termine">${A.ICON.kal}<span>Termine importieren<small>aus einer Kalenderdatei (.ics), z. B. von SpielerPlus</small></span></button>
+    <button class="mp" data-dx="alt">${A.ICON.teams}<span>Alte Anwesenheit übernehmen<small>einmalig beim Umzug: Trainings und Spiele „da / von“ je Person</small></span></button>
     <button class="mp" data-dx="export">${A.ICON.liste}<span>Daten exportieren<small>Kader, Zusagen, Statistik${S.kw ? ', Kasse' : ''} als Excel oder CSV</small></span></button>
     <button class="mp" data-dx="backup">${A.ICON.app}<span>Komplettes Backup<small>alle Daten des Teams als JSON-Datei</small></span></button>
   </div>
@@ -277,11 +335,111 @@ async function aktion(a, t) {
   if (a === 'imp-mitglieder') return dMitgliederImport();
   if (a === 'imp-termine') return dTermineImport();
   if (a === 'export') return dExport();
+  if (a === 'alt') return dAltwerte();
+  if (a === 'alt-liste') return altListe();
+  if (a === 'alt-vorlage') return altVorlage();
+  if (a === 'alt-speichern') return altSpeichern(t);
   if (a === 'backup') return backup(t);
   if (a === 'm-lesen') return mitgliederLesen();
   if (a === 'm-speichern') return mitgliederSpeichern(t);
   if (a === 't-speichern') return termineSpeichern(t);
   if (a.startsWith('x-')) return exportieren(a.slice(2));
+}
+
+// ----- Alte Anwesenheit -----
+const tagMinus = (d, n = 1) => new Date(new Date(d + 'T12:00:00').getTime() - n * 864e5).toLocaleDateString('sv-SE');
+function altSaisons() {
+  const { S, heute } = A;
+  return saisonsVon(S.doc, tagMinus(heute, 3 * 366), heute).reverse();
+}
+function altStandard(s) {
+  const { S, heute } = A, da = Object.keys(S.doc.altwerte || {}).find(k => k >= s.ab && k < s.bis);
+  if (da) return da;
+  if (s.bis <= heute) return tagMinus(s.bis);
+  const seit = A.teamSeit(S); return seit > s.ab && seit <= heute ? tagMinus(seit) : tagMinus(heute);
+}
+function dAltwerte(ab) {
+  const { S, esc, heute } = A, ss = altSaisons(), s = ss.find(x => x.ab === ab) || ss[0], stand = altStandard(s);
+  const p = (S.doc.altwerte || {})[Object.keys(S.doc.altwerte || {}).find(k => k >= s.ab && k < s.bis)] || {};
+  const haeufig = f => { const z = {}; for (const x of Object.values(p)) if (x[f]) z[x[f]] = (z[x[f]] || 0) + 1; return Object.entries(z).sort((a, b) => b[1] - a[1])[0]?.[0] || ''; };
+  const tn = haeufig('tn'), sn = haeufig('sn');
+  const ms = [...A.aktive()].sort((a, b) => ((a.rolle || 'Spieler') !== 'Spieler') - ((b.rolle || 'Spieler') !== 'Spieler') || a.name.localeCompare(b.name, 'de'));
+  const feld = (mid, f, v, auto) => `<input data-alt="${esc(mid)}" data-f="${f}" inputmode="numeric" value="${v === '' || v == null ? '' : esc(String(v))}"${auto ? ' data-auto="1"' : ''}${!auto && f.endsWith('n') ? ' class="geaend"' : ''} aria-label="${f}">`;
+  const zeile = m => { const x = p[m.id], hat = !!x;
+    return `<tr class="awn"><td>${esc(m.name)}${(m.rolle || 'Spieler') !== 'Spieler' ? ` <span class="hint">· ${esc(m.rolle)}</span>` : ''}</td>
+      <td class="awz">${feld(m.id, 't', hat ? x.t : '')} / ${feld(m.id, 'tn', hat ? x.tn : tn, !hat || !x.tn || String(x.tn) === tn)}</td>
+      <td class="awz">${feld(m.id, 's', hat && x.sn ? x.s : '')} / ${feld(m.id, 'sn', hat && x.sn ? x.sn : sn, !hat || !x.sn || String(x.sn) === sn)}</td></tr>
+      <tr class="aws"><td colspan="3"><label class="awseit hint">im Team seit <input type="date" data-seit="${esc(m.id)}" value="${esc(m.seit || '')}" max="${heute}"></label></td></tr>`; };
+  A.zeige('Alte Anwesenheit übernehmen', `<p class="hint">Einmalig für den Umzug, z. B. aus SpielerPlus: wie oft jede Person bis zum Start mit WieselPlus da war. Die Zahlen zählen im Profil (Trainings, Quote, Spiele), in der Statistik „ganze Saison“ und bei Abzeichen nach Anzahl – nicht für Level, Meilensteine, Treue und Rekorde.</p>
+    <div class="f"><label>Saison<select id="alt-saison">${ss.map(x => `<option value="${x.ab}"${x.ab === s.ab ? ' selected' : ''}>${esc(saisonName(x.ab))} (ab ${A.fmtDay(x.ab)})${x.bis > heute ? ' · läuft' : ''}</option>`).join('')}</select></label>
+    <label>Stand bis<input type="date" id="alt-stand" value="${stand}" min="${s.ab}" max="${s.bis > heute ? tagMinus(heute) : tagMinus(s.bis)}"></label>
+    <label>Trainings gesamt<input id="alt-tn" inputmode="numeric" value="${esc(tn)}"></label><label>Spiele gesamt<input id="alt-sn" inputmode="numeric" value="${esc(sn)}"></label></div>
+    <p class="hint" style="margin-top:-4px">„Stand bis“ = letzter Tag, den die Zahlen abdecken (vorgeschlagen: Tag vor der ersten Antwort in WieselPlus). Spiele und Trainings bis dahin zählen nur über diese Zahlen. Die Gesamtzahlen gelten für alle, pro Person änderbar (z. B. wer später dazukam).</p>
+    ${ms.length ? `<table class="aw"><tr><th>Name</th><th>Trainings</th><th>Spiele</th></tr>${ms.map(zeile).join('')}</table>` : '<div class="empty">Noch niemand im Kader.</div>'}
+    <p class="hint">Leeres Feld = nichts übernehmen. Alle Felder leeren und speichern löscht die Werte dieser Saison.</p>
+    <p class="hint">„Im Team seit“: Termine vor diesem Tag zählen für die Person nicht (Quote, Statistik, Trend, Abzeichen). Leer = von Anfang an dabei. Wer neu in den Kader kommt, bekommt automatisch den Tag des Eintrags.</p>
+    <details><summary class="hint">… oder aus Excel/CSV übernehmen</summary>
+    <p class="hint">Spalten: ${ALT_KOPF.join(', ')}. Am einfachsten die Vorlage herunterladen (alle aus dem Kader stehen schon drin), ausfüllen und hier wieder auswählen.</p>
+    <p>${knopf('alt-vorlage', 'Vorlage (Excel) herunterladen')}</p>
+    <div class="f"><label class="w">Datei (.xlsx oder .csv)<input type="file" id="alt-datei" accept=".csv,.txt,.tsv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+    <label class="w">… oder Liste einfügen (z. B. aus Excel kopiert, oder „Jonas Becker 25/32 8/12“)<textarea id="alt-text" rows="4" placeholder="Jonas Becker 25/32 8/12&#10;Tom Schulz 8/32"></textarea></label></div>
+    <p>${knopf('alt-liste', 'In die Tabelle übernehmen')}</p><div id="alt-unbekannt"></div></details>
+    <p>${knopf('alt-speichern', 'Speichern', false)} ${knopf('start', 'Zurück zu Import & Export')}</p>`);
+  $('#alt-saison').addEventListener('change', e => dAltwerte(e.target.value));
+  $('#alt-datei').addEventListener('change', () => altListe().catch(e => alert('Fehler: ' + (e.message || e))));
+  for (const f of ['tn', 'sn']) $('#alt-' + f).addEventListener('input', e => document.querySelectorAll(`#dlg input[data-f="${f}"][data-auto="1"]`).forEach(i => { i.value = e.target.value; }));
+  document.querySelectorAll('#dlg input[data-f$="n"]').forEach(i => i.addEventListener('input', () => { i.dataset.auto = i.value === $('#alt-' + i.dataset.f).value ? '1' : ''; i.classList.toggle('geaend', !i.dataset.auto); }));
+}
+const altFeld = (mid, f) => document.querySelector(`#dlg input[data-alt="${CSS.escape(mid)}"][data-f="${f}"]`);
+async function altListe() {
+  const datei = $('#alt-datei')?.files?.[0], text = $('#alt-text').value;
+  let r;
+  if (datei) {
+    const buf = await datei.arrayBuffer();
+    if (/\.xls$/i.test(datei.name)) throw new Error('Alte .xls-Dateien gehen nicht. Bitte in Excel „Speichern unter“ → .xlsx oder CSV.');
+    r = altTabelleLesen(/\.xlsx$/i.test(datei.name) || new Uint8Array(buf.slice(0, 2)).join() === '80,75' ? await xlsxLesen(buf) : csvLesen(textDekodieren(buf)), A.aktive());
+    $('#alt-datei').value = '';
+  } else if (/[\t;]/.test(text)) r = altTabelleLesen(csvLesen(text), A.aktive());
+  else r = { seit: {}, ...altListeLesen(text, A.aktive()) };
+  const { werte, seit, unbekannt } = r;
+  for (const [mid, x] of Object.entries(werte)) for (const f of ['t', 'tn', 's', 'sn']) { const i = altFeld(mid, f); if (!i || (f.startsWith('s') && !x.sn)) continue; i.value = x[f]; if (f.endsWith('n')) i.dispatchEvent(new Event('input')); }
+  for (const [mid, d] of Object.entries(seit)) { const i = document.querySelector(`#dlg input[data-seit="${CSS.escape(mid)}"]`); if (i) i.value = d; }
+  const n = new Set([...Object.keys(werte), ...Object.keys(seit)]).size;
+  $('#alt-unbekannt').innerHTML = `<p class="hint">${n} Personen übernommen.${unbekannt.length ? ` Nicht erkannt: ${unbekannt.map(A.esc).join(' · ')}` : ''}</p>`;
+}
+// Vorlage: alle aus dem Kader mit den Werten, die gerade im Fenster stehen
+function altVorlage() {
+  const v = (mid, f) => altFeld(mid, f)?.value ?? '', zeilen = [ALT_KOPF];
+  for (const m of A.aktive()) { const s = document.querySelector(`#dlg input[data-seit="${CSS.escape(m.id)}"]`)?.value || '';
+    zeilen.push([m.name, ...['t', 'tn', 's', 'sn'].map(f => { const x = v(m.id, f); return /^\d+$/.test(x) ? Number(x) : x; }), s ? `${s.slice(8)}.${s.slice(5, 7)}.${s.slice(0, 4)}` : '']); }
+  herunterladen(xlsxSchreiben([{ name: 'Alte Anwesenheit', zeilen }]), dateiName('xlsx').replace('.xlsx', '-anwesenheit.xlsx'));
+}
+async function altSpeichern(btn) {
+  const { S, fb, TEAM, heute } = A, s = altSaisons().find(x => x.ab === $('#alt-saison').value), stand = $('#alt-stand').value;
+  const max = s.bis > heute ? tagMinus(heute) : tagMinus(s.bis);
+  if (!stand || stand < s.ab || stand > max) return alert(`„Stand bis“ muss zwischen ${A.fmtDay(s.ab)} und ${A.fmtDay(max)} liegen.`);
+  const zahl = v => { const n = Number(String(v).trim()); return String(v).trim() === '' ? null : Number.isInteger(n) && n >= 0 && n <= 999 ? n : NaN; };
+  const p = {}, fehler = [];
+  for (const m of A.aktive()) {
+    const [t, tn, sp, sn] = ['t', 'tn', 's', 'sn'].map(f => zahl(altFeld(m.id, f)?.value ?? ''));
+    if (t == null && sp == null) continue;
+    if ([t, tn, sp, sn].some(Number.isNaN) || (t != null && (tn == null || t > tn)) || (sp != null && (sn == null || sp > sn))) { fehler.push(m.name); continue; }
+    p[m.id] = { t: t ?? 0, tn: t == null ? 0 : tn, s: sp ?? 0, sn: sp == null ? 0 : sn };
+  }
+  if (fehler.length) return alert(`Bitte prüfen (ganze Zahlen, „da“ höchstens „von“): ${fehler.join(', ')}`);
+  // „Im Team seit“ je Person (mitglieder[].seit); Personen per Einladungslink wandern dabei in die Kaderliste (wie beim Bearbeiten im Kader)
+  let seitNeu = false;
+  const liste = A.alleMitglieder().map(({ perLink, seit, ...x }) => {
+    const i = document.querySelector(`#dlg input[data-seit="${CSS.escape(x.id)}"]`), v = i ? (i.value <= heute ? i.value : heute) : seit || '';
+    if (v !== (seit || '')) seitNeu = true;
+    return v ? { ...x, seit: v } : x;
+  });
+  btn.disabled = true;
+  const neu = altwerteNeu(S.doc.altwerte, s.ab, s.bis, stand, p);
+  await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM), { altwerte: neu, ...(seitNeu ? { mitglieder: liste } : {}) });
+  S.doc.altwerte = neu; if (seitNeu) S.doc.mitglieder = liste; A.render();
+  A.zeige('Alte Anwesenheit gespeichert', `<p>${Object.keys(p).length ? `Für ${Object.keys(p).length} Personen gespeichert (Saison ${A.esc(saisonName(s.ab))}, Stand ${A.fmtDay(stand)}).` : `Die übernommenen Werte der Saison ${A.esc(saisonName(s.ab))} sind gelöscht.`}</p>
+    <p class="hint">Sie zählen ab jetzt im Profil, in der Statistik „ganze Saison“ und bei Abzeichen nach Anzahl.</p><p>${knopf('alt', 'Nochmal ändern')} ${knopf('start', 'Zurück zu Import & Export')}</p>`);
 }
 
 // ----- Mitglieder -----

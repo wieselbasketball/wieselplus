@@ -97,6 +97,9 @@ await T('Beitritt mit fremder Mitglieds-ID', (() => { const db = as('a9@x.de'), 
   b.set(doc(db, 'teams/1/beitritte/a'), { name: 'Max übernommen', nr: '' }); return b.commit(); })(), false);
 await T('Beitritt mit beliebiger ID', beitritt(as('b2@x.de'), 'b2@x.de', 'gut', { mid: 'xyz' }), false);
 await T('Beitritt mit Zusatzfeldern', beitritt(as('b1@x.de'), 'b1@x.de', 'gut', { extra: { rolle: 'Trainer' } }), false);
+await T('Beitritt mit Im-Team-seit-Datum', beitritt(as('b3@x.de'), 'b3@x.de', 'gut', { extra: { seit: '2026-12-17' } }), true);
+await T('Beitritt mit seit als Zahl', beitritt(as('b4@x.de'), 'b4@x.de', 'gut', { extra: { seit: 5 } }), false);
+await T('Beitritt mit fremdem Zusatzfeld', beitritt(as('b5@x.de'), 'b5@x.de', 'gut', { extra: { admin: true } }), false);
 await T('Zweiter Beitritt desselben Nutzers', beitritt(as('a1@x.de'), 'a1@x.de', 'gut'), false);
 await T('Trainer entzieht Zugang', (async () => { const { deleteDoc } = await import('firebase/firestore'); return deleteDoc(doc(tom, 'teams/1/zugang/a1@x.de')); })(), true);
 await T('Wieder-Beitritt nach Entzug mit gültigem Link', beitritt(as('a1@x.de'), 'a1@x.de', 'gut'), true);

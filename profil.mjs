@@ -5,7 +5,7 @@
 // schreiben nur dieser Lauf (Dienstkonto). E-Mail-Adressen werden nicht gespeichert.
 // TROCKEN=1: nichts schreiben, nur ausgeben.
 import { readFileSync, existsSync } from 'fs';
-import { saisonsVon, saisonZeilen, profilTermine, mitAltTerminen, erstesDatum, aktuellerSaisonStart, wtRegel } from './docs/profil.js';
+import { saisonsVon, saisonZeilen, profilTermine, mitAltTerminen, erstesDatum, aktuellerSaisonStart, wtRegel, altFrueh } from './docs/profil.js';
 
 const IN_FUNCTION = process.env.IN_FUNCTION === '1', TROCKEN = !!process.env.TROCKEN;
 const { initializeApp } = await import('firebase-admin/app');
@@ -52,7 +52,7 @@ for (const team of teams) {
 // 2. Zeilen je Person und Team
 const zeilen = {}; // `${tid}:${mid}` → {id, name, rolle, saisons}
 for (const [tid, t] of Object.entries(T)) for (const m of t.mitglieder) {
-  const saisons = saisonsVon(t.doc, [erstesDatum(t.datum, t.tant, m.id) || t.saison, t.saison].sort()[0], heute);
+  const saisons = saisonsVon(t.doc, [erstesDatum(t.datum, t.tant, m.id) || t.saison, altFrueh(t.doc, m.id) || t.saison, t.saison].sort()[0], heute);
   zeilen[`${tid}:${m.id}`] = { id: tid, name: t.team.name, rolle: m.rolle || 'Spieler', inaktiv: !!m.inaktiv,
     saisons: saisonZeilen({ doc: t.doc, termine: t.termine, ant: t.ant, tv: t.tv, aufg: t.aufg, mitglieder: t.mitglieder, mid: m.id, saisons, heute, jetzt: jetzt.getTime(), seit: t.seit }) };
 }

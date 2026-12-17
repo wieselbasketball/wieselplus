@@ -286,7 +286,8 @@ service cloud.firestore {
         allow delete: if trainer(t);
         allow create, update: if trainer(t) || (tritBei(t)
           && getAfter(zugNachher(t)).data.mitglied == mid
-          && request.resource.data.keys().hasOnly(['name', 'nr', 'rolle'])
+          && request.resource.data.keys().hasOnly(['name', 'nr', 'rolle', 'seit'])
+          && request.resource.data.get('seit', '') is string && request.resource.data.get('seit', '').size() <= 10
           && request.resource.data.get('rolle', 'Spieler') in ['Spieler', 'Trainer']
           && (request.resource.data.get('rolle', 'Spieler') == 'Spieler' || getAfter(zugNachher(t)).data.rolle == 'trainer')
           && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60

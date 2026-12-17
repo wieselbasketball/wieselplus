@@ -2,7 +2,7 @@
 // Team-Option teams/{t}.karriere {an, serienschutz} (Standard aus); jede Person kann es in Mein Profil für sich ausblenden (namen/{mid}.ohneLevel).
 // Alles wird aus den Saison-Zeilen des Profils gerechnet (docs/profil.js: saisonZeilen), nichts extra gespeichert, nie zurückgesetzt.
 // zeilen = [{ab, laeuft, trainings, spiele, mvp, aufgaben, serie, abz: [{icon, name}], team?}] über alle Teams und Saisons einer Person.
-import { saisonName } from './profil.js?v=4';
+import { saisonName } from './profil.js?v=5';
 
 // Erfahrungspunkte je Sache
 export const XP = { training: 10, spiel: 15, aufgabe: 20, mvp: 30, abzeichen: 25 };

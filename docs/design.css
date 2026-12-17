@@ -408,3 +408,14 @@ input[type=date], input[type=time] { min-width:0; max-width:100%; box-sizing:bor
 .lvp { display:inline-block; font:inherit; font-size:12px; font-weight:800; color:#92400e; background:#fde68a; border:0; border-radius:999px; padding:2px 9px; margin-top:4px; }
 button.lvl-knopf { width:100%; border:0; font:inherit; text-align:left; cursor:pointer; }
 .lvl-pf { font-size:26px; opacity:.7; padding-left:4px; }
+/* Alte Anwesenheit übernehmen (Import & Export) */
+.aw { width:100%; border-collapse:collapse; margin:6px 0; }
+.aw th { font-size:12px; color:var(--muted, #666); font-weight:600; padding:4px 2px; border-bottom:1px solid #e6e6ea; text-align:center; }
+.aw th:first-child { text-align:left; }
+.aw td { padding:5px 2px; border-bottom:1px solid #f0f0f2; font-size:14px; }
+.aw tr.awn td { border-bottom:0; padding-bottom:0; }
+.awz { white-space:nowrap; text-align:center; }
+.aw .awz input { width:3.1em; min-width:0; padding:6px 4px; text-align:center; border:1px solid #d6d6dc; border-radius:8px; font:inherit; }
+.awz input.geaend { background:#fff6d6; }
+.awseit { display:flex; align-items:center; gap:4px; margin-top:3px; font-size:12px; }
+.aw .awseit input { font:inherit; font-size:16px; min-height:36px; padding:2px 6px; border:1px solid #d6d6dc; border-radius:8px; width:auto; max-width:11em; }

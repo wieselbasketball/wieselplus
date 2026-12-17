@@ -12,13 +12,13 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=54';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=55';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
-import { rechner as erfolgsRechnen, istTeamAbz, SCHUTZ_MAX } from './erfolge.js?v=2';
-import { level, meilensteine, treue, sammlung, teamRekorde, hallenLegende } from './karriere.js?v=3';
-import { saisonName, saisonsVon, saisonZeilen, mitAltTerminen, erstesDatum, aktuellerSaisonStart, saisonAltNeu, aufgabenJeArt, wtRegel } from './profil.js?v=4';
+import { rechner as erfolgsRechnen, istTeamAbz, SCHUTZ_MAX, altVon, altGedeckt, altFrueh } from './erfolge.js?v=3';
+import { level, meilensteine, treue, sammlung, teamRekorde, hallenLegende } from './karriere.js?v=4';
+import { saisonName, saisonsVon, saisonZeilen, mitAltTerminen, erstesDatum, aktuellerSaisonStart, saisonAltNeu, aufgabenJeArt, wtRegel } from './profil.js?v=5';
 starteSprache();
 
 // Nachbar-Apps auf eigenen Subdomains von wieselplus.de (Repos wiesel-spielplan und sr-quittung)
@@ -124,7 +124,13 @@ function serienDaten(x) {
 }
 const WIEDERHOLUNG = { keine: 'einmalig', w1: 'jede Woche', w2: 'alle 2 Wochen', m1: 'jeden Monat' };
 // Personenkreis, Zusagefrist, Höchstzahl. Sichtbarkeit erzwingen die Firestore-Regeln, Frist und Höchstzahl die App.
-const fuer = (e, mid) => !e.personen || e.alle !== false || e.personen.includes(mid);
+// Termin gilt für die Person: Personenkreis und „Im Team seit“ (mitglieder[].seit; davor zählt nichts in Quote, Statistik, Trend, Abzeichen)
+const fuer = (e, mid) => (!e.personen || e.alle !== false || e.personen.includes(mid)) && !(e.datum < seitVon(mid));
+let seitC = { a: null, b: null, v: new Map() };
+function seitVon(mid) {
+  if (seitC.a !== S.doc.mitglieder || seitC.b !== S.beitritte) seitC = { a: S.doc.mitglieder, b: S.beitritte, v: new Map(alleMitglieder().map(m => [m.id, m.seit || ''])) };
+  return seitC.v.get(mid) || '';
+}
 // Frist-Regeln (Stunden vorher, Wochentag + Uhrzeit, letztes Training davor) rechnet docs/frist.js; alleTermine() setzt fristBis/aufgBis
 const fristEnde = e => e.fristBis !== undefined ? (e.fristBis == null ? null : new Date(e.fristBis)) : fristZeit(e.frist, beginnVon(e));
 // Ab Beginn des Termins sind Zu-/Absagen immer gesperrt, auch ohne Frist (Termine ohne Uhrzeit: ab dem Folgetag).
@@ -161,7 +167,7 @@ const gebText = g => g ? `${g.slice(3, 5)}.${g.slice(0, 2)}.` : '';
 const alleMitglieder = () => {
   const ids = new Set(S.doc.mitglieder.map(m => m.id));
   return [...S.doc.mitglieder, ...Object.entries(S.beitritte).filter(([id]) => !ids.has(id))
-    .map(([id, b]) => ({ id, name: b.name, nr: b.nr || '', rolle: b.rolle || 'Spieler', perLink: true }))].map(mitNamen);
+    .map(([id, b]) => ({ id, name: b.name, nr: b.nr || '', rolle: b.rolle || 'Spieler', ...(b.seit ? { seit: b.seit } : {}), perLink: true }))].map(mitNamen);
 };
 const aktive = () => alleMitglieder().filter(m => !m.inaktiv);
 const teilnehmer = e => aktive().filter(m => fuer(e, m.id));
@@ -636,9 +642,15 @@ function rStatistik() {
   const ev = alleTermine().filter(e => !e.abgesagt && e.datum >= von && e.datum <= bis && passtArt(e, f.art) && !istDienst(e)
     && (f.preset !== 'bisHeute' || mvpFenster(e)[0] <= Date.now()));
   const personen = f.person ? aktive().filter(m => m.id === f.person) : aktive();
+  // „ganze Saison“: übernommene Anwesenheit (Verwalten → Import & Export) ersetzt die Spiele/Trainings bis zu ihrem Stand;
+  // da = Zusage, Rest = Absage. Nur bei Spielen/Trainings, nicht bei Extras.
+  const mitAlt = ['saison', 'bisHeute'].includes(f.preset) && ['alle', 'training', 'spiel'].includes(f.art);
+  let altBis = '';
   const rows = personen.map(m => {
-    const r = { m, y: 0, m_: 0, n: 0, o: 0, total: 0 };
-    for (const e of ev) { if (!fuer(e, m.id)) continue; r.total++; const st = ant(e.id, m.id)?.status; if (st === 'y') r.y++; else if (st === 'm') r.m_++; else if (st === 'n') r.n++; else r.o++; }
+    const r = { m, y: 0, m_: 0, n: 0, o: 0, total: 0 }, al = mitAlt ? altVon(S.doc, m.id, von, heute) : { bis: '' };
+    if (al.bis) { const [d, n] = f.art === 'training' ? [al.t, al.tn] : f.art === 'spiel' ? [al.s, al.sn] : [al.t + al.s, al.tn + al.sn];
+      r.y += d; r.n += Math.max(0, n - d); r.total += Math.max(n, d); if (al.bis > altBis) altBis = al.bis; }
+    for (const e of ev) { if (!fuer(e, m.id) || altGedeckt(al, e)) continue; r.total++; const st = ant(e.id, m.id)?.status; if (st === 'y') r.y++; else if (st === 'm') r.m_++; else if (st === 'n') r.n++; else r.o++; }
     return r;
   });
   const pct = (a, b) => b ? Math.round(100 * a / b) : null;
@@ -664,6 +676,7 @@ function rStatistik() {
   </div>
   <table class="stat"><tr><th>Name</th><th>Zusagen</th><th class="r">✓</th><th class="r hide-s">?</th><th class="r">✗</th><th class="r">offen</th></tr>
   ${[...sp, ...(stab.length ? [null] : []), ...stab].map(r => !r ? `<tr class="trenn"><th colspan="6">Trainer und Betreuer</th></tr>` : `<tr${r.m.id === S.me ? ' class="ich"' : ''}><td class="mit">${pb(r.m.id, r.m.name)}${esc(r.m.name)}${r.m.id === S.me ? ' <span class="du">du</span>' : ''}</td><td>${bar(pct(r.y, r.total))}</td><td class="r">${r.y}</td><td class="r hide-s">${r.m_}</td><td class="r">${r.n}</td><td class="r">${r.o ? `<b style="color:var(--red)">${r.o}</b>` : '0'}</td></tr>`).join('')}</table>`;
+  if (altBis) h += `<p class="hint">Enthält übernommene Anwesenheit bis ${fmtDay(altBis)} (Verwalten → Import &amp; Export).</p>`;
   if (stdAn() || (S.doc.stdZusage || []).some(z => z.ab <= bis && (!z.bis || z.bis >= von))) h += '<p class="hint">Standardzusage: Trainings ohne Antwort zählen als Zusage.</p>';
   h += mvpStatistik(personen, von, bis);
   if (f.person && ev.length) {
@@ -1165,7 +1178,7 @@ function dVerwalten() {
   </div>`);
 }
 // Import & Export (docs/daten.js, erst bei Bedarf geladen)
-const datenApi = () => ({ saisonStart, S, fb, TEAM, heute, ICON, zeige, esc, uid, fmtDay, render, alleTermine, alleMitglieder, aktive, ant, fuer, zugVon, buchungen });
+const datenApi = () => ({ saisonStart, teamSeit, S, fb, TEAM, heute, ICON, zeige, esc, uid, fmtDay, render, alleTermine, alleMitglieder, aktive, ant, fuer, zugVon, buchungen });
 const initialen = n => String(n || '?').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 
 // ---------- Mannschaftskasse ----------
@@ -1781,7 +1794,7 @@ async function klick(ev, t) {
     if (a === 'pb-google') return bildSpeichern({ url: fb.authObj.currentUser.photoURL });
     if (a === 'pb-weg') return bildSpeichern(null);
     if (a === 'verwalten') return dVerwalten();
-    if (a === 'daten') return (await import('./daten.js?v=2')).dDaten(datenApi());
+    if (a === 'daten') return (await import('./daten.js?v=3')).dDaten(datenApi());
     if (a === 'abmelden') { dlg.close(); return fb.auth.signOut(fb.authObj); }
     if (a === 'konto-weg') return kontoLoeschen();
     if (a === 'quoten') return dQuoten();
@@ -1902,7 +1915,9 @@ async function absenden(ev) {
       render(); return dTermin(id);
     }
     if (ev.target.id === 'mf') {
-      const m = { id: f.mid || uid(), name: f.name.trim(), nr: f.nr.trim(), rolle: f.rolle, ...(f.inaktiv ? { inaktiv: true } : {}), ...(f.banner?.trim() ? { banner: f.banner.trim() } : {}), ...(f.bannerAbz ? { bannerAbz: f.bannerAbz } : {}) };
+      // Neue im Kader: „Im Team seit“ heute (David); bestehende behalten ihr Datum (ändern unter Import & Export → Alte Anwesenheit)
+      const seit = f.mid ? alleMitglieder().find(x => x.id === f.mid)?.seit : heute;
+      const m = { id: f.mid || uid(), name: f.name.trim(), nr: f.nr.trim(), rolle: f.rolle, ...(seit ? { seit } : {}), ...(f.inaktiv ? { inaktiv: true } : {}), ...(f.banner?.trim() ? { banner: f.banner.trim() } : {}), ...(f.bannerAbz ? { bannerAbz: f.bannerAbz } : {}) };
       S.doc.mitglieder = [...alleMitglieder().filter(x => x.id !== m.id).map(({ perLink, ...x }) => x), m];
       if (S.namen[m.id]) { fb.fs.setDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'namen', m.id), { name: m.name, nr: m.nr }, { merge: true }).catch(() => {}); S.namen[m.id] = { ...S.namen[m.id], name: m.name, nr: m.nr }; }
       // Kader, Teamzugang und „Meine Teams“ der Person in einem Schritt speichern
@@ -2368,7 +2383,7 @@ function dProfil() {
 // Erster Tag mit irgendeiner Antwort im Team (vorher wurde WieselPlus nicht genutzt: zählt nicht in die Quote); Standardzusage zählt ab ihrem Beginn
 const teamSeit = o => [...Object.values(o.tdat || {}), ...(o.doc?.stdZusage || []).map(z => z.ab)].filter(Boolean).sort()[0] || heute;
 function profilZeilen(o, mid, mitglieder) {
-  const ss = saisonStart(o), saisons = saisonsVon(o.doc, [erstesDatum(o.tdat || {}, o.tant, mid) || ss, ss].sort()[0], heute);
+  const ss = saisonStart(o), saisons = saisonsVon(o.doc, [erstesDatum(o.tdat || {}, o.tant, mid) || ss, altFrueh(o.doc, mid) || ss, ss].sort()[0], heute);
   const termine = mitAltTerminen(alleTermine({ ...o, trainingAb: saisons[0].ab }), o.tdat || {});
   return saisonZeilen({ doc: o.doc, termine, ant: (e, x) => antVon(o, e, x), tv: o.tv, aufg: o.aufg, mitglieder, mid, saisons, heute, jetzt: Date.now(), seit: teamSeit(o) });
 }
@@ -2394,7 +2409,8 @@ async function karriereTeam(id, z) {
 function saisonHtml(teams, wer, aufgAlle = true, ohneLevel = false, zu = false) {
   const alle = teams.flatMap(t => t.saisons.map(z => ({ ...z, team: t })));
   if (!alle.length) return '<div class="empty">Noch keine Zahlen.</div>';
-  const sum = k => alle.reduce((n, z) => n + (z[k] || 0), 0), soll = sum('trSoll');
+  // übernommene Anwesenheit (altT/altTn/altS) zählt in der Anzeige mit, ohne eigenen Hinweis (David: Variante A)
+  const sum = k => alle.reduce((n, z) => n + (z[k] || 0) + ({ trainings: z.altT, trSoll: z.altTn, spiele: z.altS }[k] || 0), 0), soll = sum('trSoll');
   const zahl = (n, t) => `<div><b>${n}</b><span>${t}</span></div>`;
   const jahre = [...new Set(alle.map(z => z.ab.slice(0, 4)))].sort().reverse(), nt = new Set(alle.map(z => z.team.id)).size;
   const ka = karriereAn() && !ohneLevel;
@@ -2405,9 +2421,10 @@ function saisonHtml(teams, wer, aufgAlle = true, ohneLevel = false, zu = false) 
   for (const j of jahre) {
     const zs = alle.filter(z => z.ab.startsWith(j));
     h += `<h3 class="sub">Saison ${esc(saisonName(zs[0].ab))}${zs.some(z => z.laeuft) ? ' · läuft' : ''}</h3>`;
-    for (const z of zs) h += `<div class="kteam"><div class="kt"><b>${esc(z.team.name)}</b>${z.team.rolle !== 'Spieler' ? ` <span class="hint">· ${esc(z.team.rolle)}</span>` : ''}<span class="hint">ab ${fmtDay(z.ab)}</span></div>
+    for (const z0 of zs) { const z = { ...z0, trainings: z0.trainings + (z0.altT || 0), trSoll: z0.trSoll + (z0.altTn || 0), spiele: z0.spiele + (z0.altS || 0) };
+      h += `<div class="kteam"><div class="kt"><b>${esc(z.team.name)}</b>${z.team.rolle !== 'Spieler' ? ` <span class="hint">· ${esc(z.team.rolle)}</span>` : ''}<span class="hint">ab ${fmtDay(z.ab)}</span></div>
       <div class="kw">${[`🏀 ${z.trainings}${z.trSoll ? ` von ${z.trSoll} Trainings (${Math.round(100 * z.trainings / z.trSoll)} %)` : ' Trainings'}`, `🏆 ${z.spiele} Spiele`, z.mvp ? `🏅 ${z.mvp}× MVP` : '', z.aufgaben ? `🤝 ${z.aufgaben} Aufgaben` : '', z.serie >= 3 ? `🔥 ${z.serie} in Folge (Rekord)` : ''].filter(Boolean).join(' · ')}</div>
-      ${z.abz?.length ? `<div class="abzmini">${z.abz.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</div>` : ''}</div>`;
+      ${z.abz?.length ? `<div class="abzmini">${z.abz.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</div>` : ''}</div>`; }
   }
   if (!ka) return h;
   return karriereHtml(alle, zu) + (zu ? `<details class="pmehr"><summary><span>Zahlen, Meilensteine &amp; Saisons</span><span class="kp">▾</span></summary>${h}</details>` : h);
@@ -2570,11 +2587,21 @@ function showBeitritt(user, msg = '') {
     const { doc, writeBatch } = fb.fs, b = writeBatch(fb.db), mid = 'link-' + user.uid, code = QS.get('einladung');
     const rolle = alsTrainer ? 'trainer' : 'mitglied';
     b.set(doc(fb.db, 'teams', TEAM, 'zugang', S.email), { email: S.email, rolle, mitglied: mid, einladung: code });
-    b.set(doc(fb.db, 'teams', TEAM, 'beitritte', mid), { name, nr, ...(alsTrainer ? { rolle: 'Trainer' } : {}) });
+    const beitritt = { name, nr, ...(alsTrainer ? { rolle: 'Trainer' } : {}) };
+    b.set(doc(fb.db, 'teams', TEAM, 'beitritte', mid), { ...beitritt, seit: heute });
     b.set(doc(fb.db, 'users', S.email, 'teams', TEAM), { rolle, mitglied: mid });
     if (alsTrainer) b.update(doc(fb.db, 'teams', TEAM, 'einladungen', code), { aktiv: false, genutzt: S.email });
     try {
-      await b.commit();
+      // „Im Team seit“ heute; mit älteren Firestore-Regeln (ohne Feld seit) ohne Datum noch einmal
+      await b.commit().catch(async err => {
+        if (err.code !== 'permission-denied') throw err;
+        const c = writeBatch(fb.db);
+        c.set(doc(fb.db, 'teams', TEAM, 'zugang', S.email), { email: S.email, rolle, mitglied: mid, einladung: code });
+        c.set(doc(fb.db, 'teams', TEAM, 'beitritte', mid), beitritt);
+        c.set(doc(fb.db, 'users', S.email, 'teams', TEAM), { rolle, mitglied: mid });
+        if (alsTrainer) c.update(doc(fb.db, 'teams', TEAM, 'einladungen', code), { aktiv: false, genutzt: S.email });
+        await c.commit();
+      });
       localStorage.removeItem('wp-einladung');
       QS.delete('einladung'); QS.delete('als'); history.replaceState(null, '', '?' + QS.toString());
       angemeldet(user);
