@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=52';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=53';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -553,8 +553,9 @@ function aufgabenUebersicht(ms) {
 
 // Statistik aus den Zu-/Absagen, filterbar nach Zeitraum (auch in die Zukunft), Termin-Art und Person.
 // Gezählt werden alle nicht ausgefallenen Termine im Zeitraum; künftige mit ihren bisherigen Antworten.
+// „ganze Saison (bis heute)“ zählt nur abgeschlossene Termine (Ende vorbei, ohne Endzeit: Beginn + 2 Std.), David 17.12.
 const plusTage = n => ds(new Date(Date.now() + n * 864e5));
-const STAT_PRESETS = { v28: 'letzte 4 Wochen', saison: 'ganze Saison', 'v30': 'letzte 30 Tage', 'z30': 'nächste 30 Tage', 'vz30': '± 30 Tage', frei: 'frei wählen' };
+const STAT_PRESETS = { v28: 'letzte 4 Wochen', bisHeute: 'ganze Saison (bis heute)', saison: 'ganze Saison', 'v30': 'letzte 30 Tage', 'z30': 'nächste 30 Tage', 'vz30': '± 30 Tage', frei: 'frei wählen' };
 function statZeitraum() {
   const f = S.stat, alle = alleTermine();
   if (f.preset === 'v28') return [plusTage(-28), plusTage(-1)];
@@ -562,6 +563,7 @@ function statZeitraum() {
   if (f.preset === 'z30') return [heute, plusTage(30)];
   if (f.preset === 'vz30') return [plusTage(-30), plusTage(30)];
   if (f.preset === 'frei') return [f.von || heute, f.bis || f.von || heute];
+  if (f.preset === 'bisHeute') return [saisonStart(), heute];
   return [saisonStart(), spaeter(alle.at(-1)?.datum ?? heute, saisonStart())];
 }
 // ---------- Anwesenheitsquoten ----------
@@ -631,7 +633,8 @@ function dQuoten() {
 
 function rStatistik() {
   const f = S.stat, [von, bis] = statZeitraum();
-  const ev = alleTermine().filter(e => !e.abgesagt && e.datum >= von && e.datum <= bis && passtArt(e, f.art) && !istDienst(e));
+  const ev = alleTermine().filter(e => !e.abgesagt && e.datum >= von && e.datum <= bis && passtArt(e, f.art) && !istDienst(e)
+    && (f.preset !== 'bisHeute' || mvpFenster(e)[0] <= Date.now()));
   const personen = f.person ? aktive().filter(m => m.id === f.person) : aktive();
   const rows = personen.map(m => {
     const r = { m, y: 0, m_: 0, n: 0, o: 0, total: 0 };
@@ -652,7 +655,7 @@ function rStatistik() {
     ${sel('st-art', { alle: 'alle Termine', spiel: 'nur Spiele', training: 'nur Trainings', extra: 'nur Extras' }, f.art)}
     ${sel('st-person', { '': 'alle Personen', ...Object.fromEntries(aktive().map(m => [m.id, m.name])) }, f.person)}
   </div>
-  <div class="count">${fmtDay(von)} bis ${fmtDay(bis)} · ${ev.length} Termine${zukunft ? `, davon ${zukunft} in der Zukunft (zählen mit den bisherigen Antworten)` : ''}</div>
+  <div class="count">${fmtDay(von)} bis ${fmtDay(bis)} · ${ev.length} Termine${f.preset === 'bisHeute' ? ' (nur abgeschlossene)' : ''}${zukunft ? `, davon ${zukunft} in der Zukunft (zählen mit den bisherigen Antworten)` : ''}</div>
   <div class="kpis">
     <div class="kpi"><b>${ev.length ? (sum('y') / ev.length).toFixed(1) : '–'}</b><span>Ø Zusagen pro Termin${sp.length && stab.length ? ' (Spieler)' : ''}</span></div>
     <div class="kpi"><b>${pct(sum('y'), gesamt) ?? '–'}${gesamt ? ' %' : ''}</b><span>Zusagequote</span></div>
