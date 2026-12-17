@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=55';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=56';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -257,18 +257,20 @@ function mvpListe() {
 }
 const mvpZahl = (mid, typ, von, bis) => mvpListe().filter(x => x.e.typ === typ && x.sieger.includes(mid) && (!von || x.e.datum >= von) && (!bis || x.e.datum <= bis)).length;
 const mvpNamen = ids => ids.map(nameVon).filter(Boolean).join(' & ');
-const mvpWas = e => e.typ === 'spiel' ? `beim Spiel ${e.titel}` : `beim Training ${fmtDay(e.datum).replace(/, \d{4}$/, '')}`;
+const mvpWas = e => e.typ === 'spiel' ? `beim Spiel ${e.titel}` : `beim Training ${TAGE[pd(e.datum).getDay()]}, ${pd(e.datum).toLocaleDateString(LOCALE(), { day: '2-digit', month: '2-digit' })}`;
 const fmtZeit = d => `${TAGE[d.getDay()]} ${d.toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' })}`;
 const mvpKey = id => `wp-mvp-${TEAM}-${id}`;
-// Hinweise oben in den Terminen: offene Abstimmungen (für dich) und frische Ergebnisse (letzte 3 Tage)
+// Hinweise oben in den Terminen: offene Abstimmungen (für dich) und nur das Ergebnis der zuletzt beendeten Abstimmung (bis 3 Tage danach)
 function mvpHinweise() {
   if (!S.doc.mvp?.spiel && !S.doc.mvp?.training) return '';
   const ts = alleTermine().filter(e => e.datum >= plusTage(-4) && e.datum <= heute && mvpAn(e));
-  let h = '';
+  let h = '', letzt = null;
   for (const e of ts) { const st = mvpStand(e);
     if (darfMvp(e, st)) h += `<div class="note mvp">🏅 <span><b>Wer war MVP ${esc(mvpWas(e))}?</b> <span class="hint">Abstimmen bis ${fmtZeit(st.bis)} Uhr · geheim</span></span><button class="btn small" data-mvp="${esc(e.id)}">Abstimmen</button></div>`;
-    else if (st.sieger.length && Date.now() - st.bis < 72 * 36e5) h += `<div class="note mvp ok">🏅 <span><b>${esc(mvpNamen(st.sieger))}</b> ist MVP ${esc(mvpWas(e))}${st.sieger.includes(S.me) ? ' – Glückwunsch!' : ''} <span class="hint">${st.max} Stimme${st.max === 1 ? '' : 'n'}</span></span></div>`;
+    else if (st.sieger.length && Date.now() - st.bis < 72 * 36e5 && (!letzt || st.bis > letzt.st.bis)) letzt = { e, st };
   }
+  if (letzt) { const { e, st } = letzt;
+    h += `<div class="note mvp ok">🏅 <span><b>${esc(mvpNamen(st.sieger))}</b> ${st.sieger.length > 1 ? 'sind' : 'ist'} MVP ${esc(mvpWas(e))}${st.sieger.includes(S.me) ? ' – Glückwunsch!' : ''} <span class="hint">${st.max} Stimme${st.max === 1 ? '' : 'n'}</span></span></div>`; }
   return h;
 }
 // Block im Termin-Dialog
