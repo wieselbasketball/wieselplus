@@ -26,7 +26,7 @@ END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:k2861127@wieselplus
-DTSTAMP:20261217T105736Z
+DTSTAMP:20261217T205503Z
 DTSTART;TZID=Europe/Berlin:20270116T173000
 DTEND;TZID=Europe/Berlin:20270116T193000
 SUMMARY:Kampfgericht: Weddinger Wiesel – Rostock Seawolves 3
@@ -36,7 +36,7 @@ DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Herren Ost
 END:VEVENT
 BEGIN:VEVENT
 UID:k2861152@wieselplus
-DTSTAMP:20261217T105736Z
+DTSTAMP:20261217T205503Z
 DTSTART;TZID=Europe/Berlin:20270220T200000
 DTEND;TZID=Europe/Berlin:20270220T220000
 SUMMARY:Kampfgericht: Weddinger Wiesel – RedHawks Potsdam
@@ -46,7 +46,7 @@ DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Herren Ost
 END:VEVENT
 BEGIN:VEVENT
 UID:k2963732@wieselplus
-DTSTAMP:20261217T105736Z
+DTSTAMP:20261217T205503Z
 DTSTART;TZID=Europe/Berlin:20270320T160000
 DTEND;TZID=Europe/Berlin:20270320T180000
 SUMMARY:Kampfgericht: Weddinger Wiesel 2 – Neukölln Minotaurs 1
@@ -54,17 +54,8 @@ LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
 DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Landesliga A)
 END:VEVENT
 BEGIN:VEVENT
-UID:k2962343@wieselplus
-DTSTAMP:20261217T105736Z
-DTSTART;TZID=Europe/Berlin:20270404T190000
-DTEND;TZID=Europe/Berlin:20270404T210000
-SUMMARY:Kampfgericht: Weddinger Wiesel 2 – DBV Charlottenburg 2
-LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
-DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Damen Oberliga)
-END:VEVENT
-BEGIN:VEVENT
 UID:k2962419@wieselplus
-DTSTAMP:20261217T105736Z
+DTSTAMP:20261217T205503Z
 DTSTART;TZID=Europe/Berlin:20270418T183000
 DTEND;TZID=Europe/Berlin:20270418T203000
 SUMMARY:Kampfgericht: Weddinger Wiesel 2 – BG Zehlendorf 2

@@ -26,7 +26,7 @@ END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:k2861117@wieselplus
-DTSTAMP:20261216T131759Z
+DTSTAMP:20261217T205503Z
 DTSTART;TZID=Europe/Berlin:20261219T190000
 DTEND;TZID=Europe/Berlin:20261219T210000
 SUMMARY:Kampfgericht: Weddinger Wiesel – USV Potsdam
@@ -36,7 +36,7 @@ DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Herren Ost
 END:VEVENT
 BEGIN:VEVENT
 UID:k2964644@wieselplus
-DTSTAMP:20261216T131759Z
+DTSTAMP:20261217T205503Z
 DTSTART;TZID=Europe/Berlin:20270116T130000
 DTEND;TZID=Europe/Berlin:20270116T150000
 SUMMARY:Kampfgericht: Weddinger Wiesel 3 – BG Zehlendorf 4
@@ -45,7 +45,7 @@ DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (mu14 Bezirksliga B)
 END:VEVENT
 BEGIN:VEVENT
 UID:k2861142@wieselplus
-DTSTAMP:20261216T131759Z
+DTSTAMP:20261217T205503Z
 DTSTART;TZID=Europe/Berlin:20270130T190000
 DTEND;TZID=Europe/Berlin:20270130T210000
 SUMMARY:Kampfgericht: Weddinger Wiesel – SV Empor Berlin
@@ -55,7 +55,7 @@ DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Herren Ost
 END:VEVENT
 BEGIN:VEVENT
 UID:k2963916@wieselplus
-DTSTAMP:20261216T131759Z
+DTSTAMP:20261217T205503Z
 DTSTART;TZID=Europe/Berlin:20270206T160000
 DTEND;TZID=Europe/Berlin:20270206T180000
 SUMMARY:Kampfgericht: Weddinger Wiesel 2 – ALBA Berlin 4
@@ -64,7 +64,7 @@ DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Herren Landesliga A)
 END:VEVENT
 BEGIN:VEVENT
 UID:k2860815@wieselplus
-DTSTAMP:20261216T131759Z
+DTSTAMP:20261217T205503Z
 DTSTART;TZID=Europe/Berlin:20270306T190000
 DTEND;TZID=Europe/Berlin:20270306T210000
 SUMMARY:Kampfgericht: Weddinger Wiesel – ALBA BERLIN Basketballteam 2
@@ -72,8 +72,17 @@ LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
 DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (2. Regionalliga Damen Ost)
 END:VEVENT
 BEGIN:VEVENT
+UID:k2962343@wieselplus
+DTSTAMP:20261217T205503Z
+DTSTART;TZID=Europe/Berlin:20270404T190000
+DTEND;TZID=Europe/Berlin:20270404T210000
+SUMMARY:Kampfgericht: Weddinger Wiesel 2 – DBV Charlottenburg 2
+LOCATION:Wiesenstraße\, Wiesenstraße 56\, 13357 Berlin
+DESCRIPTION:Kampfgericht-Dienst beim Heimspiel (Damen Oberliga)
+END:VEVENT
+BEGIN:VEVENT
 UID:k2962551@wieselplus
-DTSTAMP:20261216T131759Z
+DTSTAMP:20261217T205503Z
 DTSTART;TZID=Europe/Berlin:20270410T160000
 DTEND;TZID=Europe/Berlin:20270410T180000
 SUMMARY:Kampfgericht: Weddinger Wiesel 2 – Einheit Pankow 1
