@@ -24,9 +24,10 @@ const offizielle = team => (team.trainings || []).map(t => ({ ...t, id: `o${t.ta
 
 // 1. Daten aller Teams laden
 const T = {};
+const teamDocs = new Map(); (await db.collection('teams').get()).forEach(d => teamDocs.set(d.id, d)); // eine Abfrage statt je Team ein Abruf
 for (const team of teams) {
-  const tid = String(team.teamId), d = await db.doc(`teams/${tid}`).get();
-  if (!d.exists) continue;
+  const tid = String(team.teamId), d = teamDocs.get(tid);
+  if (!d) continue;
   const doc = { mitglieder: [], trainings: [], ausfall: {}, ...d.data() };
   const [tm, af, zg, bt, xs, rg] = await Promise.all(['termine', 'aufgaben', 'zugang', 'beitritte', 'extras', 'regeln'].map(c => db.collection(`teams/${tid}/${c}`).get()));
   const extras = new Set(xs.docs.map(x => x.id));
