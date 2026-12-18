@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=57';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=58';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -2369,7 +2369,7 @@ function dProfil() {
       ${karriereAn() ? `<label class="chk w"><input type="checkbox" name="ohneLevel"${ich.ohneLevel ? ' checked' : ''}> Mein Level und meine Meilensteine ausblenden (für mich und für andere)</label>` : ''}
       <div class="w"><button class="btn">Speichern</button></div></form>
     <p class="hint">Name, Position, Geburtstag, Profilbild und Level-Einstellung gelten in allen deinen Teams${S.team && S.me ? `, Trikotnummer und Banner nur in ${esc(S.team.name)}` : ''}. Vom Geburtstag speichern wir nur Tag und Monat.</p>
-    ${ich.id || !S.team ? `<details class="pmehr nfk" id="nfk"><summary><span>🚑 Notfallkontakte <span class="hint" id="nf-st"></span></span><span class="kp">▾</span></summary><div id="nf-in"><p class="hint">Wird geladen …</p></div></details>` : ''}
+    ${ich.id || !S.team ? NF_KLAPP : ''}
     ${ich.id && S.team && ich.rolle === 'Spieler' ? (() => { const e = erfolge(ich.id), ok = e.abz.filter(a => a.ok); return `<h3 class="sub">Deine Erfolge</h3><a class="profErf" href="#erfolge" data-act="zu-erfolge">${ok.length ? `<span class="abzmini">${ok.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</span>` : '<span>noch keine Abzeichen</span>'}<span class="hint">${ok.length} von ${e.abz.length}${e.serie ? ` · 🔥 ${e.serie} in Folge` : ''} ›</span></a>`; })() : ''}
     ${ich.id && S.team && karriereAn() && !ich.ohneLevel ? (() => { const l = levelVon(ich.id), pct = l.sperre ? 100 : Math.round(100 * (l.xp - l.ab) / (l.naechst - l.ab)), n = meilensteine(profilZeilen(S, ich.id, aktive())).naechste[0];
       return `<h3 class="sub">Dein Fortschritt</h3><button class="lvl lvl-knopf" data-act="karriere"><div class="lvl-n"><span>Level</span><b>${l.n}</b></div><div class="lvl-r"><b>${esc(l.titel)}</b><div class="meter lvm${l.sperre ? ' zu' : ''}"><i style="width:${pct}%"></i></div>
@@ -2381,7 +2381,7 @@ function dProfil() {
     </div>
     <p class="hint">Angemeldet als ${esc(S.email || '')}</p>
     <p class="hint">Benachrichtigungen, Kalender-Abo, Sprache und Abmelden findest du im Menü.</p>`);
-  notfallLaden();
+  nfEigen = null; notfallLaden();
 }
 // ---------- Notfallkontakte ----------
 // teams/{t}/notfall/{mid} { k: [{ name, bez, tel }] (höchstens 2), hinweis, stand }. Lesen dürfen laut Regeln nur die Person selbst
@@ -2389,6 +2389,8 @@ function dProfil() {
 const telLink = t => 'tel:' + String(t).replace(/[^0-9+]/g, '');
 const TEL_OK = /^[0-9+ /()-]{3,30}$/;
 let nfEigen = null; // { teams: [{ t, mid }], d }
+const NF_KLAPP = '<details class="pmehr nfk" id="nfk"><summary><span>🚑 Notfallkontakte <span class="hint" id="nf-st"></span></span><span class="kp">▾</span></summary><div id="nf-in"><p class="hint">Wird geladen …</p></div></details>';
+function nfNachZeichnen(auf) { const d = $('#nfk'); if (!d) return; if (auf) d.open = true; if (nfEigen) notfallForm(); else notfallLaden(); }
 async function nfTeams() {
   const ts = await fb.fs.getDocs(fb.fs.collection(fb.db, 'users', S.email, 'teams'));
   const l = ts.docs.filter(d => d.data().mitglied).map(d => ({ t: d.id, mid: d.data().mitglied }));
@@ -2444,11 +2446,12 @@ async function notfallAnzeigen(mid, name, lauf) {
   try { const x = await fb.fs.getDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'notfall', mid)); d = x.exists() ? x.data() : null; } catch (e) { console.warn('notfall', e.code || e); return; }
   const box = $('#nfp'); if (!profilOffen(lauf) || !box) return;
   const vorname = esc(String(name).split(' ')[0]);
-  box.innerHTML = d?.k?.length ? `<div class="nf"><h3>🚑 Notfallkontakte</h3>
-    ${d.k.map(k => `<div class="k"><div><b>${esc(k.name)}</b><br><span class="hint">${[esc(k.bez), esc(k.tel)].filter(Boolean).join(' · ')}</span></div><a class="tel" href="${esc(telLink(k.tel))}">📞 Anrufen</a></div>`).join('')}
+  const n = d?.k?.length || 0;
+  box.innerHTML = `<details class="pmehr nfk nfp"><summary><span>🚑 Notfallkontakte <span class="hint">${n ? `· ${n} eingetragen${d.hinweis ? ' · ⚠️ Hinweis' : ''}` : '· keine'}</span></span><span class="kp">▾</span></summary>
+    ${n ? `<div class="nf">${d.k.map(k => `<div class="k"><div><b>${esc(k.name)}</b><br><span class="hint">${[esc(k.bez), esc(k.tel)].filter(Boolean).join(' · ')}</span></div><a class="tel" href="${esc(telLink(k.tel))}">📞 Anrufen</a></div>`).join('')}
     ${d.hinweis ? `<div class="hw"><b>Wichtig im Notfall:</b> ${esc(d.hinweis)}</div>` : ''}
     <p class="hint nfh">Sehen nur ${vorname} und die Trainer.${d.stand?.toDate ? ` Zuletzt geändert ${fmtDay(d.stand.toDate().toLocaleDateString('sv-SE'))}.` : ''}</p></div>`
-    : `<div class="nf leer"><h3>🚑 Notfallkontakte</h3><p class="hint nfh">${vorname} hat keinen Notfallkontakt eingetragen. Das kann nur die Person selbst (Mein Profil).</p></div>`;
+    : `<p class="hint nfh">${vorname} hat keinen Notfallkontakt eingetragen. Das kann nur die Person selbst (in ihrem Profil).</p>`}</details>`;
 }
 // ---------- Profile über Saisons und Teams ----------
 // Jede Person im Kader hat ein Profil (Tipp auf den Namen im Kader): Name, Bild, Nummer, Position, Geburtstag und Zahlen je Saison.
@@ -2562,16 +2565,18 @@ const profilOffen = n => n === profilLauf && dlg.open && dlg.dataset.profil === 
 const zeigeProfil = (titel, body, n) => { zeige(titel, body); dlg.dataset.profil = String(n); };
 async function dKarriere(titel = 'Alle Teams & Saisons', kopf = '') {
   const lauf = ++profilLauf;
-  zeigeProfil(titel, kopf + '<p class="hint">Wird geladen …</p>', lauf);
+  // Notfallkontakte im eigenen Profil (ausklappbar): beim Neuzeichnen offen lassen und Formular wieder einsetzen
+  const zp = (b, l) => { const auf = $('#nfk')?.open; zeigeProfil(titel, b, l); nfNachZeichnen(auf); };
+  zp(kopf + '<p class="hint">Wird geladen …</p>', lauf);
   try {
     const ts = await fb.fs.getDocs(fb.fs.collection(fb.db, 'users', S.email, 'teams'));
     const teams = (await Promise.all(ts.docs.filter(d => d.data().mitglied && teamVon(d.id)).map(d =>
       (d.id === TEAM && S.me === d.data().mitglied ? Promise.resolve({ id: TEAM, name: S.team.name, rolle: alleMitglieder().find(m => m.id === S.me)?.rolle || 'Spieler', saisons: profilZeilen(S, S.me, aktive()) }) : karriereTeam(d.id, d.data()))
         .catch(e => { console.warn(d.id, e.code || e); return null; })))).filter(Boolean);
     if (!profilOffen(lauf)) return;
-    if (!teams.length) return zeigeProfil(titel, kopf + '<div class="empty">Du bist noch in keinem Team im Kader eingetragen.</div>', lauf);
-    zeigeProfil(titel, kopf + saisonHtml(teams, false, true, !!alleMitglieder().find(m => m.id === S.me)?.ohneLevel, !!kopf) + '<p class="hint">Andere sehen in deinem Profil dieselben Zahlen (Stand der letzten Nacht für Teams außerhalb ihres eigenen), die erledigten Aufgaben nur aus der laufenden Saison.</p>');
-  } catch (e) { console.error(e); if (profilOffen(lauf)) zeigeProfil(titel, kopf + `<div class="note">Konnte nicht geladen werden (${esc(e.code || e.message || e)}).</div>`, lauf); }
+    if (!teams.length) return zp(kopf + '<div class="empty">Du bist noch in keinem Team im Kader eingetragen.</div>', lauf);
+    zp(kopf + saisonHtml(teams, false, true, !!alleMitglieder().find(m => m.id === S.me)?.ohneLevel, !!kopf) + '<p class="hint">Andere sehen in deinem Profil dieselben Zahlen (Stand der letzten Nacht für Teams außerhalb ihres eigenen), die erledigten Aufgaben nur aus der laufenden Saison.</p>');
+  } catch (e) { console.error(e); if (profilOffen(lauf)) zp(kopf + `<div class="note">Konnte nicht geladen werden (${esc(e.code || e.message || e)}).</div>`, lauf); }
 }
 // Profil einer Person im Kader (für alle im Team)
 async function dPerson(mid) {
@@ -2579,7 +2584,7 @@ async function dPerson(mid) {
   let kopf = `<div class="wer">${pb(mid, m.name, 'gross')}<div><b>${esc(m.name)}</b>${m.nr ? ` <span class="hint">#${esc(m.nr)}</span>` : ''}<br><span class="hint">${[esc(m.rolle || 'Spieler'), m.pos ? POSITIONEN[m.pos] || esc(m.pos) : '', m.geb ? '🎂 ' + gebText(m.geb) : '', m.inaktiv ? 'inaktiv' : ''].filter(Boolean).join(' · ')}</span></div></div>
     ${S.admin || mid === S.me ? `<div class="row" style="margin:8px 0">${mid === S.me ? '<button class="btn alt small" data-act="profil">Mein Profil bearbeiten</button>' : ''}${S.admin ? `<button class="btn alt small" data-dm="${esc(mid)}">Im Kader bearbeiten</button>` : ''}</div>` : ''}`;
   if (karriereAn() && (m.rolle || 'Spieler') === 'Spieler' && !m.inaktiv) { const e = erfolge(mid), ok = e.abz.filter(a => a.ok), ich = mid === S.me; kopf += `<h3 class="sub">Abzeichen diese Saison</h3><${ich ? 'a href="#erfolge" data-act="zu-erfolge"' : 'div'} class="profErf">${ok.length ? `<span class="abzmini">${ok.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</span>` : '<span>noch keine Abzeichen</span>'}<span class="hint">${ok.length} von ${e.abz.length}${e.serie ? ` · 🔥 ${e.serie} in Folge` : ''}${ich ? ' ›' : ''}</span></${ich ? 'a' : 'div'}>`; }
-  if (mid === S.me) return dKarriere('Profil', kopf);
+  if (mid === S.me) { nfEigen = null; return dKarriere('Profil', kopf + NF_KLAPP); }
   const hier = { id: TEAM, name: S.team.name, rolle: m.rolle || 'Spieler', saisons: profilZeilen(S, mid, aktive().some(x => x.id === mid) ? aktive() : [...aktive(), m]) };
   const lauf = ++profilLauf;
   zeigeProfil('Profil', kopf + (S.admin ? '<div id="nfp"></div>' : '') + '<div id="pstat">' + saisonHtml([hier], true, S.admin, !!m.ohneLevel, true) + '</div>', lauf);

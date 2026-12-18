@@ -6,7 +6,7 @@ export const LOCALE = () => SPRACHE() === 'en' ? 'en-GB' : 'de-DE';
 
 const W = {
   // Notfallkontakte
-  '🚑 Notfallkontakte': '🚑 Emergency contacts', 'Notfallkontakte': 'Emergency contacts', '· noch keine': '· none yet', 'Name (2. Kontakt, optional)': 'Name (2nd contact, optional)',
+  '🚑 Notfallkontakte': '🚑 Emergency contacts', 'Notfallkontakte': 'Emergency contacts', '· noch keine': '· none yet', '· keine': '· none', 'Name (2. Kontakt, optional)': 'Name (2nd contact, optional)',
   'Beziehung': 'Relationship', 'Telefon': 'Phone', 'z. B. Mutter': 'e.g. mother', 'z. B. Partnerin': 'e.g. partner', 'Wichtig im Notfall (optional)': 'Important in an emergency (optional)',
   'z. B. Allergien, Asthma, Medikamente': 'e.g. allergies, asthma, medication', 'Wichtig im Notfall:': 'Important in an emergency:', '📞 Anrufen': '📞 Call',
   '🔒 Sehen nur du und die Trainer deiner Teams (mit Trainer-Rechten), nicht deine Mitspieler. Freiwillig, gilt in allen deinen Teams.': '🔒 Only you and the coaches of your teams (with coach rights) can see this, not your teammates. Voluntary, applies in all your teams.',
@@ -426,9 +426,9 @@ Object.assign(W, {
 });
 const MUSTER = [
   // Notfallkontakte
-  [/^· (\d+) eingetragen$/, '· $1 entered'],
+  [/^· (\d+) eingetragen( · ⚠️ Hinweis)?$/, (m, n, h) => `· ${n} entered${h ? ' · ⚠️ note' : ''}`],
   [/^Sehen nur (.+) und die Trainer\.(?: Zuletzt geändert (.+)\.)?$/, (m, n, d) => `Only ${n} and the coaches can see this.${d ? ` Last changed ${datumEN(d)}.` : ''}`],
-  [/^(.+) hat keinen Notfallkontakt eingetragen\. Das kann nur die Person selbst \(Mein Profil\)\.$/, '$1 has not entered an emergency contact. Only they can do that (My profile).'],
+  [/^(.+) hat keinen Notfallkontakt eingetragen\. Das kann nur die Person selbst \(in ihrem Profil\)\.$/, '$1 has not entered an emergency contact. Only they can do that (in their profile).'],
   [/^Die Telefonnummer „(.+)“ ist ungültig \(nur Ziffern, Leerzeichen und \+ \/ \( \) -\)\.$/, 'The phone number “$1” is invalid (digits, spaces and + / ( ) - only).'],
   // Alte Anwesenheit (Import & Export)
   [/^(\d{4}(?:\/\d{2})?) \(ab (.+?)\)( · läuft)?$/, (m, a, d, l) => `${a} (from ${datumEN(d)})${l ? ' · current' : ''}`],
