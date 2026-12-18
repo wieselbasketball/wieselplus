@@ -1,6 +1,6 @@
 {
- "stand": "2026-12-15T15:54:43.359Z",
- "websiteStand": "2026-12-15T14:07:08",
+ "stand": "2026-12-18T10:57:26.395Z",
+ "websiteStand": "2026-12-18T10:00:12",
  "teams": [
   {
    "teamId": 262378,
@@ -12,7 +12,7 @@
    ],
    "liga": "2. Regionalliga",
    "quelle": "https://weddinger-wiesel.de/teams/herren-1/",
-   "trainer": "Steryos",
+   "trainer": "Stergios",
    "trainings": [
     {
      "tag": 1,
@@ -555,7 +555,7 @@
     "mu12 Bezirksliga A"
    ],
    "liga": "Bezirksliga",
-   "quelle": false,
+   "quelle": "https://weddinger-wiesel.de/teams/mu12-2/",
    "trainer": "Paul & Jakob",
    "trainings": [
     {
