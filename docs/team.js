@@ -12,7 +12,7 @@
 //                                                      fristStd, max, alle:bool, personen:[mitgliedId], ausfall:{datum:true} }
 //   teams/{teamId}/extras/{xid}/antworten/{datum__mitgliedId}  wie oben; nur sichtbar für Trainer + Personenkreis
 import { firebaseConfig } from './firebase-config.js?v=50';
-import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=56';
+import { SPRACHE, LOCALE, starteSprache } from './i18n.js?v=57';
 import { kontoMail } from './kontomail.js?v=1';
 import { starteTour } from './tour.js?v=1';
 import { fristZeit, beginnVon, regelOk } from './frist.js?v=1';
@@ -1801,6 +1801,7 @@ async function klick(ev, t) {
     if (a === 'daten') return (await import('./daten.js?v=3')).dDaten(datenApi());
     if (a === 'abmelden') { dlg.close(); return fb.auth.signOut(fb.authObj); }
     if (a === 'konto-weg') return kontoLoeschen();
+    if (a === 'nf-weg') return notfallLoeschen();
     if (a === 'quoten') return dQuoten();
     if (t.dataset.delQuote) { S.doc.quotenRegeln = (S.doc.quotenRegeln || []).filter(x => x.id !== t.dataset.delQuote); await saveDoc({ quotenRegeln: S.doc.quotenRegeln }); render(); return dQuoten(); }
     if (t.dataset.aufg) { const e = alleTermine().find(x => x.id === t.dataset.aufg.split('__')[0]); if (e && aufgZu(e)) { alert('Die Eintragefrist ist abgelaufen – das geht jetzt nur noch über den Trainer.'); return dTermin(S.offenId); }
@@ -2009,6 +2010,7 @@ async function absenden(ev) {
       S.doc.mvp = { spiel: !!f.spiel, training: !!f.training, trainer: !!f.trainer };
       await fb.fs.updateDoc(fb.fs.doc(fb.db, 'teams', TEAM), { mvp: S.doc.mvp }); dlg.close(); return render();
     }
+    if (ev.target.id === 'nff') return notfallSpeichern(f);
     if (ev.target.id === 'prof') {
       const name = f.name.trim().slice(0, 60); if (!name) return;
       const daten = { name, pos: POSITIONEN[f.pos] ? f.pos : '', geb: /^\d{4}-\d{2}-\d{2}$/.test(f.geb || '') ? f.geb.slice(5) : '', ...(karriereAn() || f.ohneLevel !== undefined ? { ohneLevel: !!f.ohneLevel } : {}) };
@@ -2351,6 +2353,7 @@ async function mitgliedEntfernen(id) {
   S.doc.mitglieder = S.doc.mitglieder.filter(x => x.id !== id);
   b.set(doc(fb.db, 'teams', TEAM), { mitglieder: S.doc.mitglieder }, { merge: true });
   if (S.beitritte[id]) b.delete(doc(fb.db, 'teams', TEAM, 'beitritte', id));
+  b.delete(doc(fb.db, 'teams', TEAM, 'notfall', id));
   if (z?.email) { b.delete(doc(fb.db, 'teams', TEAM, 'zugang', z.email)); b.delete(doc(fb.db, 'users', z.email, 'teams', TEAM)); }
   try { await b.commit(); delete S.beitritte[id]; dlg.close(); render(); } catch (e) { fehler(e); }
 }
@@ -2366,6 +2369,7 @@ function dProfil() {
       ${karriereAn() ? `<label class="chk w"><input type="checkbox" name="ohneLevel"${ich.ohneLevel ? ' checked' : ''}> Mein Level und meine Meilensteine ausblenden (für mich und für andere)</label>` : ''}
       <div class="w"><button class="btn">Speichern</button></div></form>
     <p class="hint">Name, Position, Geburtstag, Profilbild und Level-Einstellung gelten in allen deinen Teams${S.team && S.me ? `, Trikotnummer und Banner nur in ${esc(S.team.name)}` : ''}. Vom Geburtstag speichern wir nur Tag und Monat.</p>
+    ${ich.id || !S.team ? `<details class="pmehr nfk" id="nfk"><summary><span>🚑 Notfallkontakte <span class="hint" id="nf-st"></span></span><span class="kp">▾</span></summary><div id="nf-in"><p class="hint">Wird geladen …</p></div></details>` : ''}
     ${ich.id && S.team && ich.rolle === 'Spieler' ? (() => { const e = erfolge(ich.id), ok = e.abz.filter(a => a.ok); return `<h3 class="sub">Deine Erfolge</h3><a class="profErf" href="#erfolge" data-act="zu-erfolge">${ok.length ? `<span class="abzmini">${ok.map(a => `<span title="${esc(a.name)}">${esc(a.icon)}</span>`).join('')}</span>` : '<span>noch keine Abzeichen</span>'}<span class="hint">${ok.length} von ${e.abz.length}${e.serie ? ` · 🔥 ${e.serie} in Folge` : ''} ›</span></a>`; })() : ''}
     ${ich.id && S.team && karriereAn() && !ich.ohneLevel ? (() => { const l = levelVon(ich.id), pct = l.sperre ? 100 : Math.round(100 * (l.xp - l.ab) / (l.naechst - l.ab)), n = meilensteine(profilZeilen(S, ich.id, aktive())).naechste[0];
       return `<h3 class="sub">Dein Fortschritt</h3><button class="lvl lvl-knopf" data-act="karriere"><div class="lvl-n"><span>Level</span><b>${l.n}</b></div><div class="lvl-r"><b>${esc(l.titel)}</b><div class="meter lvm${l.sperre ? ' zu' : ''}"><i style="width:${pct}%"></i></div>
@@ -2377,6 +2381,74 @@ function dProfil() {
     </div>
     <p class="hint">Angemeldet als ${esc(S.email || '')}</p>
     <p class="hint">Benachrichtigungen, Kalender-Abo, Sprache und Abmelden findest du im Menü.</p>`);
+  notfallLaden();
+}
+// ---------- Notfallkontakte ----------
+// teams/{t}/notfall/{mid} { k: [{ name, bez, tel }] (höchstens 2), hinweis, stand }. Lesen dürfen laut Regeln nur die Person selbst
+// und wer im Team Trainer-Rechte hat (oder Admin), nie die Mitspieler. Die Person trägt sie in „Mein Profil“ ein, sie gelten in allen ihren Teams.
+const telLink = t => 'tel:' + String(t).replace(/[^0-9+]/g, '');
+const TEL_OK = /^[0-9+ /()-]{3,30}$/;
+let nfEigen = null; // { teams: [{ t, mid }], d }
+async function nfTeams() {
+  const ts = await fb.fs.getDocs(fb.fs.collection(fb.db, 'users', S.email, 'teams'));
+  const l = ts.docs.filter(d => d.data().mitglied).map(d => ({ t: d.id, mid: d.data().mitglied }));
+  if (S.team && S.me && !l.some(x => x.t === TEAM)) l.unshift({ t: TEAM, mid: S.me });
+  return l.sort((a, b) => (b.t === TEAM) - (a.t === TEAM));
+}
+async function notfallLaden() {
+  const box = $('#nf-in'); if (!box) return;
+  try {
+    const teams = await nfTeams();
+    if (!teams.length) { box.innerHTML = '<p class="hint">Du bist noch in keinem Team im Kader eingetragen.</p>'; return; }
+    const d = await fb.fs.getDoc(fb.fs.doc(fb.db, 'teams', teams[0].t, 'notfall', teams[0].mid));
+    nfEigen = { teams, d: d.exists() ? d.data() : null };
+    if ($('#nf-in')) notfallForm();
+  } catch (e) { console.error(e); if ($('#nf-in')) $('#nf-in').innerHTML = `<div class="note">Konnte nicht geladen werden (${esc(e.code || e.message || e)}).</div>`; }
+}
+function notfallForm() {
+  const d = nfEigen?.d, k = d?.k || [], st = $('#nf-st');
+  if (st) st.textContent = k.length ? `· ${k.length} eingetragen` : '· noch keine';
+  $('#nf-in').innerHTML = `<form id="nff" class="f">
+    ${[0, 1].map(i => `<label>Name${i ? ' (2. Kontakt, optional)' : ''}<input name="n${i}" maxlength="60" value="${esc(k[i]?.name || '')}" autocomplete="off"></label>
+      <label>Beziehung<input name="b${i}" maxlength="40" value="${esc(k[i]?.bez || '')}" placeholder="${i ? 'z. B. Partnerin' : 'z. B. Mutter'}" autocomplete="off"></label>
+      <label class="w">Telefon<input name="t${i}" type="tel" maxlength="30" value="${esc(k[i]?.tel || '')}" autocomplete="off"></label>`).join('')}
+    <label class="w">Wichtig im Notfall (optional)<textarea name="hinweis" maxlength="300" rows="2" placeholder="z. B. Allergien, Asthma, Medikamente">${esc(d?.hinweis || '')}</textarea></label>
+    <p class="w hint">🔒 Sehen nur du und die Trainer deiner Teams (mit Trainer-Rechten), nicht deine Mitspieler. Freiwillig, gilt in allen deinen Teams.</p>
+    <div class="w row"><button class="btn">Notfallkontakte speichern</button>${d ? '<button type="button" class="btn alt" data-act="nf-weg">Löschen</button>' : ''}</div></form>`;
+}
+async function notfallSpeichern(f) {
+  const k = [];
+  for (const i of [0, 1]) {
+    const name = (f['n' + i] || '').trim().slice(0, 60), bez = (f['b' + i] || '').trim().slice(0, 40), tel = (f['t' + i] || '').trim();
+    if (!name && !tel && !bez) continue;
+    if (!name || !tel) return alert('Bitte zu jedem Notfallkontakt Name und Telefonnummer eintragen.');
+    if (!TEL_OK.test(tel) || !/\d/.test(tel)) return alert(`Die Telefonnummer „${tel}“ ist ungültig (nur Ziffern, Leerzeichen und + / ( ) -).`);
+    k.push({ name, bez, tel });
+  }
+  const hinweis = (f.hinweis || '').trim().slice(0, 300);
+  if (!k.length && hinweis) return alert('Bitte mindestens einen Notfallkontakt mit Telefonnummer eintragen.');
+  if (!k.length) return notfallLoeschen(false);
+  const teams = nfEigen?.teams || await nfTeams(), b = fb.fs.writeBatch(fb.db);
+  for (const x of teams) b.set(fb.fs.doc(fb.db, 'teams', x.t, 'notfall', x.mid), { k, hinweis, stand: fb.fs.serverTimestamp() });
+  try { await b.commit(); nfEigen = { teams, d: { k, hinweis } }; notfallForm(); } catch (e) { fehler(e); }
+}
+async function notfallLoeschen(fragen = true) {
+  if (fragen && !confirm('Deine Notfallkontakte in allen Teams löschen?')) return;
+  const teams = nfEigen?.teams || await nfTeams(), b = fb.fs.writeBatch(fb.db);
+  for (const x of teams) b.delete(fb.fs.doc(fb.db, 'teams', x.t, 'notfall', x.mid));
+  try { await b.commit(); nfEigen = { teams, d: null }; if ($('#nf-in')) notfallForm(); } catch (e) { fehler(e); }
+}
+// Block im Spielerprofil, nur für Trainer-Rechte (die Regeln lassen sonst niemanden lesen)
+async function notfallAnzeigen(mid, name, lauf) {
+  let d = null;
+  try { const x = await fb.fs.getDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'notfall', mid)); d = x.exists() ? x.data() : null; } catch (e) { console.warn('notfall', e.code || e); return; }
+  const box = $('#nfp'); if (!profilOffen(lauf) || !box) return;
+  const vorname = esc(String(name).split(' ')[0]);
+  box.innerHTML = d?.k?.length ? `<div class="nf"><h3>🚑 Notfallkontakte</h3>
+    ${d.k.map(k => `<div class="k"><div><b>${esc(k.name)}</b><br><span class="hint">${[esc(k.bez), esc(k.tel)].filter(Boolean).join(' · ')}</span></div><a class="tel" href="${esc(telLink(k.tel))}">📞 Anrufen</a></div>`).join('')}
+    ${d.hinweis ? `<div class="hw"><b>Wichtig im Notfall:</b> ${esc(d.hinweis)}</div>` : ''}
+    <p class="hint nfh">Sehen nur ${vorname} und die Trainer.${d.stand?.toDate ? ` Zuletzt geändert ${fmtDay(d.stand.toDate().toLocaleDateString('sv-SE'))}.` : ''}</p></div>`
+    : `<div class="nf leer"><h3>🚑 Notfallkontakte</h3><p class="hint nfh">${vorname} hat keinen Notfallkontakt eingetragen. Das kann nur die Person selbst (Mein Profil).</p></div>`;
 }
 // ---------- Profile über Saisons und Teams ----------
 // Jede Person im Kader hat ein Profil (Tipp auf den Namen im Kader): Name, Bild, Nummer, Position, Geburtstag und Zahlen je Saison.
@@ -2510,7 +2582,8 @@ async function dPerson(mid) {
   if (mid === S.me) return dKarriere('Profil', kopf);
   const hier = { id: TEAM, name: S.team.name, rolle: m.rolle || 'Spieler', saisons: profilZeilen(S, mid, aktive().some(x => x.id === mid) ? aktive() : [...aktive(), m]) };
   const lauf = ++profilLauf;
-  zeigeProfil('Profil', kopf + '<div id="pstat">' + saisonHtml([hier], true, S.admin, !!m.ohneLevel, true) + '</div>', lauf);
+  zeigeProfil('Profil', kopf + (S.admin ? '<div id="nfp"></div>' : '') + '<div id="pstat">' + saisonHtml([hier], true, S.admin, !!m.ohneLevel, true) + '</div>', lauf);
+  if (S.admin) notfallAnzeigen(mid, m.name, lauf);
   // andere Teams derselben Person: vom Server (nachts gerechnet)
   const d = await fb.fs.getDoc(fb.fs.doc(fb.db, 'teams', TEAM, 'profile', mid)).catch(() => null);
   const andere = (d?.data()?.teams || []).filter(t => String(t.id) !== TEAM && t.saisons?.length);
@@ -2523,7 +2596,7 @@ async function kontoLoeschen() {
   try { await pushAus?.(); } catch (e) {}
   for (const d of ts.docs) {
     const mid = d.data().mitglied;
-    if (mid) for (const c of ['namen', 'bilder']) await deleteDoc(doc(fb.db, 'teams', d.id, c, mid)).catch(() => {});
+    if (mid) for (const c of ['namen', 'bilder', 'notfall']) await deleteDoc(doc(fb.db, 'teams', d.id, c, mid)).catch(() => {});
     await deleteDoc(doc(fb.db, 'teams', d.id, 'zugang', S.email)).catch(() => {});
     await deleteDoc(d.ref).catch(() => {});
   }

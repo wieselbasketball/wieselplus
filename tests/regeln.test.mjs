@@ -347,6 +347,29 @@ await T('Push-Gerät mit MVP-Schalter', setDoc(doc(max, 'push/g4'), { email: 'ma
   await T('Einladung: höchstens 5 Mails je Adresse', einl(tom, 'oft@x.de', 'o', 'tom@x.de'), false);
   await T('Einladung: auch Admin nicht über 5', einl(boss, 'oft@x.de', 'o', 'boss@x.de'), false);
 }
+// Notfallkontakte: nur die Person selbst und Trainer-Rechte (Admin) lesen, nur die Person selbst schreibt
+const nf = { k: [{ name: 'Sabine Becker', bez: 'Mutter', tel: '0171 2345678' }], hinweis: 'Asthma', stand: serverTimestamp() };
+await T('Notfall: eigene anlegen', setDoc(doc(max, 'teams/1/notfall/a'), nf), true);
+await T('Notfall: zwei Kontakte', setDoc(doc(max, 'teams/1/notfall/a'), { ...nf, k: [...nf.k, { name: 'Lisa', bez: '', tel: '+49 (157) 98-76/54' }] }), true);
+await T('Notfall: höchstens zwei Kontakte', setDoc(doc(max, 'teams/1/notfall/a'), { ...nf, k: [...nf.k, ...nf.k, ...nf.k] }), false);
+await T('Notfall: Telefon nur Ziffern/Zeichen', setDoc(doc(max, 'teams/1/notfall/a'), { ...nf, k: [{ name: 'X', bez: '', tel: 'javascript:1' }] }), false);
+await T('Notfall: Telefon braucht Ziffer', setDoc(doc(max, 'teams/1/notfall/a'), { ...nf, k: [{ name: 'X', bez: '', tel: '+ - ' }] }), false);
+await T('Notfall: keine fremden Felder', setDoc(doc(max, 'teams/1/notfall/a'), { ...nf, email: 'x' }), false);
+await T('Notfall: Kontakt ohne fremde Felder', setDoc(doc(max, 'teams/1/notfall/a'), { ...nf, k: [{ ...nf.k[0], mail: 'x' }] }), false);
+await T('Notfall: Hinweis höchstens 300', setDoc(doc(max, 'teams/1/notfall/a'), { ...nf, hinweis: 'x'.repeat(301) }), false);
+await T('Notfall: Stand muss Serverzeit sein', setDoc(doc(max, 'teams/1/notfall/a'), { ...nf, stand: Timestamp.fromMillis(0) }), false);
+await T('Notfall: nicht für andere anlegen', setDoc(doc(max, 'teams/1/notfall/c'), nf), false);
+await T('Notfall: Trainer schreibt nicht für Spieler', setDoc(doc(tom, 'teams/1/notfall/a'), nf), false);
+await T('Notfall: eigene lesen', getDoc(doc(max, 'teams/1/notfall/a')), true);
+await T('Notfall: Trainer liest', getDoc(doc(tom, 'teams/1/notfall/a')), true);
+await T('Notfall: Admin liest', getDoc(doc(boss, 'teams/1/notfall/a')), true);
+await T('Notfall: Mitspieler liest nicht', getDoc(doc(as('kim@x.de'), 'teams/1/notfall/a')), false);
+await T('Notfall: Mitspieler listet nicht', getDocs(collection(as('kim@x.de'), 'teams/1/notfall')), false);
+await T('Notfall: Trainer listet', getDocs(collection(tom, 'teams/1/notfall')), true);
+await T('Notfall: Fremde lesen nicht', getDoc(doc(fremd, 'teams/1/notfall/a')), false);
+await T('Notfall: Mitspieler löscht nicht', deleteDoc(doc(as('kim@x.de'), 'teams/1/notfall/a')), false);
+await T('Notfall: Trainer löscht (Kader entfernen)', deleteDoc(doc(tom, 'teams/1/notfall/a')), true);
+await T('Notfall: eigene löschen', deleteDoc(doc(max, 'teams/1/notfall/a')), true);
 // Konto löschen: nur eigene Einträge
 await T('Fremden Zugang nicht löschen', deleteDoc(doc(max, 'teams/1/zugang/tom@x.de')), false);
 // Dauerhafte Absage nach Wochentag (teams/{t}/regeln)

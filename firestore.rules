@@ -108,6 +108,12 @@ service cloud.firestore {
     }
     // Beitritt per Link: die Person war vorher nicht im Team und legt im selben Schritt
     // ihren eigenen Zugang (nur Rolle 'mitglied', mit gültigem Code) an
+    function notfallKontakt(x) {
+      return x is map && x.keys().hasOnly(['name', 'bez', 'tel'])
+        && x.name is string && x.name.size() > 0 && x.name.size() <= 60
+        && x.bez is string && x.bez.size() <= 40
+        && x.tel is string && x.tel.matches('^[0-9+ /()-]{3,30}$') && x.tel.matches('.*[0-9].*');
+    }
     function zugNachher(t) { return /databases/$(database)/documents/teams/$(t)/zugang/$(email()); }
     function tritBei(t) {
       return ok() && !exists(zugPfad(t)) && existsAfter(zugNachher(t))
@@ -244,6 +250,19 @@ service cloud.firestore {
               && request.resource.data.bild.size() < 60000 && request.resource.data.bild.matches('data:image/(jpeg|png|webp);base64,.*')))
           && (!('url' in request.resource.data) || (request.resource.data.url is string
               && request.resource.data.url.matches('https://[a-z0-9-]+[.]googleusercontent[.]com/.*')));
+      }
+      // Notfallkontakte (bis 2 Kontakte + Hinweis): lesen nur die Person selbst und wer Trainer-Rechte hat (oder Admin),
+      // nie die Mitspieler; schreiben nur die Person selbst, löschen auch Trainer (beim Entfernen aus dem Kader)
+      match /notfall/{mid} {
+        allow read: if (hat(t) && mid == meinMid(t)) || trainer(t);
+        allow delete: if (hat(t) && mid == meinMid(t)) || trainer(t);
+        allow create, update: if hat(t) && mid == meinMid(t)
+          && request.resource.data.keys().hasOnly(['k', 'hinweis', 'stand'])
+          && request.resource.data.k is list && request.resource.data.k.size() <= 2
+          && (request.resource.data.k.size() < 1 || notfallKontakt(request.resource.data.k[0]))
+          && (request.resource.data.k.size() < 2 || notfallKontakt(request.resource.data.k[1]))
+          && request.resource.data.hinweis is string && request.resource.data.hinweis.size() <= 300
+          && request.resource.data.stand == request.time;
       }
       // Profil über Saisons und Teams (Zahlen je Saison aus allen Teams der Person, ohne E-Mail-Adressen):
       // schreibt nur die Cloud Function profilZeitplan (Dienstkonto); lesen darf jeder im Team
