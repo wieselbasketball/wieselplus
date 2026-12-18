@@ -12,7 +12,7 @@ export const VORLAGEN = {
     kurzAbsage: { title: '{team}: kurzfristige Absage', body: '{wer} · {termin} · {wann}' },
     voll: { title: '{team}: Termin ist voll', body: '{termin} · {wann}. Alle {anzahl} Plätze sind vergeben.' },
     wenige: { title: '{team}: zu wenige Zusagen', body: '{termin} · {wann}. Erst {anzahl} zugesagt, gewünscht sind mindestens {mindest}.' },
-    antworten: { title: '{team}: {anzahl}', body: '{termin} · {wann} · {wer}' },
+    antworten: { title: '{anzahl} · {team}', body: '{wer} · {termin} · {wann}' },
     abzeichen: { title: '{team}: Glückwunsch! 🎉', body: '{erfolg}' },
   },
   en: {
@@ -26,22 +26,24 @@ export const VORLAGEN = {
     kurzAbsage: { title: '{team}: late cancellation', body: '{wer} · {termin} · {wann}' },
     voll: { title: '{team}: event is full', body: '{termin} · {wann}. All {anzahl} places are taken.' },
     wenige: { title: '{team}: not enough players', body: '{termin} · {wann}. Only {anzahl} said yes, you wanted at least {mindest}.' },
-    antworten: { title: '{team}: {anzahl}', body: '{termin} · {wann} · {wer}' },
+    antworten: { title: '{anzahl} · {team}', body: '{wer} · {termin} · {wann}' },
     abzeichen: { title: '{team}: Congratulations! 🎉', body: '{erfolg}' },
   },
 };
 // „Jede Zu-/Absage“ an Trainer: xs = [{ name, status: 'y'|'n'|'m', grund }].
-// Eine Antwort: Titel „Max sagt zu“, Text nur der Kommentar. Mehrere (im selben Lauf gebündelt): „2 Zusagen, 1 Absage“ und die Namen.
+// Der Status steht ganz vorne im Titel (im Sperrbildschirm wird der Titel abgeschnitten), die Namen im Text.
+// Eine Antwort: „✅ Zusage“ / „Martin Jäger (krank)“. Mehrere (im selben Lauf gebündelt): „✅ 2 · ❌ 1“ / „Zu: Max, Tom · Ab: Lea“.
+const ZEICHEN = { y: '✅', n: '❌', m: '❔' };
 const ANTW = {
-  de: { satz: { y: 'sagt zu', n: 'sagt ab', m: 'sagt vielleicht' }, zahl: { y: ['Zusage', 'Zusagen'], n: ['Absage', 'Absagen'], m: ['× Vielleicht', '× Vielleicht'] }, kurz: { y: 'Zu', n: 'Ab', m: 'Vielleicht' } },
-  en: { satz: { y: 'is in', n: 'is out', m: 'says maybe' }, zahl: { y: ['yes', 'yes'], n: ['no', 'no'], m: ['maybe', 'maybe'] }, kurz: { y: 'Yes', n: 'No', m: 'Maybe' } },
+  de: { wort: { y: 'Zusage', n: 'Absage', m: 'Vielleicht' }, kurz: { y: 'Zu', n: 'Ab', m: 'Vielleicht' } },
+  en: { wort: { y: 'Yes', n: 'No', m: 'Maybe' }, kurz: { y: 'Yes', n: 'No', m: 'Maybe' } },
 };
 export function antwortTexte(xs, lang = 'de') {
   const L = ANTW[lang] || ANTW.de, mitGrund = x => x.name + (x.grund ? ` (${x.grund})` : '');
-  if (xs.length === 1) { const x = xs[0]; return { anzahl: `${x.name} ${L.satz[x.status]}`, wer: x.grund ? `„${x.grund}“` : '' }; }
+  if (xs.length === 1) { const x = xs[0]; return { anzahl: `${ZEICHEN[x.status]} ${L.wort[x.status]}`, wer: mitGrund(x) }; }
   const st = ['y', 'n', 'm'].map(k => [k, xs.filter(x => x.status === k)]).filter(([, l]) => l.length);
   return {
-    anzahl: st.map(([k, l]) => { const w = L.zahl[k][l.length === 1 ? 0 : 1]; return w.startsWith('×') ? `${l.length}${w}` : `${l.length} ${w}`; }).join(', '),
+    anzahl: st.map(([k, l]) => `${ZEICHEN[k]} ${l.length}`).join(' · '),
     wer: st.map(([k, l]) => `${L.kurz[k]}: ${l.map(mitGrund).join(', ')}`).join(' · '),
   };
 }

@@ -3035,7 +3035,7 @@ const KURZ_H = [1, 2, 3, 4, 6, 8, 12, 24];
 const mindestFeld = (k, t, r) => `<label>${t}: mindestens … Zusagen<input name="mn-${k}" type="number" min="0" max="60" value="${r?.n || 0}"></label>
   <label>${t}: prüfen<select name="mh-${k}">${MINDEST_H.map(h => `<option value="${h}"${(r?.h || 24) === h ? ' selected' : ''}>${h} Std. vorher</option>`).join('')}</select></label>`;
 async function dPushTeam() {
-  const P = await import('./pushtexte.js?v=7'), pe = S.doc.push || {}, vl = pe.vorlauf?.length ? pe.vorlauf : [24];
+  const P = await import('./pushtexte.js?v=8'), pe = S.doc.push || {}, vl = pe.vorlauf?.length ? pe.vorlauf : [24];
   const lang = SPRACHE(), bsp = { team: S.team.name, termin: lang === 'en' ? 'Game: Wiesel – Dragons' : 'Spiel: Wiesel – Dragons', wann: P.wann(plusTage(1), '18:00', lang), aufgabe: lang === 'en' ? 'Wash jerseys' : 'Trikots waschen', grund: lang === 'en' ? 'late' : 'zu spät', mvp: 'Jonas Becker', erfolg: lang === 'en' ? 'New badge: 🔥 On fire' : 'Neues Abzeichen: 🔥 Heiß gelaufen' };
   const bspArt = lang === 'en'
     ? { kurzAbsage: { wer: 'Jonas Becker (sick)' }, voll: { anzahl: '12' }, wenige: { anzahl: '4', mindest: '6' }, antworten: P.antwortTexte([{ name: 'Jonas Becker', status: 'n', grund: 'work' }], 'en') }
