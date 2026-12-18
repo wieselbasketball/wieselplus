@@ -5,6 +5,14 @@ export const SPRACHE = () => { const s = localStorage.getItem('wp-sprache'); ret
 export const LOCALE = () => SPRACHE() === 'en' ? 'en-GB' : 'de-DE';
 
 const W = {
+  // Notfallkontakte
+  '🚑 Notfallkontakte': '🚑 Emergency contacts', 'Notfallkontakte': 'Emergency contacts', '· noch keine': '· none yet', 'Name (2. Kontakt, optional)': 'Name (2nd contact, optional)',
+  'Beziehung': 'Relationship', 'Telefon': 'Phone', 'z. B. Mutter': 'e.g. mother', 'z. B. Partnerin': 'e.g. partner', 'Wichtig im Notfall (optional)': 'Important in an emergency (optional)',
+  'z. B. Allergien, Asthma, Medikamente': 'e.g. allergies, asthma, medication', 'Wichtig im Notfall:': 'Important in an emergency:', '📞 Anrufen': '📞 Call',
+  '🔒 Sehen nur du und die Trainer deiner Teams (mit Trainer-Rechten), nicht deine Mitspieler. Freiwillig, gilt in allen deinen Teams.': '🔒 Only you and the coaches of your teams (with coach rights) can see this, not your teammates. Voluntary, applies in all your teams.',
+  'Notfallkontakte speichern': 'Save emergency contacts', 'Deine Notfallkontakte in allen Teams löschen?': 'Delete your emergency contacts in all teams?',
+  'Bitte zu jedem Notfallkontakt Name und Telefonnummer eintragen.': 'Please enter a name and phone number for each emergency contact.',
+  'Bitte mindestens einen Notfallkontakt mit Telefonnummer eintragen.': 'Please enter at least one emergency contact with a phone number.',
   // Navigation, Kopf, Grundbegriffe
   'Termine': 'Events', 'Kader': 'Squad', 'Kasse': 'Team fund', 'Erfolge': 'Achievements', 'Verein': 'Club', 'Links': 'Links', 'Teamseite': 'Team page', 'Vereinsseite': 'Club website', 'alle Spiele des Vereins': 'all club games', 'für Heimspiele (Trainer)': 'for home games (coach)', 'Coaching-Tool (Trainer)': 'coaching tool (coach)', 'Wiesel-Spielplan': 'Wiesel schedule', 'Admins verwalten': 'Manage admins', 'Aus dem Kader entfernen': 'Remove from squad', 'Trainer einladen': 'Invite a coach', 'Trainer-Link erzeugen': 'Create coach link', 'Als Admin hinzufügen': 'Add as admin', 'Login-E-Mail': 'Login e-mail', 'Name (optional)': 'Name (optional)', 'Entfernen': 'Remove', 'du': 'you', 'Statistik': 'Stats', 'Menü': 'Menu',
   'lädt …': 'loading …', 'Hilfe & Anleitung': 'Help & guide', 'Meine Teams': 'My teams', '‹ Meine Teams': '‹ My teams', 'Nächste Termine': 'Upcoming events', 'Alle Teams (Admin)': 'All teams (admin)',
@@ -417,6 +425,11 @@ Object.assign(W, {
   'Mein Level und meine Meilensteine ausblenden (für mich und für andere)': 'Hide my level and milestones (for me and for others)',
 });
 const MUSTER = [
+  // Notfallkontakte
+  [/^· (\d+) eingetragen$/, '· $1 entered'],
+  [/^Sehen nur (.+) und die Trainer\.(?: Zuletzt geändert (.+)\.)?$/, (m, n, d) => `Only ${n} and the coaches can see this.${d ? ` Last changed ${datumEN(d)}.` : ''}`],
+  [/^(.+) hat keinen Notfallkontakt eingetragen\. Das kann nur die Person selbst \(Mein Profil\)\.$/, '$1 has not entered an emergency contact. Only they can do that (My profile).'],
+  [/^Die Telefonnummer „(.+)“ ist ungültig \(nur Ziffern, Leerzeichen und \+ \/ \( \) -\)\.$/, 'The phone number “$1” is invalid (digits, spaces and + / ( ) - only).'],
   // Alte Anwesenheit (Import & Export)
   [/^(\d{4}(?:\/\d{2})?) \(ab (.+?)\)( · läuft)?$/, (m, a, d, l) => `${a} (from ${datumEN(d)})${l ? ' · current' : ''}`],
   [/^Für (\d+) Personen gespeichert \(Saison (.+), Stand (.+)\)\.$/, (m, n, a, d) => `Saved for ${n} people (season ${a}, covers up to ${datumEN(d)}).`],
