@@ -1,6 +1,6 @@
 {
- "stand": "2026-12-18T10:57:26.395Z",
- "websiteStand": "2026-12-18T10:00:12",
+ "stand": "2026-12-24T13:20:14.482Z",
+ "websiteStand": "2026-12-24T12:05:04",
  "teams": [
   {
    "teamId": 262378,
@@ -317,13 +317,13 @@
     {
      "tag": 2,
      "von": "17:00",
-     "bis": "19:30",
-     "halle": "Swinemünder Straße"
+     "bis": "18:30",
+     "halle": "Schulstraße"
     },
     {
      "tag": 5,
-     "von": "17:00",
-     "bis": "19:30",
+     "von": "17:30",
+     "bis": "19:00",
      "halle": "Wiesenstraße"
     }
    ]
@@ -565,7 +565,7 @@
      "halle": "Wiesenstraße"
     },
     {
-     "tag": 1,
+     "tag": 4,
      "von": "16:30",
      "bis": "18:00",
      "halle": "Boyenstraße"
